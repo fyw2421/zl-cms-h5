@@ -76,6 +76,9 @@ main{flex:1;display:flex;flex-direction:column;padding:6px 14px calc(20px + env(
 #paneWrite .state-line .sep{color:#9aa4ac;margin:0 4px}
 #paneWrite .state-line .dept-seg.ok{color:#0a5c70}
 #paneWrite .state-line .dept-seg.no{color:#cf1d1d}
+/* 表单卡常驻日期归属行：强调「下面写的内容归到哪天」，离线时也不空白 */
+#paneWrite .edit-date-line{font-size:12px;line-height:1.4;color:var(--ink-2);margin:0 0 10px}
+#paneWrite .edit-date-line strong{font-weight:600;color:var(--brand-dark);font-variant-numeric:tabular-nums}
 /* 已提交日志上挂着的未提交草稿：不再自动回填表单，改由表单顶部这条提示条给出出口 */
 #paneWrite #draftBar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
   background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:7px 10px;margin-bottom:12px}
@@ -545,6 +548,8 @@ body.login-mode main{
 
         <!-- ② 表单卡：三个字段（状态 / 内容 / 时间段），卡内靠间距分组，不插分隔线 -->
         <div class="card write-form">
+          <!-- 常驻日期归属：写的内容/草稿归到哪天，一眼可见，且不依赖网络请求 -->
+          <p class="edit-date-line">正在编辑 <strong id="editDateText"></strong> 的工作日志</p>
           <!-- 已提交日志的未提交修改：刷新/切换后表单回到线上内容，草稿留在这里等用户决定 -->
           <div id="draftBar" hidden>
             <span id="draftBarText"></span>
@@ -680,7 +685,7 @@ body.login-mode main{
 var API_BASE = 'https://cms.zhongliukongjian.com:9032/api';
 /* 超时口径对齐 PC 端 axios（bundle.js 里 timeout:6e4）：移动网络半挂死时 fetch 可能挂几分钟，
    不设上限会让 busy 锁和「提交中…」一直挂着，用户除了刷新没有别的办法 */
-var API_TIMEOUT_MS = 60000;
+var API_TIMEOUT_MS = 15000;
 /* 与 PC 端 worklog_component.js 的 pageSize:1e4 对齐：原 1000 会在「全部部门」视图下静默截断，
    统计卡与截图随之失真 */
 var LOG_PAGE_SIZE = 10000;
@@ -838,14 +843,50 @@ function clearNotice(keys) {
 /* 网络类故障用一个统一槽概括：离线时部门列表/我的日志/部门日志会同时失败，
    三个槽各弹一条「网络连接失败」很吵。业务错误、权限错误仍走各自的分槽，
    只把「连不上后端」这一种合并；任一读请求成功即清 net，恢复后提示自动消失。 */
-var NET_MSG = '网络不可用，部分数据仅显示本机缓存，仅供查看；请联网刷新后重试。';
-function isNetworkError(e) {
-  var m = (e && e.message) || '';
-  return m.indexOf('网络连接失败') >= 0 || m.indexOf('请求超时') >= 0;
+/* 网络类失败按可判定的原因分层，提示文案不再一刀切：
+   - http5xx     服务端返回 5xx（能精确判定是服务端故障）
+   - timeout     自己设的 AbortController 超时（能精确判定是无响应）
+   - offline     navigator.onLine === false（较可靠，但连着 WiFi 没外网时仍为 true）
+   - unreachable fetch 只抛 Failed to fetch，分不清服务未启动/DNS/CORS，只能笼统说
+   优先级：越能精确定位原因的越优先，避免先到的笼统提示把后到的精确原因冲掉。 */
+var NET_MSGS = {
+  timeout: '服务器响应超时，可能正在维护或网络很慢；仅显示本机缓存，仅供查看，请稍后重试。',
+  http5xx: '服务器暂时故障，仅显示本机缓存，仅供查看，请稍后重试。',
+  offline: '手机当前未联网，仅显示本机缓存，仅供查看，请检查网络后刷新。',
+  unreachable: '无法连接到服务器（服务未启动或网络异常），仅显示本机缓存，仅供查看。'
+};
+var NET_PRIORITY = { http5xx: 4, timeout: 3, offline: 2, unreachable: 1 };
+
+function netError(kind, msg) {
+  var e = new Error(msg || NET_MSGS[kind] || NET_MSGS.unreachable);
+  e.kind = kind;
+  return e;
 }
-function setNetNotice() {
+function netKindOf(e) {
+  if (typeof e === 'string') return NET_MSGS[e] ? e : 'unreachable';
+  var k = e && e.kind;
+  if (NET_MSGS[k]) return k;
+  // 兜底：老代码路径或非 api() 抛出的错误仍按文案归类
+  var m = (e && e.message) || '';
+  if (m.indexOf('请求超时') >= 0) return 'timeout';
+  if (m.indexOf('服务器暂时故障') >= 0) return 'http5xx';
+  return 'unreachable';
+}
+function isNetworkError(e) {
+  if (e && NET_MSGS[e.kind]) return true;
+  var m = (e && e.message) || '';
+  return m.indexOf('网络连接失败') >= 0 || m.indexOf('请求超时') >= 0
+    || m.indexOf('服务器暂时故障') >= 0;
+}
+function setNetNotice(e) {
+  var kind = netKindOf(e);
+  var prev = notices.net && notices.net.kind;
+  // 同一原因或已有更具体的原因：保留先到的那条，不让笼统提示覆盖精确提示
+  if (prev && NET_PRIORITY[kind] <= NET_PRIORITY[prev]) return;
+  var msg = (e && typeof e === 'object' && e.kind && e.message)
+    ? e.message : (NET_MSGS[kind] || NET_MSGS.unreachable);
   ['depts', 'my', 'dept', 'offline'].forEach(function (k) { delete notices[k]; });
-  notices.net = { type: 'warn', msg: NET_MSG };
+  notices.net = { type: 'warn', msg: msg, kind: kind };
   renderNotices();
 }
 function clearNetNotice() {
@@ -1026,11 +1067,11 @@ async function api(method, path, opts) {
   timer = setTimeout(function () {
     timedOut = true;
     if (ctrl) ctrl.abort();
-    timeoutReject(new Error('请求超时（' + (API_TIMEOUT_MS / 1000) + ' 秒无响应），请检查网络后重试'));
+    timeoutReject(netError('timeout'));
   }, API_TIMEOUT_MS);
 
   function timeoutError() {
-    return new Error('请求超时（' + (API_TIMEOUT_MS / 1000) + ' 秒无响应），请检查网络后重试');
+    return netError('timeout');
   }
   var resp;
   try {
@@ -1045,7 +1086,18 @@ async function api(method, path, opts) {
       timeoutPromise
     ]);
   } catch (e) {
-    throw timedOut ? timeoutError() : new Error('网络连接失败，请检查网络后重试');
+    if (timedOut) throw timeoutError();
+    // fetch 抛错时底层原因浏览器不暴露，只能用 onLine 做一个较可靠的粗判：
+    // 设备明确离线 → offline；否则（服务器没开/DNS/CORS/网络异常）→ unreachable
+    var offline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+    throw netError(offline ? 'offline' : 'unreachable');
+  }
+
+  // 5xx 在解析 body 之前拦下：502 网关挂掉时网关返回的多半是 HTML，
+  // 若等 resp.json() 解析失败再判，会走「接口返回无法解析」而不是服务端故障提示
+  if (resp.status >= 500) {
+    if (timer) clearTimeout(timer);
+    throw netError('http5xx', '服务器暂时故障（HTTP ' + resp.status + '），仅显示本机缓存，仅供查看，请稍后重试。');
   }
 
   // body 阶段同样要在超时窗口内：服务端先发响应头再挂住 body 时，resp.json() 会
@@ -1225,7 +1277,7 @@ async function loadDepts() {
     if (e.message === 'AUTH_EXPIRED') throw e;
     state.depts = [];
     if (isNetworkError(e)) {
-      setNetNotice();
+      setNetNotice(e);
     } else {
       // 非网络失败（如接口报错）：未绑定部门的账号拿不到列表就选不到提交部门，
       // 只留一句「尚未选择提交部门」会把接口问题说成操作问题
@@ -1391,7 +1443,7 @@ async function loadDeptLogs() {
   var deptId = state.viewDeptId;
   // 同 loadMyLog：缓存与内存态都按快照维度落，避免旧数据被写成新日期的缓存
   var reqDate = state.date;
-  var offline = false;
+  var offlineKind = null;
   try {
     var rows = await fetchLogs(reqDate, deptId);
     writeLogCache(reqDate, deptId, rows, null, false);
@@ -1403,14 +1455,14 @@ async function loadDeptLogs() {
     if (!cached) throw e;
     if (state.date !== reqDate || state.viewDeptId !== deptId) return;
     rows = cached;
-    offline = true;
-    setNetNotice();   // 部门日志走缓存，也是连不上后端，并入统一离线提示
+    offlineKind = netKindOf(e);
+    setNetNotice(e);   // 部门日志走缓存，也是连不上后端，并入统一离线提示
   }
-  offlineNotice = offline;
+  offlineNotice = offlineKind;
   applyDeptRows(rows, reqDate, deptId);
 }
 
-var offlineNotice = false;
+var offlineNotice = null;   // 缓存回落时记住原因 kind，供 renderReadPane 重绘复用
 
 /* ---------- 未提交草稿（本地自动保存，不动接口） ---------- */
 var draftTimer = null;
@@ -1712,10 +1764,18 @@ function renderDraftBar() {
   bar.hidden = false;
 }
 
-function renderWritePane() {
+/* 日期归属的统一出口：init 阶段就要填好，不能等 bootstrap 的网络请求回来。
+   否则离线时 bootstrap 会卡在 loadDepts/refresh，页面上日期一直是空的，
+   用户会以为「没选定日期」就填了内容 —— 实际表单已按当天在存草稿。 */
+function syncDateDisplay() {
   $('writeDateText').textContent = state.date;
   $('dateText').textContent = state.date;
   $('dateInput').value = state.date;
+  $('editDateText').textContent = state.date;
+}
+
+function renderWritePane() {
+  syncDateDisplay();
   syncDeptLabel();
   $('workContent').value = state.form.workContent;
 
@@ -1975,8 +2035,8 @@ function renderReadPane() {
   // 视图名由标签页承担、人数由统计块「总人数」承担，这里不再重复标题
 
   if (offlineNotice) {
-    // 部门视图走缓存已经是「连不上后端」，并入统一离线提示，不再单弹一条
-    setNetNotice();
+    // 部门视图走缓存已经是「连不上后端」，复用落缓存时记下的原因 kind
+    setNetNotice(offlineNotice);
   } else {
     clearNotice('offline');
   }
@@ -2597,14 +2657,14 @@ async function refresh() {
       // 只收起提示条，localStorage 里的草稿不动，联网刷新后仍会按正常规则恢复。
       state.pendingDraft = null;
       renderDraftBar();
-      setNetNotice();   // 缓存回落也是「连不上后端」，并入统一离线提示
+      setNetNotice(e);   // 缓存回落也是「连不上后端」，复用读失败时的原因
     } else {
       // 没缓存又读失败：必须清掉上一天的记录，否则表单会留着旧内容、按钮还能提交
       state.myLog = null;
       state.myLogLoadedKey = '';
       state.myDeptSubmitted = null;   // 加载判据已清，锁定判据也要清，不能留着上一天的快照
       applyMyLogToForm();   // 按新维度重算表单（有本机草稿则恢复，否则回到初始态）
-      if (isNetworkError(e)) setNetNotice();
+      if (isNetworkError(e)) setNetNotice(e);
       else setNotice('my', 'error', '读取「我的日志」失败：' + e.message);
     }
   }
@@ -2614,7 +2674,7 @@ async function refresh() {
     // 完全一致：直接复用「我的日志」那次结果，省掉一次整表请求 + 一次解析 + 一次序列化
     if (mine && mine.date === state.date && mine.deptId === String(state.viewDeptId || '')) {
       writeLogCache(mine.date, mine.deptId, mine.rows, mine.json, false);
-      offlineNotice = false;
+      offlineNotice = null;
       applyDeptRows(mine.rows, mine.date, mine.deptId);
     } else {
       await loadDeptLogs();
@@ -2626,14 +2686,14 @@ async function refresh() {
     state.deptSubmitted = false;
     state.deptLogKey = '';
     renderReadPane();
-    if (isNetworkError(e)) setNetNotice();
+    if (isNetworkError(e)) setNetNotice(e);
     else setNotice('dept', 'error', '读取部门日志失败：' + e.message);
   }
 }
 
 async function bootstrap() {
   state.date = state.date || todayStr();
-  $('dateInput').value = state.date;
+  syncDateDisplay();
   pruneStorage('', false);   // 启动只回收过期键：近 7 天的缓存必须留着给断网回退用
   // viewDeptId 已在 init 里从视图状态恢复（见上）；loadDepts 拿到列表后 renderDeptSelect
   // 会校验它是否仍有权访问，失效时自动回落到绑定部门/全部部门
@@ -2702,7 +2762,7 @@ $('deptSelect').addEventListener('change', function () {
   syncDeptLabel();
   loadDeptLogs().catch(function (e) {
     if (e.message === 'AUTH_EXPIRED') return;
-    if (isNetworkError(e)) setNetNotice();
+    if (isNetworkError(e)) setNetNotice(e);
     else setNotice('dept', 'error', '读取部门日志失败：' + e.message);
   });
 });
@@ -2723,7 +2783,7 @@ $('submitDeptSelect').addEventListener('change', function () {
   }, function (e) {
     if (seq === state.dimensionSeq) state.dimensionLoading = false;
     if (e.message === 'AUTH_EXPIRED') return;
-    if (isNetworkError(e)) setNetNotice();
+    if (isNetworkError(e)) setNetNotice(e);
     else setNotice('my', 'error', '读取「我的日志」失败：' + e.message);
   });
 });
@@ -2981,7 +3041,7 @@ function switchTab(tab) {
   if (tab === 'read' && state.deptLogKey !== (state.date + '|' + (state.viewDeptId || 'all'))) {
     loadDeptLogs().catch(function (e) {
       if (e.message === 'AUTH_EXPIRED') return;
-      if (isNetworkError(e)) setNetNotice();
+      if (isNetworkError(e)) setNetNotice(e);
       else setNotice('dept', 'error', '读取部门日志失败：' + e.message);
     });
   }
@@ -3005,7 +3065,7 @@ document.addEventListener('visibilitychange', function () {
   // viewDeptId 必须在 switchTab 之前恢复：switchTab 会调 saveViewState，
   // 若在恢复前触发，会把空值写回并覆盖掉用户上次选的非绑定部门
   if (view && view.viewDeptId !== null) state.viewDeptId = view.viewDeptId;
-  $('dateInput').value = state.date;
+  syncDateDisplay();   // 日期立刻上屏，不等 bootstrap 的网络请求；离线时也不会是空的
   renderAuthState();
 
   if (!state.auth && idleExpired) {
@@ -3016,7 +3076,7 @@ document.addEventListener('visibilitychange', function () {
     if (view && view.tab) switchTab(view.tab);   // 恢复用户上次所在标签页
     bootstrap().catch(function (e) {
       if (e.message === 'AUTH_EXPIRED') return;
-      if (isNetworkError(e)) setNetNotice();
+      if (isNetworkError(e)) setNetNotice(e);
       else setNotice('general', 'error', e.message);
     });
   } else {
