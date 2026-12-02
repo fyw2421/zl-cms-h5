@@ -34,7 +34,7 @@ jobs:
       - name: Lint workflows
         uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
 
-      # 仓库里只有 zl-worklog.html 一个交付物；这里复制成 index.html，并把 head 里的 build 标记
+      # 交付物是 zl-worklog.html 单文件；这里复制成 index.html，并把 head 里的 build 标记
       # 换成本次提交的短 SHA —— 部署后的冒烟校验靠它确认线上跑的到底是哪一版
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -50,8 +50,14 @@ jobs:
           SHA=$(echo "$GITHUB_SHA" | cut -c1-12)
           mkdir -p _site
           cp zl-worklog.html _site/index.html
+          # 图标必须作为真实文件发出去：收藏栏、iOS 走的都是这个 URLs，不认 head 里的 data URI
+          cp favicon.svg favicon.png _site/
           sed -i "s|<meta name=\"build\" content=\"local\">|<meta name=\"build\" content=\"${SHA}\">|" _site/index.html
           grep -Fq "<meta name=\"build\" content=\"${SHA}\">" _site/index.html
+          # 少了图标不会让部署失败，但线上会退回默认图标，这里提前拦住
+          grep -Fq 'href="favicon.svg"' _site/index.html
+          test -s _site/favicon.svg
+          test -s _site/favicon.png
 
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0

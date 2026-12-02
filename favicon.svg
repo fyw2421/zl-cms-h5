@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="中流空间">
+  <!-- 按页面内 logo（72px，第 491 行 base64）实测轮廓重画：
+       整幅青底圆 + 三束白光，外侧两束向外倾、中间一束竖直且略矮，
+       光束用自上而下的白色渐变，底部渐隐进底色。
+       改几何时同步改 favicon.png（两者坐标一致，勿各改各的）。 -->
+  <defs>
+    <linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="0" y1="160" x2="0" y2="335">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.97"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.67"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="256" fill="#0c5d71"/>
+  <path d="M156 171 H213 L156 322 H36 Z" fill="url(#beam)"/>
+  <path d="M249 182 H264 L320 322 H192 Z" fill="url(#beam)"/>
+  <path d="M299 171 H356 L476 322 H356 Z" fill="url(#beam)"/>
+</svg>
