@@ -7,7 +7,13 @@
 <!-- 构建标记：本地/离线文件保持 local，Pages 部署时由 workflow 换成提交短 SHA，部署后冒烟校验按它判线上版本 -->
 <meta name="build" content="local">
 <title>工作日志</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='3' width='24' height='26' rx='3' fill='%230e7490'/%3E%3Crect x='8' y='9' width='16' height='2' rx='1' fill='%23fff'/%3E%3Crect x='8' y='14' width='16' height='2' rx='1' fill='%23fff'/%3E%3Crect x='8' y='19' width='10' height='2' rx='1' fill='%23fff'/%3E%3C/svg%3E">
+<!-- 图标必须是真实 URL：data: 形式的 icon 只在标签页临时渲染，不入浏览器 favicon 库，
+     收藏栏/历史会退回字母占位块，iOS Safari 更是完全不认 SVG。
+     路径一律相对（站点在 /zl-cms-h5/ 子路径下，写 /favicon.svg 会 404）；
+     png 同时兼作 iOS 的 apple-touch-icon。几何与 favicon.svg 同源，改一处要同步另一处。 -->
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="favicon.png">
 <style>
 :root{
   --brand:#0e7490;--brand-dark:#0a5c70;--fill:#eaf5f7;--fill-2:#f5f8fa;
