@@ -34,57 +34,84 @@ body{
 .app{min-height:100%;display:flex;flex-direction:column}
 
 /* ---------- 顶栏 ---------- */
+/* 一行到底：中流OA + 姓名 + 退出图标，48px。全部功能一页铺开，不再有域标签 */
 .topbar{
   position:sticky;top:0;z-index:10;
   background:#0e7490;color:#fff;
-  padding:calc(8px + env(safe-area-inset-top)) 16px 8px;
+  padding:calc(6px + env(safe-area-inset-top)) 14px 6px;
   box-shadow:0 1px 2px rgba(0,0,0,.12);
 }
-.topbar-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{display:flex;align-items:baseline;gap:8px;min-width:0}
-.brand h1{font-size:17px;font-weight:600;letter-spacing:.5px;white-space:nowrap}
-.brand .who{font-size:13px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:baseline;gap:9px;min-width:0;flex:none}
+/* 产品名是主标识：16px；姓名作为登录身份的次级信息，略小、略带透明 */
+.brand h1{font-size:16px;font-weight:600;letter-spacing:.5px;white-space:nowrap}
+.brand .who{font-size:12.5px;font-weight:400;opacity:.72;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 退出登录收成图标按钮，文字交给 aria-label / title */
 .logout{
-  flex:none;min-height:36px;padding:0 12px;border-radius:8px;
+  flex:none;width:36px;height:36px;padding:0;border-radius:9px;
   border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;
-  font-size:13px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
 }
+.logout svg{width:19px;height:19px}
 .logout:active{background:rgba(255,255,255,.16)}
 
 /* ---------- 容器 ---------- */
 main{flex:1;display:flex;flex-direction:column;padding:6px 14px calc(20px + env(safe-area-inset-bottom))}
 /* 登录后主视图保持原块级流布局，不参与 flex 伸缩 */
 #mainView{flex:none}
+/* ---------- 子页全屏：盖住顶栏 ---------- */
+/* 进入任意子页，顶栏（中流OA/姓名/退出）整条收起，内容从屏幕顶端开始；
+   --topbar-h 归零，否则返回条 sticky 会悬在 48px 的空中 */
+body.sub-screen{--topbar-h:0px}
+body.sub-screen .topbar{display:none}
+body.sub-screen main{padding-top:calc(6px + env(safe-area-inset-top))}
 /* 日期/部门筛选行已下沉到各视图卡内（顶部只剩标签页） */
 #filtersBar{margin-bottom:10px}
 .card{
   background:#fff;border-radius:12px;padding:16px;
   border:1px solid var(--line);margin-bottom:14px;
 }
-/* 填写卡：上下内边距收紧，争取一屏显示 */
-#mainView #paneWrite .card{padding:10px 16px 12px}
-/* 三块式：筛选卡 / 表单卡 / 状态胶囊 / 操作条，卡片之间 4px（与部门日志同语言） */
-#paneWrite:not([hidden]){display:flex;flex-direction:column;gap:4px}
+/* ---------- 日志页：页签卡 + 多张独立白卡 ---------- */
+/* 色相三分法（改配色前先看这条）：
+   ① 中性面 #eef1f3 —— 只用于「承托信息的块」：输入域、文本域、时间段、状态槽、统计格、状态标签。
+   ② 浅青 var(--fill) —— 只用于「选中 / 当前」，不再拿去当输入域的底色。
+   ③ 深青 var(--brand) —— 只用于「动作按钮」（提交、添加一个、查询）。
+   三者不得互换。浅青一旦回到输入域，就会同时表示「可以填」和「已经选上」两种意思。 */
+#paneLog{display:flex;flex-direction:column;gap:4px}
+#paneLog[hidden]{display:none}
+/* 纸已被拆回卡片：.log-sheet 只剩一个无框容器，卡与卡之间不留间距（0），
+   相邻两卡的边框叠成 1px 的接缝，视觉上仍是一整片，但每段都能各自成卡 */
+.log-sheet{background:transparent;border:0;border-radius:0;overflow:visible;display:block}
+/* 两个页签 = 一枚分段器，与工作统计页的 .ws-segcard 同一套尺寸与色值 */
+.log-tabs{display:flex;background:#fff;border:1px solid var(--line);border-radius:10px;
+  padding:4px;gap:4px}
+.log-tabs button{flex:1;min-height:34px;border:0;border-radius:8px;background:transparent;
+  font-size:13.5px;font-family:inherit;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.log-tabs button.on{background:var(--fill);color:var(--brand);font-weight:600}
+.log-body{display:block}
+.log-body #paneWrite,.log-body #paneRead{display:block}
+.log-body #paneWrite[hidden],.log-body #paneRead[hidden]{display:none}
+/* 各段恢复成独立白卡：拆卡后 0 间距，靠边框叠出接缝 */
+.log-body .card{border:1px solid var(--line);border-radius:10px;margin:0;background:#fff}
+/* 卡内各段内距：横 14 */
+#mainView #paneWrite .card{padding:12px 14px}
 #mainView #paneWrite .write-top,#mainView #paneWrite .write-form{margin:0}
-/* 操作条：与部门日志底栏同规格（浅灰底 + 细描边 + 四角 12px + 6/8 内距） */
-#paneWrite #writeActionBar{flex:0 0 auto;background:var(--fill-2);border:1px solid var(--line);
-  border-radius:12px;padding:6px 16px 8px}
-/* 状态胶囊居中在表单卡与操作条之间，与部门日志的 .dept-state 同一枚组件 */
-#paneWrite #writeState{display:flex;justify-content:center;align-items:center}
+/* 操作条独立成卡：拆分后它与表单卡之间靠边框接缝相连 */
+#paneWrite #writeActionBar{background:#fff;border:1px solid var(--line);border-radius:10px;
+  padding:12px 14px 14px;margin:0}
+/* 状态胶囊收在操作卡顶部：它是「提交」的前提说明，归属就应该是这张卡 */
+#paneWrite #writeState{display:flex;justify-content:center;align-items:center;padding:0 0 8px}
 #paneWrite #writeState[hidden]{display:none}
 #paneWrite #writeState .dept-state{max-width:100%}
 /* 写日志的状态行：一枚无圆点的胶囊塞两段（我的日志 ｜ 部门日志），
    尺寸/描边照 .dept-state，两段各按自己的正负状态着色 */
 #paneWrite .state-line{display:inline-flex;align-items:center;justify-content:center;
-  font-size:12px;line-height:1.3;color:#cf1d1d;background:var(--fill);border:1px solid #d9ebef;
+  font-size:12px;line-height:1.3;color:#cf1d1d;background:#fff;border:1px solid #e4c8c8;
   border-radius:11px;padding:2px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #paneWrite .state-line.ok{color:#0a5c70;border-color:#cfe6eb}
 #paneWrite .state-line .sep{color:#9aa4ac;margin:0 4px}
 #paneWrite .state-line .dept-seg.ok{color:#0a5c70}
 #paneWrite .state-line .dept-seg.no{color:#cf1d1d}
-/* 表单卡常驻日期归属行：强调「下面写的内容归到哪天」，离线时也不空白 */
-#paneWrite .edit-date-line{font-size:12px;line-height:1.4;color:var(--ink-2);margin:0 0 10px}
-#paneWrite .edit-date-line strong{font-weight:600;color:var(--brand-dark);font-variant-numeric:tabular-nums}
 /* 已提交日志上挂着的未提交草稿：不再自动回填表单，改由表单顶部这条提示条给出出口 */
 #paneWrite #draftBar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
   background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:7px 10px;margin-bottom:12px}
@@ -102,8 +129,10 @@ main{flex:1;display:flex;flex-direction:column;padding:6px 14px calc(20px + env(
 /* 筛选行的 .field 不再吃 PaneWrite 表单字段的 13px 下边距，否则卡底会空出 ~25px */
 #mainView #paneWrite .filters .field{margin-bottom:0}
 #paneWrite #submitDeptField{margin:12px 0 0}
-/* 筛选卡上下内距对称（10/10），高度只由 32px 控件决定 */
-#mainView #paneWrite .write-top{padding:10px 16px}
+/* 筛选段的内距：卡是独立卡，四边同距 */
+#mainView #paneWrite .write-top{padding:12px 14px}
+/* 表单卡：四边同距，与筛选卡一致 */
+#mainView #paneWrite .write-form{padding:12px 14px 14px}
 .card-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .card-title h2{font-size:15px;font-weight:600;color:#182026}
 .card-title .sub{font-size:13px;color:#78838c}
@@ -116,10 +145,10 @@ main{flex:1;display:flex;flex-direction:column;padding:6px 14px calc(20px + env(
 #mainView #paneWrite .field-hours{margin-bottom:0}
 /* 按钮已在独立操作条内，不需要额外的顶部间距 */
 #mainView #paneWrite #submitBtn{margin-top:0}
-/* 主界面：填充式输入 */
+/* 主界面：填充式输入 —— 中性面，不参与青色（浅青只表示「选中」） */
 #mainView .field:not(.filters .field){margin-bottom:12px}
 #mainView .field>label:not(.picker-wrap){margin-bottom:6px}
-#mainView .input,#mainView .select,#mainView .textarea{background:var(--fill);border-color:transparent;border-radius:10px}
+#mainView .input,#mainView .select,#mainView .textarea{background:#eef1f3;border-color:transparent;border-radius:10px}
 #mainView .input:focus,#mainView .select:focus,#mainView .textarea:focus{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand)}
 #mainView .input::placeholder,#mainView .textarea::placeholder{color:var(--ph);opacity:1}
 .field > label{display:block;font-size:15px;font-weight:500;color:var(--ink);margin-bottom:8px}
@@ -132,9 +161,11 @@ main{flex:1;display:flex;flex-direction:column;padding:6px 14px calc(20px + env(
 }
 .input:focus,.select:focus,.textarea:focus{border-color:#0e7490;box-shadow:0 0 0 3px rgba(14,116,144,.12)}
 .textarea{min-height:104px;resize:vertical;line-height:1.55}
-#workContent{min-height:152px;padding:12px 14px 52px;resize:none;line-height:1.65}
+/* display:block 去掉内联元素的基线留白：否则控件底与下一个标题之间会多出 6px，
+   和其余字段间距对不齐 */
+#workContent{display:block;min-height:152px;padding:12px 14px 52px;resize:none;line-height:1.65}
 .content-wrap{position:relative}
-.expand-btn{position:absolute;right:0;bottom:6px;z-index:2;width:30px;height:30px;display:flex;align-items:center;justify-content:center;background:#fff;border:0;border-radius:50%;color:var(--brand);cursor:pointer;box-shadow:0 1px 5px rgba(16,36,48,.14)}
+.expand-btn{position:absolute;right:0;bottom:6px;z-index:2;width:30px;height:30px;display:flex;align-items:center;justify-content:center;background:#fff;border:0;border-radius:50%;color:var(--ink-3);cursor:pointer;box-shadow:0 1px 4px rgba(16,36,48,.10)}
 .expand-btn svg{width:15px;height:15px}
 .select{
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' stroke='%2378838c' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
@@ -151,33 +182,30 @@ main{flex:1;display:flex;flex-direction:column;padding:6px 14px calc(20px + env(
 .read-head{background:#fff}
 /* 上条 padding-bottom 兜住间距，这里清零，避免 .stats 的下外边距塌陷出去 */
 .read-head .stats{margin-bottom:0}
-/* 部门日志 = 两张卡：筛选/统计卡 + 列表卡。
-   高度自适应内容，但以 --read-h 为上限：人少时卡贴合内容，人多时到顶后仍在卡内滚动 */
-#paneRead:not([hidden]){display:flex;flex-direction:column;gap:4px;
+/* 部门日志 = 三张卡：筛选/统计卡 + 列表卡 + 操作卡（列表在卡内滚动） */
+#paneRead:not([hidden]){display:flex;flex-direction:column;gap:0;
   height:auto;max-height:var(--read-h,none)}
-#paneRead .read-top{margin:0;padding:12px 16px}
+#paneRead .read-top{margin:0;padding:12px 14px}
 /* 卡内滚动后不再需要粘性，也去掉贴卡片边缘的负外边距 */
 #paneRead .read-head{position:static;margin:0;padding:0;background:transparent}
 #paneRead .read-list-card{flex:1 1 auto;min-height:0;margin:0;padding:0;overflow:hidden;
   display:flex;flex-direction:column}
 #paneRead #readContent{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
-  padding:6px 16px}
-/* 底栏独立成块（卡片在自己上方收尾）：四角圆角、浅灰底、细描边，
-   与上方列表卡靠 #paneRead 的 4px gap 分开；内距收紧（6/8），把高度让给列表 */
+  padding:6px 14px}
+/* 操作卡：与列表卡靠边框接缝相连 */
 #paneRead #deptActionBar{position:static;z-index:auto;flex:0 0 auto;margin:0;
-  background:var(--fill-2);border:1px solid var(--line);border-radius:12px;
+  background:#fff;border:1px solid var(--line);border-radius:10px;
   box-shadow:none;
-  padding:6px 16px 8px}
+  padding:12px 14px 14px}
 /* 列表卡已自带底栏，页面底部不必再留 20px 空白（切 tab 时由 switchTab 打标） */
 body.read-mode main{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
-#deptActionBar{background:#fff}
 #deptActionBar .bar{display:flex;flex-direction:column;align-items:stretch}
-/* 状态标签：位于列表卡与操作条之间的缝隙里，淡青胶囊承托，居中 */
-#paneRead #deptState{display:flex;justify-content:center;align-items:center}
+/* 状态胶囊收在操作卡顶部，居中 */
+#paneRead #deptState{display:flex;justify-content:center;align-items:center;padding:0 0 8px}
 #paneRead #deptState[hidden]{display:none}
 .dept-state{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;
   font-size:12px;line-height:1.3;color:#cf1d1d;
-  background:var(--fill);border:1px solid #d9ebef;border-radius:11px;padding:2px 10px;
+  background:#fff;border:1px solid #e4c8c8;border-radius:11px;padding:2px 10px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dept-state::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 /* 全员已填写：中性色正向确认，不再用警示红 */
@@ -186,9 +214,10 @@ body.read-mode main{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
    两个按钮不会同时出现，填充/描边/字号完全一致，避免看起来像不同权限的入口 */
 #deptActionBar .submit{width:100%;min-height:44px;margin:0;
   padding:0 16px;border-radius:10px;font-size:15px}
-.stat{background:var(--fill);border-radius:10px;padding:10px 4px;text-align:center}
+/* 统计格：中性面承托，数字与正文同色（读数不参与青） */
+.stat{background:#eef1f3;border-radius:10px;padding:10px 4px;text-align:center}
 .stat .k{font-size:11px;color:var(--ink-2);display:block}
-.stat .v{font-size:18px;font-weight:600;color:var(--brand);font-variant-numeric:tabular-nums}
+.stat .v{font-size:18px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .input::placeholder,.textarea::placeholder{color:#9aa4ac;opacity:1}
 
 /* ---------- 登录页（设计稿 v5：无顶栏 · 青色徽标 · 填充式输入） ---------- */
@@ -245,15 +274,15 @@ body.login-mode main{
 }
 .seg button[aria-pressed="true"]{border-color:#0e7490;background:#e6f4f6;color:#0a5c70;font-weight:500}
 .seg button:active{transform:scale(.985)}
-#statusSeg{grid-template-columns:repeat(4,1fr);gap:6px}
-#statusSeg button{min-height:34px;padding:0 2px;border-radius:9px;font-size:13px;color:var(--ink-2);line-height:1.3;white-space:nowrap;
-  background:var(--fill);border-color:transparent}
-#statusSeg button[aria-pressed="true"]{border-color:var(--brand);background:var(--brand);color:#fff;font-weight:500}
+#statusSeg{grid-template-columns:repeat(4,1fr);gap:4px;background:#eef1f3;padding:4px;border-radius:10px}
+#statusSeg button{min-height:32px;padding:0 2px;border-radius:7px;font-size:13px;color:var(--ink-2);line-height:1.3;white-space:nowrap;
+  background:transparent;border-color:transparent}
+#statusSeg button[aria-pressed="true"]{border-color:transparent;background:var(--fill);color:var(--brand);font-weight:600}
 
 /* ---------- 时间段 ---------- */
 .slots{display:flex;flex-direction:column;gap:4px}
 .slot{display:flex;align-items:center;gap:6px}
-#mainView .slot .input{flex:1;min-width:0;text-align:center;padding:4px 8px;min-height:32px;border-radius:8px;background:var(--fill);border-color:transparent;font-size:16px;font-variant-numeric:tabular-nums}
+#mainView .slot .input{flex:1;min-width:0;text-align:center;padding:4px 8px;min-height:32px;border-radius:8px;background:#eef1f3;border-color:transparent;font-size:16px;font-variant-numeric:tabular-nums}
 .slot .input:focus{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand)}
 .slot .dash{color:#9aa4ac;font-size:13px;flex:none}
 .icon-btn{
@@ -266,12 +295,13 @@ body.login-mode main{
 .field-head{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}
 /* 字段标题统一 15px/500（工作时间段是 span，必须显式写，否则继承 body 的 15px/400） */
 .field-head .field-label{margin-bottom:0;font-size:15px;font-weight:500;color:var(--ink)}
+/* 添加时段是次级动作，退成描边：一页只留「提交日志」一个深青实心 */
 .add-slot{
   flex:none;margin-left:auto;align-self:center;min-height:32px;padding:0 11px;border-radius:8px;
-  border:1px solid var(--brand);background:var(--brand);color:#fff;font-size:13px;font-weight:500;
+  border:1px solid var(--brand);background:#fff;color:var(--brand);font-size:13px;font-weight:500;
   font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;
 }
-.add-slot:active{background:var(--brand-dark);border-color:var(--brand-dark)}
+.add-slot:active{background:var(--fill)}
 .add-slot svg{width:14px;height:14px}
 /* 部门日志已提交 → 表单只读。控件一律不设 disabled：disabled 收不到点击事件，
    就没办法在点击时给出「已锁定」的提示 */
@@ -289,8 +319,9 @@ body.login-mode main{
   font-variant-numeric:tabular-nums;cursor:default}
 
 /* ---------- 工时读数（紧跟“工作时间段”后，呈 X小时 形式） ---------- */
+/* 工时读数与正文同色：它是读数，不是页面主色 */
 .hours-inline{display:inline-flex;align-items:baseline;font-size:13px;color:var(--ink-2);white-space:nowrap;flex:none;margin-left:-6px}
-.hours-inline .v{font-size:19px;font-weight:600;color:var(--brand-dark);font-variant-numeric:tabular-nums;line-height:1;margin:0 2px 0 1px}
+.hours-inline .v{font-size:19px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1;margin:0 2px 0 1px}
 
 /* ---------- 提交按钮 ---------- */
 .submit{
@@ -302,14 +333,14 @@ body.login-mode main{
 .submit:disabled{background:#9fb9c1;cursor:not-allowed}
 
 /* ---------- 标签页 ---------- */
-/* 标签页一起粘顶：负上外边距 + 等值上内边距，用底色补住 main 的 6px 顶部留白，滚动时不留缝 */
-.tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-bottom:9px;
-  position:sticky;top:var(--topbar-h);z-index:9;background:#f1f3f4;
-  margin-top:-6px;padding-top:6px}
-/* 上内边距比下小 4px：让标签文字上沿与上方日期值的视觉间距和控件边缘间距一致 */
-.tabs button{position:relative;min-height:40px;border:none;background:transparent;padding:6px 0 10px;font-size:16px;color:#6f7a80;font-family:inherit;cursor:pointer;border-radius:0}
-.tabs button[aria-selected="true"]{background:transparent;color:var(--brand);font-weight:600;box-shadow:none}
-.tabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--brand);border-radius:2px}
+/* 一页式导航后顶栏不再放域标签，三域标签样式随之移除；这里只留 320 宽的顶栏收档 */
+@media (max-width:359px){
+  .topbar{padding-left:12px;padding-right:12px}
+  .brand h1{font-size:15px}
+  .brand .who{font-size:12px}
+  .logout{width:32px;height:32px}
+  .logout svg{width:17px;height:17px}
+}
 
 /* ---------- 筛选行 ---------- */
 /* ---------- 主界面筛选：单行值 + 明显下拉块 ---------- */
@@ -317,7 +348,7 @@ body.login-mode main{
 #mainView .filters .field{margin-bottom:0}
 .filters .field>label:not(.picker-wrap){display:none}
 /* 特异性需高于 .field > label，否则 display:block/margin-bottom 会覆盖 flex 居中 */
-.filters .field > label.picker-wrap{position:relative;display:flex;align-items:center;margin-bottom:0;min-height:32px;padding:0 34px 0 11px;background:var(--fill);border-radius:8px;cursor:pointer}
+.filters .field > label.picker-wrap{position:relative;display:flex;align-items:center;margin-bottom:0;min-height:32px;padding:0 34px 0 11px;background:#eef1f3;border-radius:8px;cursor:pointer}
 .picker-val{font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
 .picker-arrow{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:7px;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--brand)}
 .picker-arrow svg{width:14px;height:14px}
@@ -344,11 +375,12 @@ body.login-mode main{
 .chip{
   font-size:12px;padding:1px 7px;border-radius:5px;background:#eef1f3;color:#4a555c;
 }
-.chip.normal{background:var(--fill);color:var(--brand-dark)}
+/* 状态标签：中性面承托，只有 value=normal 的那枚曾被染青，现统一回中性 */
+.chip.normal{background:#eef1f3;color:var(--ink-2)}
 .chip.danger{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-line);font-weight:600}
 .chip.leave,.chip.morning_leave,.chip.afternoon_leave{background:#fdf1e3;color:#8a5a13}
 .hours{
-  margin-left:auto;font-size:13px;font-weight:600;color:#0a5c70;
+  margin-left:auto;font-size:13px;font-weight:600;color:var(--ink);
   font-variant-numeric:tabular-nums;
 }
 .log-content{font-size:12.5px;line-height:1.5;color:#3d464d;white-space:pre-wrap;word-break:break-word}
@@ -463,6 +495,379 @@ body.login-mode main{
   .picker-val{font-size:13px}
 }
 
+/* ---------- 更多功能（功能中心） ---------- */
+#wsPage:not([hidden]){display:block}
+/* 分组卡：一张卡一个主题（工作管理 / 研发管理 / 我的地盘），标题压在卡内首行 */
+.more-group{padding:0;margin:0 0 12px;overflow:hidden}
+.more-group:last-of-type{margin-bottom:0}
+.mg-head{display:flex;align-items:baseline;gap:8px;padding:14px 16px 4px}
+.mg-head b{font-size:14.5px;font-weight:600;line-height:1.3;color:var(--ink)}
+.mg-head span{font-size:11.5px;line-height:1.4;color:var(--ink-4)}
+/* 两组入口都用网格：工作管理 3 格一行，我的地盘 3 × 2 */
+.mine-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 10px 12px}
+.mine-cell{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 2px 10px;
+  border:0;border-radius:12px;background:transparent;font-family:inherit;color:inherit;cursor:pointer}
+.mine-cell:active{background:var(--fill-2)}
+.mine-cell .feat-ico{width:44px;height:44px}
+.mine-cell b{display:block;max-width:100%;font-size:12.5px;font-weight:500;line-height:1.25;
+  color:var(--ink);text-align:center;white-space:nowrap}
+@media (max-width:359px){
+  .mine-grid{gap:2px;padding:4px 6px 10px}
+  .mine-cell .feat-ico{width:40px;height:40px}
+  .mine-cell b{font-size:11.5px}
+}
+/* 矮屏（iPhone SE 375×667 一档）：压掉内边距让 14 格仍收在一屏，无需滚动 */
+@media (max-height:700px){
+  .mg-head{padding:8px 16px 2px}
+  .mine-grid{padding:2px 10px 10px}
+  .mine-cell{padding:8px 2px 8px;gap:6px}
+  .more-group{margin-bottom:9px}
+}
+/* 高屏（844 一档）：放大字号与图标，让三张卡铺满一屏、底部不留大片空白 */
+@media (min-height:780px){
+  .mg-head{padding:18px 16px 6px}
+  .mg-head b{font-size:15.5px}
+  .mg-head span{font-size:12px}
+  .mine-grid{gap:6px;padding:6px 10px 16px}
+  .mine-cell{padding:16px 2px 14px;gap:10px}
+  .mine-cell .feat-ico{width:48px;height:48px}
+  .mine-cell .feat-ico svg{width:24px;height:24px}
+  .mine-cell b{font-size:13.5px}
+  .more-group{margin-bottom:14px}
+}
+.feat-ico{flex:none;width:44px;height:44px;border-radius:12px;background:var(--fill);
+  border:1px solid #d5e9ee;display:flex;align-items:center;justify-content:center;color:var(--brand)}
+.feat-ico svg{width:22px;height:22px}
+.more-tip{padding:12px 4px 4px;font-size:12px;line-height:1.5;color:var(--ink-4)}
+
+/* ---------- 我的地盘子页（六个入口共用一套壳，queryType 驱动） ---------- */
+#minePage{display:flex;flex-direction:column;gap:4px}
+#minePage[hidden]{display:none}
+/* queryType 不再用一排等宽胶囊：7 个四字选项在 375 以下每格放不下 4 个字，
+   最后一个必被裁字。现在收成搜索卡第一行的一格「当前视图 ▾」，点开走 #vsSheet 抽屉 */
+.mine-body{padding:2px 14px 14px}
+/* ---------- 研发列表搜索条（需求 / 任务 / Bug 三页共用，字段按类型显隐） ----------
+   与工作统计页同一套条件卡：中性面灰块 + 深青查询 + 34 高，复用 .ws-row/.ws-pick/.ws-acts */
+/* 行距 14：34 高的灰格排成两列四行时，紧贴会读成一块灰饼，10 也还是挨着。
+   注意关注页那四行在 #mfFocusGroup 里，不归这里的 gap 管，得自己再给一份 */
+#mineFilter{padding:12px 14px;display:flex;flex-direction:column;gap:14px;border-radius:10px}
+#mineFilter[hidden]{display:none}
+#mineFilter .ws-pick[hidden]{display:none}
+/* 整行隐藏要显式写：.ws-row 自带 display:flex，会盖掉 [hidden] 的 display:none */
+#mineFilter .ws-row[hidden]{display:none}
+/* 视图格与筛选格同底同高，靠字重和字号分开层级：
+   它读出来是「当前在哪」的陈述，不是又一个「全部XX」的条件 */
+#mfViewText{font-size:14.5px;font-weight:600;color:var(--ink)}
+/* 关注页那四行是 #mfFocusGroup 的子元素，父级的 flex gap 到不了它们，
+   不单独给间距就是八块灰上下贴死 */
+#mfFocusGroup{display:flex;flex-direction:column;gap:14px}
+#mfFocusGroup[hidden]{display:none}
+/* 未选时显示维度名（浅灰），选了就显示值（深色）：
+   八格全是「全部来源/全部关联/全部焦点…」的时候，整张卡是一片同质的灰块，读不出哪格管什么。
+   类名别用 .empty：全局 .empty 是空态块的样式（padding:34px 12px），会把格子撑到 88 高 */
+.ws-pick .picker-val.is-empty{color:var(--ink-4);font-weight:400}
+.mf-kw{flex:1;min-width:0;min-height:34px;padding:0 12px;background:#eef1f3;border:1px solid transparent;
+  border-radius:8px;font-family:inherit;font-size:13.5px;color:var(--ink);outline:none;
+  -webkit-appearance:none;appearance:none}
+.mf-kw::placeholder{color:var(--ink-4)}
+/* 指派人：候选 43 人，用抽屉（带搜索）而不是原生下拉，否则手机上要滚很久
+   视图切换抽屉共用同一套列表样式（左对齐 + 选中打勾） */
+#psSheet .ws-sheet-list,#vsSheet .ws-sheet-list{max-height:46vh;overflow:auto;-webkit-overflow-scrolling:touch}
+#psSheet .ws-sheet-list button,#vsSheet .ws-sheet-list button{justify-content:flex-start;padding:0 14px}
+/* 选中项靠颜色 + 尾部对勾，不靠整块实心，一眼能看出当前视图 */
+#psSheet .ws-sheet-list button.on::after,#vsSheet .ws-sheet-list button.on::after{content:"✓";margin-left:auto;color:var(--brand);font-weight:600}
+#psSheet .ws-sheet h4,#vsSheet .ws-sheet h4{padding:12px 0 8px;color:var(--ink-3)}
+#psSheet .ps-kw{width:100%;min-height:36px;margin:2px 0 8px;padding:0 12px;border:0;border-radius:8px;
+  background:#eef1f3;font-family:inherit;font-size:14px;color:var(--ink);outline:none;
+  -webkit-appearance:none;appearance:none}
+#psSheet .ps-kw::placeholder{color:var(--ink-4)}
+.mine-count{padding:8px 2px 9px;font-size:12px;line-height:1.4;color:var(--ink-3)}
+.mine-count em{font-style:normal;font-weight:600;color:var(--brand)}
+.mine-list{display:flex;flex-direction:column;gap:10px}
+.mi-card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 13px 11px}
+.mi-card.mi-link{cursor:pointer}
+.mi-card.mi-link:active{background:var(--fill-2)}
+.mi-top{display:flex;align-items:center;gap:6px 8px;margin-bottom:6px;flex-wrap:wrap}
+.mi-code{font-size:14px;font-weight:600;letter-spacing:.3px;color:var(--brand)}
+.mi-code.mute{color:var(--ink-4)}
+/* 优先级/严重度：字号沿用副行那一档，靠编号右侧，不与编号争重 */
+.mi-tag{font-size:13.5px;line-height:1.4;color:var(--ink-3)}
+/* 只在「紧急/高」两档上色：全档上色会让 70% 的卡片都带色，等于没有对比。
+   颜色是加深过的，PC 那套标签色在白底上对比度只有 2.19–2.90，读不清 */
+.mi-tag-urgent{color:#c4342b;font-weight:600}
+.mi-tag-high{color:#8a5c07;font-weight:600}
+.mi-card.mi-p-urgent{border-color:#f56c6c}
+.mi-state{margin-left:auto;flex:none;padding:1px 7px;border-radius:6px;
+  font-size:12px;line-height:1.7;font-weight:600}
+.mi-state.ok{background:#e9f7ef;color:#1c7a45}
+.mi-state.run{background:#e6f2f6;color:var(--brand-dark)}
+.mi-state.wait{background:#fdf3e3;color:#a8681a}
+.mi-state.mute{background:var(--fill-2);color:var(--ink-3)}
+.mi-title{font-size:14.5px;font-weight:600;line-height:1.42;color:var(--ink);word-break:break-word;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* 副行按段换行：段内不断，断行只发生在段与段之间 */
+.mi-sub{display:flex;flex-wrap:wrap;gap:2px 9px;margin-top:5px;font-size:13.5px;line-height:1.4;color:var(--ink-3)}
+.mi-sub span{white-space:nowrap}
+.mi-meta{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:8px;padding-top:7px;
+  border-top:1px dashed var(--line);font-size:12.5px;line-height:1.4;color:var(--ink-4)}
+.mi-meta b{font-weight:500;color:var(--ink-3)}
+.mine-state{padding:34px 16px;text-align:center;font-size:13px;line-height:1.65;color:var(--ink-3)}
+.mine-state[hidden]{display:none}
+.mine-state .ms-ico{width:44px;height:44px;margin:0 auto 10px;border-radius:50%;
+  background:var(--fill);display:flex;align-items:center;justify-content:center;color:var(--brand)}
+.mine-state .ms-ico svg{width:22px;height:22px}
+.mine-state .ms-ib{display:block;font-size:12px;color:var(--ink-4);margin-top:4px}
+.mi-more{margin-top:12px}
+.mi-more[hidden]{display:none}
+.mi-more button{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;
+  background:#fff;color:var(--brand);font-size:14px;font-family:inherit;cursor:pointer}
+.mi-more button:active{background:var(--fill-2)}
+.mi-more button:disabled{opacity:.6;cursor:not-allowed}
+
+/* ---------- 我的地盘 · 详情（目前只有部门任务接） ---------- */
+#mineDetail{display:flex;flex-direction:column;gap:10px}
+#mineDetail[hidden]{display:none}
+.md-card{padding:14px 15px 16px}
+.md-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.md-code{font-size:12px;font-weight:600;letter-spacing:.3px;color:var(--brand)}
+.md-title{font-size:16.5px;font-weight:600;line-height:1.45;color:var(--ink);word-break:break-word}
+.md-sec{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
+.md-sec.first{margin-top:12px;padding-top:0;border-top:0}
+.md-sec h4{font-size:12px;font-weight:600;letter-spacing:.5px;color:var(--ink-4);margin-bottom:7px}
+.md-kv{display:flex;gap:10px;padding:4px 0;font-size:13px;line-height:1.5}
+.md-kv .md-k{flex:none;width:62px;color:var(--ink-3)}
+.md-kv .md-v{flex:1;min-width:0;color:var(--ink);word-break:break-word}
+.md-text{font-size:13.5px;line-height:1.68;color:var(--ink-2);
+  white-space:pre-wrap;word-break:break-word}
+.md-text.mute{color:var(--ink-4)}
+/* 富文本：描述里常有段落与截图，段落归零 margin，图片满宽等比缩 */
+.md-rich{white-space:normal}
+.md-rich p{margin:0 0 6px}
+.md-rich p:last-child{margin-bottom:0}
+.md-rich strong{font-weight:600;color:var(--ink)}
+.md-rich img{display:block;max-width:100%;max-height:340px;width:auto;height:auto;
+  margin:6px 0;border-radius:8px;background:var(--fill-2);object-fit:contain}
+.md-rich .md-img a{display:block}
+/* 描述里的截图常是整屏手机长图，限高后点开看原图 */
+.md-rich .md-img img{cursor:zoom-in}
+.md-rich .md-img{margin:8px 0}
+/* 附件：一行一个链接，长文件名折行 */
+.md-att{display:flex;flex-direction:column;gap:6px}
+.md-att a,.md-att-x{display:block;font-size:13px;line-height:1.5;color:var(--brand);
+  text-decoration:none;word-break:break-all}
+.md-att-x{color:var(--ink-3)}
+/* 流转记录：左侧竖线串时间点 */
+.md-tl{position:relative;padding-left:13px}
+.md-tl:before{content:'';position:absolute;left:3px;top:4px;bottom:4px;width:1px;background:var(--line)}
+.md-tl-i{position:relative;display:flex;gap:8px;flex-wrap:wrap;padding:3px 0;font-size:12.5px;line-height:1.55}
+.md-tl-i:before{content:'';position:absolute;left:-13px;top:9px;width:5px;height:5px;
+  border-radius:50%;background:var(--ink-4)}
+.md-tl-t{flex:none;color:var(--ink-4);font-variant-numeric:tabular-nums}
+.md-tl-x{flex:1;min-width:0;color:var(--ink-2);word-break:break-word}
+.md-tl-act{font-weight:600;color:var(--ink-3);margin-right:6px}
+.md-tl-im{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;
+  background:var(--fill);color:var(--brand);font-size:11.5px;line-height:1.6}
+.md-tl-by{flex:none;color:var(--ink-4)}
+/* 纯只读：详情页不放任何操作按钮，只用一行灰字指路 */
+.md-tip{padding:2px 6px 8px;font-size:12px;line-height:1.55;color:var(--ink-4);text-align:center}
+.md-tip[hidden]{display:none}
+
+/* ---------- 月度报表子页 ---------- */
+#subPage{--month-img-h:260px;display:flex;flex-direction:column;gap:4px}
+#subPage[hidden]{display:none}
+/* 子页只有返回条粘顶（筛选卡不粘），贴住顶栏下边缘；顶栏含三个域标签，
+   高度由 syncStickyOffsets 实测后写进 --topbar-h */
+.sub-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;gap:4px;min-height:44px;
+  position:sticky;top:var(--topbar-h);z-index:9;background:#f1f3f4;
+  margin-top:-6px;padding-top:6px}
+.sub-back{justify-self:start;display:flex;align-items:center;justify-content:center;width:48px;min-height:38px;padding:0;
+  border:0;border-radius:8px;background:transparent;color:var(--brand);
+  font-size:15px;font-family:inherit;cursor:pointer}
+.sub-back:active{background:#e3edf0}
+.sub-back svg{width:17px;height:17px}
+.sub-title{min-width:0;text-align:center;font-size:16px;font-weight:600;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 左右两列等宽由 grid 保证，标题自然居中，不再需要占位块 */
+.sub-pad{display:none}
+/* 日志页返回条右侧的日期提示：一眼确认「现在填的是哪天」，跟随筛选日期 */
+.sub-date{grid-column:3;justify-self:end;font-size:12px;line-height:1.3;color:var(--ink-4);white-space:nowrap}
+
+/* 子页顶栏（含三个域标签）始终在：标题栏不去掉，任何子页都能看到是谁登录、也能随时退出 */
+.month-filter{padding:10px 16px;margin:0}
+.month-grid{gap:8px}
+.month-grid .field.wide{grid-column:1 / -1}
+.month-actions{display:flex;gap:8px;margin-top:10px}
+.month-actions .submit{flex:1;min-height:42px;font-size:15px;border-radius:9px;margin:0}
+.month-actions .confirm{flex:none;min-height:42px;padding:0 14px;border-radius:9px;
+  border:1px solid #efcf9b;background:var(--warn-bg);color:var(--warn);
+  font-size:14px;font-weight:600;font-family:inherit;cursor:pointer}
+.month-actions .confirm[hidden]{display:none}
+.month-card{padding:0;margin:0;overflow:hidden}
+.month-head{display:flex;align-items:center;gap:10px;padding:12px 16px 10px}
+.month-head .mh-main{flex:1;min-width:0}
+.month-head h2{font-size:15px;font-weight:600;color:var(--ink);line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.month-sub{font-size:12px;line-height:1.4;color:var(--ink-3);margin-top:1px}
+.month-export{flex:none;min-height:30px;padding:0 10px;border-radius:7px;
+  border:1px solid #cbe6d3;background:#eff8f2;color:#1c7a45;font-size:12px;
+  font-family:inherit;cursor:pointer}
+.month-export[hidden]{display:none}
+.month-export:active{background:#e2f3e8}
+.month-export:disabled{opacity:.55;cursor:not-allowed}
+.month-body{padding:0 12px 12px}
+/* 常规图铺满卡宽；宽表按固定高度 + 原比例横向滚动（高度由 --month-img-h 统一调） */
+.month-img-wrap{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:auto;
+  -webkit-overflow-scrolling:touch}
+.month-img-wrap.fit{overflow:hidden}
+.month-img-wrap.fit img{display:block;width:100%;height:auto;cursor:zoom-in}
+.month-img-wrap.wide{overflow-x:auto;overflow-y:hidden}
+.month-img-wrap.wide img{display:block;height:var(--month-img-h,320px);width:auto;max-width:none;cursor:zoom-in}
+.month-tip{margin:8px 2px 0;font-size:12px;line-height:1.4;color:var(--ink-3);text-align:center}
+.month-foot{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;
+  margin:10px 2px 0;padding-top:8px;border-top:1px solid var(--line);
+  font-size:11.5px;line-height:1.4;color:var(--ink-4)}
+.month-state{padding:28px 14px 26px;text-align:center}
+.month-state .ms-ico{width:42px;height:42px;margin:0 auto 10px;border-radius:50%;background:var(--fill);
+  display:flex;align-items:center;justify-content:center;color:var(--brand)}
+.month-state .ms-ico svg{width:20px;height:20px}
+.month-state .ms-title{font-size:14px;font-weight:600;color:var(--ink-2)}
+.month-state .ms-desc{margin-top:6px;font-size:12.5px;line-height:1.55;color:var(--ink-3)}
+.month-state .ms-btn{margin-top:14px;min-height:38px;padding:0 18px;border-radius:9px;
+  border:1px solid var(--brand);background:#fff;color:var(--brand);
+  font-size:14px;font-family:inherit;cursor:pointer}
+.month-state .ms-btn:active{background:var(--fill)}
+
+/* ---------- 工作统计子页 ---------- */
+/* 三张卡：查询方式（最轻）/ 筛选条件（固定四行）/ 结果。
+   四行固定是为了切换查询方式时下方结果不上下跳，所以三套控件必须等高。 */
+#wsPage{display:flex;flex-direction:column;gap:4px}
+#wsPage[hidden]{display:none}
+#wsPage .card{margin:0}
+
+/* 查询方式：白卡 + 细边，选中块用浅青底配青字。
+   深青色只留给「查询」一个动作按钮，不再同时承担「当前态」，否则一屏出现两处同等重量的色块。 */
+.ws-segcard{padding:4px;background:#fff;border-color:var(--line);border-radius:10px}
+.ws-seg{display:flex}
+.ws-seg button{flex:1;min-height:36px;border:0;border-radius:8px;background:transparent;
+  font-size:13.5px;font-family:inherit;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.ws-seg button[aria-pressed="true"]{background:var(--fill);color:var(--brand);font-weight:600}
+.ws-seg button:active{opacity:.9}
+
+/* 筛选卡：行高固定，三模式只换内容不换高度。
+   间距用 flex gap 而不是 .ws-row + .ws-row：后者按兄弟关系给间距，
+   被 hidden 的那一行仍算「前一个兄弟」，会让后两种模式各多出 10px、卡片忽高忽低。 */
+.ws-filter{padding:12px 14px 12px;display:flex;flex-direction:column;gap:10px;border-radius:10px}
+.ws-row{display:flex;align-items:center;gap:10px}
+.ws-row[hidden]{display:none}
+.ws-two{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.ws-til{flex:none;font-size:12px;color:var(--ink-4)}
+/* 条件控件用中性面（无描边）：与日志页同一套「灰 = 可以填/可以选」的语言 */
+.ws-pick{position:relative;flex:1;min-width:0;display:flex;align-items:center;
+  min-height:34px;padding:0 30px 0 10px;background:#eef1f3;border:1px solid transparent;
+  border-radius:8px;cursor:pointer}
+.ws-pick .picker-val{font-size:13.5px;font-weight:500;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.ws-pick .picker-arrow{right:6px;width:22px;height:22px}
+.ws-pick .picker-native{position:absolute;inset:0;width:100%;height:100%;opacity:0;
+  cursor:pointer;border:0;padding:0;font-size:16px}
+.ws-pick .picker-native::-webkit-calendar-picker-indicator{position:absolute;inset:0;
+  width:100%;height:100%;opacity:0;cursor:pointer}
+/* 按钮与选择器同高（34）：四行控件同规格，条件区才像一张表单而不是「输入框 + 两个大按钮」 */
+/* 按钮行比控件多留 4：不然它读起来是最后一行控件 */
+.ws-acts{display:flex;gap:10px;margin-top:4px}
+.ws-reset{flex:none;width:74px;min-height:34px;border-radius:8px;border:1px solid transparent;
+  background:#eef1f3;color:var(--ink-2);font-size:13px;font-family:inherit;cursor:pointer}
+.ws-reset:active{background:var(--fill-2)}
+.ws-go{flex:1;min-height:34px;margin:0;font-size:15px;border-radius:8px;font-weight:600}
+
+/* 结果卡 */
+.ws-card{padding:12px 12px 12px;border-radius:10px}
+.ws-head{display:flex;align-items:center;gap:8px;padding:0 2px 10px}
+.ws-count{flex:1;min-width:0;font-size:13px;color:var(--ink-2)}
+/* 计数与「共 N 人」同一层次：数字不再用青色，否则与查询按钮抢同一个色 */
+.ws-count em{font-style:normal;font-weight:600;color:var(--ink-2)}
+/* 卡头两个按钮 44 高：与记录卡的 44 行高同规格，点按不至于偏小 */
+.ws-sort{flex:none;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);
+  background:#fff;color:var(--ink-2);font-size:13px;font-family:inherit;cursor:pointer}
+.ws-sort[hidden]{display:none}
+.ws-sort.on{color:var(--brand);border-color:#cbe0e8;background:var(--fill)}
+/* 统计页的导出退成白底次级按钮：绿色是第二强调色，与查询的深青并列会让一屏出现两套按钮语言。
+   月报页那份 .month-export 保持绿底（那页它才是唯一动作），所以这条覆盖只挂在 #wsPage 下。 */
+#wsPage .month-export{min-height:44px;padding:0 14px;border-radius:8px;font-size:13px;
+  border-color:var(--line);background:#fff;color:var(--ink-2)}
+#wsPage .month-export:active{background:var(--fill-2)}
+.ws-body{min-height:40px}
+/* 记录不再占底色：结果卡是白的，记录靠 1px 分隔线分段。
+   这样全页只剩一种灰（控件），不必再让「浅灰」同时表示控件和记录两种东西 */
+.ws-pcard{border:0;border-radius:0;padding:12px 2px 12px;background:transparent}
+.ws-pcard + .ws-pcard{margin-top:0;border-top:1px solid #e6ebee;padding-top:14px}
+.ws-ph{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+/* 姓名与部门同一行基线对齐：部门降为次级信息附在名字后面，不再另起一行占高度 */
+.ws-ph .ws-id{flex:1;min-width:0;display:flex;align-items:baseline;gap:7px}
+.ws-nm{font-size:16px;font-weight:600;color:var(--ink);line-height:1.35;flex:none}
+.ws-dp{font-size:12px;color:var(--ink-4);line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 总时长：只比姓名大一级，与姓名同色。它是这张卡的读数，不是全屏的视觉锚点 */
+.ws-tot{flex:none;text-align:right}
+.ws-tot b{font-size:19px;font-weight:700;color:var(--ink);letter-spacing:-.2px;
+  font-variant-numeric:tabular-nums;line-height:1.1}
+.ws-tot i{font-style:normal;font-size:11px;color:var(--ink-4);margin-left:2px}
+/* 姓名区与数据区：卡内不画虚线，靠 9px 留白分组 */
+.ws-mets{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;margin-top:9px}
+.ws-met{display:flex;align-items:baseline;justify-content:space-between;gap:6px;min-width:0}
+.ws-met span{font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.ws-met b{font-size:15px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;
+  white-space:nowrap}
+.ws-met b u{text-decoration:none;font-size:10.5px;font-weight:400;color:var(--ink-4);margin-left:2px}
+.ws-met.hot b{color:#b25f16}
+
+/* 排序选择器：底部抽屉，不占常驻高度 */
+.ws-sheet-mask{position:fixed;inset:0;z-index:60;background:rgba(16,24,40,.42);
+  display:flex;align-items:flex-end}
+.ws-sheet-mask[hidden]{display:none}
+.ws-sheet{width:100%;background:#fff;border-radius:14px 14px 0 0;
+  padding:4px 12px calc(10px + env(safe-area-inset-bottom))}
+.ws-sheet h4{font-size:12px;font-weight:400;color:var(--ink-4);text-align:center;padding:10px 0 6px}
+.ws-sheet-list button{display:flex;align-items:center;justify-content:center;gap:6px;
+  width:100%;min-height:46px;border:0;border-bottom:1px solid var(--line);background:#fff;
+  font-size:15px;color:var(--ink);font-family:inherit;cursor:pointer}
+.ws-sheet-list button.on{color:var(--brand);font-weight:600}
+.ws-sheet-list button em{font-style:normal;font-size:12px;color:var(--ink-4)}
+.ws-sheet-list button.on em{color:var(--brand)}
+.ws-sheet-list button:last-child{border-bottom:0}
+.ws-sheet-cancel{width:100%;min-height:46px;margin-top:8px;border:0;border-radius:10px;
+  background:var(--fill-2);color:var(--ink-2);font-size:15px;font-family:inherit;cursor:pointer}
+
+/* 极窄屏（≤359px）：日期区间要塞两个 10 字符的日期，去掉右侧装饰箭头把宽度让给文字，
+   否则会截成「2026-10…」，两个日期看不出是几号 */
+@media (max-width:359px){
+  #wsPage .ws-pick{padding:0 12px 0 8px}
+  #wsPage .ws-pick .picker-arrow{display:none}
+  #wsPage .ws-pick .picker-val{font-size:12px}
+  #wsPage .ws-met span{font-size:11px}
+  #wsPage .ws-met b{font-size:13.5px}
+}
+
+/* ---------- 报表灯箱（独立于日志截图灯箱） ---------- */
+/* 纯色而非半透明：0.95 时底层页面文字仍隐约可辨，宽表上下留白又大，看着像没盖住 */
+.report-lb{position:fixed;inset:0;z-index:130;background:#0a0e12;
+  display:flex;flex-direction:column;touch-action:none;overscroll-behavior:contain}
+.report-lb[hidden]{display:none}
+.report-lb-bar{flex:none;display:flex;align-items:center;gap:8px;
+  padding:calc(10px + env(safe-area-inset-top)) 12px 8px;color:#fff}
+.rl-title{flex:1;min-width:0;font-size:13px;opacity:.88;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.report-lb-bar button{flex:none;min-height:34px;padding:0 12px;border-radius:8px;
+  border:1px solid rgba(255,255,255,.36);background:rgba(255,255,255,.14);color:#fff;
+  font-size:13px;font-family:inherit;cursor:pointer}
+.report-lb-bar button:active{background:rgba(255,255,255,.28)}
+.report-lb-stage{flex:1;position:relative;overflow:hidden}
+.report-lb-stage img{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;
+  max-width:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;will-change:transform}
+.report-lb-hint{flex:none;text-align:center;font-size:11.5px;line-height:1.4;
+  color:rgba(255,255,255,.6);padding:6px 12px calc(8px + env(safe-area-inset-bottom))}
+
 /* ---------- 平板 / 桌面 ---------- */
 @media (min-width:768px){
   main{max-width:720px;margin:0 auto;width:100%}
@@ -476,14 +881,20 @@ body.login-mode main{
 <body>
 <div class="app">
 
-  <!-- ===== 顶栏 ===== -->
+  <!-- ===== 顶栏：产品名 + 姓名 + 退出图标（全部功能一页，不再有域标签） ===== -->
   <header class="topbar">
     <div class="topbar-row">
       <div class="brand">
-        <h1>工作日志</h1>
+        <h1>中流OA</h1>
         <span class="who" id="whoText"></span>
       </div>
-      <button class="logout" id="logoutBtn" type="button">退出登录</button>
+      <button class="logout" id="logoutBtn" type="button" aria-label="退出登录" title="退出登录">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/>
+          <path d="M15 8l4 4-4 4"/>
+          <path d="M19 12H9"/>
+        </svg>
+      </button>
     </div>
   </header>
 
@@ -514,15 +925,29 @@ body.login-mode main{
     <!-- ===== 视图：主界面 ===== -->
     <section id="mainView" hidden>
 
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" id="tabWriteBtn" aria-selected="true">我的日志</button>
-        <button type="button" role="tab" id="tabReadBtn" aria-selected="false">部门日志</button>
-      </div>
-
       <div id="noticeArea"></div>
 
-      <!-- ===== 视图：写我的日志 ===== -->
-      <div id="paneWrite">
+      <!-- ===== 视图：全部功能（一页铺完，点格子进各子页）===== -->
+      <div id="paneHome" hidden>
+        <div id="homeAll"></div>
+      </div>
+
+      <!-- ===== 视图：日志（我的日志 / 部门日志 同页两标签，整片一张纸） ===== -->
+      <div id="paneLog" hidden>
+        <div class="sub-head">
+          <button class="sub-back dom-back" type="button" aria-label="返回首页">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <span class="sub-title" id="logUserText"></span>
+          <span class="sub-date" id="logDateHint"></span>
+        </div>
+        <div class="log-sheet">
+          <div class="log-tabs" role="tablist">
+            <button type="button" class="on" id="logTabMine" role="tab" aria-selected="true">我的日志</button>
+            <button type="button" id="logTabDept" role="tab" aria-selected="false">部门日志</button>
+          </div>
+          <div class="log-body">
+        <div id="paneWrite">
         <!-- ① 筛选卡：日期/部门（+未绑定部门时的归属选择），与部门日志顶部卡同规格 -->
         <div class="card write-top">
           <span class="sr-only" id="writeDateText"></span>
@@ -554,8 +979,6 @@ body.login-mode main{
 
         <!-- ② 表单卡：三个字段（状态 / 内容 / 时间段），卡内靠间距分组，不插分隔线 -->
         <div class="card write-form">
-          <!-- 常驻日期归属：写的内容/草稿归到哪天，一眼可见，且不依赖网络请求 -->
-          <p class="edit-date-line">正在编辑 <strong id="editDateText"></strong> 的工作日志</p>
           <!-- 已提交日志的未提交修改：刷新/切换后表单回到线上内容，草稿留在这里等用户决定 -->
           <div id="draftBar" hidden>
             <span id="draftBarText"></span>
@@ -597,9 +1020,9 @@ body.login-mode main{
           </div>
         </div>
 
-        <!-- ③ 状态胶囊（夹在表单卡与操作条之间）+ 操作条 -->
-        <div id="writeState" hidden></div>
+        <!-- ③ 操作卡：状态胶囊 + 提交按钮（胶囊是提交的前提说明，归属这张卡） -->
         <div id="writeActionBar">
+          <div id="writeState" hidden></div>
           <button class="submit" id="submitBtn" type="button">提交日志</button>
           <p class="hint" id="submitHint"></p>
         </div>
@@ -618,9 +1041,297 @@ body.login-mode main{
         <div class="card read-list-card">
           <div id="readContent"><div class="loading">加载中…</div></div>
         </div>
-        <!-- 状态标签：夹在列表卡与操作条之间（淡青胶囊），不占操作条高度 -->
-        <div id="deptState" hidden></div>
-        <div id="deptActionBar"></div>
+        <!-- 状态胶囊收在操作卡顶部，与下方按钮同一个框；按钮区单独一层，便于整块清空 -->
+        <div id="deptActionBar"><div id="deptState" hidden></div><div id="deptBarInner"></div></div>
+      </div>
+          </div><!-- /log-body -->
+        </div><!-- /log-sheet -->
+      </div><!-- /paneLog -->
+
+      <!-- ===== 视图：工作管理 · 月度报表子页（汇总 / 明细共用一套 DOM，用 kind 驱动） ===== -->
+      <div id="subPage" hidden>
+        <div class="sub-head">
+          <button class="sub-back dom-back" type="button" aria-label="返回工作管理">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="sub-title" id="subTitle">月度报表</div>
+          <span class="sub-pad" aria-hidden="true"></span>
+        </div>
+
+        <!-- 汇总 / 明细：同一页面的两段，尺寸与色值沿用工作统计页的分段器 -->
+        <div class="card ws-segcard">
+          <div class="ws-seg" role="group" aria-label="报表类型" id="monthSeg">
+            <button type="button" data-seg="summary" aria-pressed="true">汇总</button>
+            <button type="button" data-seg="detail" aria-pressed="false">明细</button>
+          </div>
+        </div>
+        <div class="card month-filter">
+          <div class="filters month-grid">
+            <div class="field wide">
+              <label class="picker-wrap" for="monthDeptSelect">
+                <span class="picker-val" id="monthDeptText">部门</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <select class="picker-native" id="monthDeptSelect" aria-label="选择报表部门"></select>
+              </label>
+            </div>
+            <div class="field">
+              <label class="picker-wrap" for="monthYearSelect">
+                <span class="picker-val" id="monthYearText">年份</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <select class="picker-native" id="monthYearSelect" aria-label="选择年份"></select>
+              </label>
+            </div>
+            <div class="field">
+              <label class="picker-wrap" for="monthMonthSelect">
+                <span class="picker-val" id="monthMonthText">月份</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <select class="picker-native" id="monthMonthSelect" aria-label="选择月份"></select>
+              </label>
+            </div>
+          </div>
+          <div class="month-actions">
+            <button class="submit" id="monthQueryBtn" type="button">查询报表</button>
+            <button class="confirm" id="monthConfirmBtn" type="button" hidden>确认报表</button>
+          </div>
+        </div>
+
+        <div class="card month-card">
+          <div class="month-head">
+            <div class="mh-main">
+              <h2 id="monthCardTitle">月度考勤汇总</h2>
+              <div class="month-sub" id="monthCardSub"></div>
+            </div>
+            <button class="month-export" id="monthExportBtn" type="button" hidden>导出Excel</button>
+          </div>
+          <div class="month-body" id="monthBody"></div>
+        </div>
+      </div>
+
+      <!-- ===== 视图：工作统计子页（PC 端「工作管理 → 工作统计」同步，9 列改人卡片）===== -->
+      <div id="wsPage" hidden>
+        <div class="sub-head">
+          <button class="sub-back dom-back" type="button" aria-label="返回工作管理">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="sub-title">工作统计</div>
+          <span class="sub-pad" aria-hidden="true"></span>
+        </div>
+        <!-- 查询方式：独立一张轻卡（不是查询条件，是换一种统计方式） -->
+        <div class="card ws-segcard">
+          <div class="ws-seg" role="group" aria-label="查询方式">
+            <button type="button" data-mode="m" aria-pressed="true">按月</button>
+            <button type="button" data-mode="q" aria-pressed="false">按季度</button>
+            <button type="button" data-mode="r" aria-pressed="false">按日期段</button>
+          </div>
+        </div>
+
+        <!-- 筛选卡：四种状态高度一致（三套时间控件 + 部门 + 按钮），切换只换内容 -->
+        <div class="card ws-filter">
+          <div class="ws-row" data-mode="m">
+            <div class="ws-two">
+              <label class="ws-pick">
+                <span class="picker-val" id="wsYearMText">年</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <select class="picker-native" id="wsYearM" aria-label="选择年份"></select>
+              </label>
+              <label class="ws-pick">
+                <span class="picker-val" id="wsMonthText">月</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <select class="picker-native" id="wsMonth" aria-label="选择月份"></select>
+              </label>
+            </div>
+          </div>
+          <div class="ws-row" data-mode="q" hidden>
+            <div class="ws-two">
+              <label class="ws-pick">
+                <span class="picker-val" id="wsYearQText">年</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <select class="picker-native" id="wsYearQ" aria-label="选择年份"></select>
+              </label>
+              <label class="ws-pick">
+                <span class="picker-val" id="wsQuarterText">季度</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <select class="picker-native" id="wsQuarter" aria-label="选择季度"></select>
+              </label>
+            </div>
+          </div>
+          <div class="ws-row" data-mode="r" hidden>
+            <div class="ws-two">
+              <label class="ws-pick">
+                <span class="picker-val" id="wsFromText">开始日期</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <input class="picker-native" type="date" id="wsFrom" aria-label="开始日期">
+              </label>
+              <span class="ws-til">至</span>
+              <label class="ws-pick">
+                <span class="picker-val" id="wsToText">结束日期</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <input class="picker-native" type="date" id="wsTo" aria-label="结束日期">
+              </label>
+            </div>
+          </div>
+          <div class="ws-row">
+            <div class="ws-two">
+              <label class="ws-pick">
+                <span class="picker-val" id="wsDeptText">全部部门</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <select class="picker-native" id="wsDept" aria-label="选择部门"></select>
+              </label>
+            </div>
+          </div>
+          <div class="ws-acts">
+            <button class="ws-reset" id="wsResetBtn" type="button">重置</button>
+            <button class="submit ws-go" id="wsQueryBtn" type="button">查询</button>
+          </div>
+        </div>
+
+        <div class="card ws-card">
+          <div class="ws-head">
+            <div class="ws-count" id="wsCount">共 <em>0</em> 人</div>
+            <button class="ws-sort" id="wsSortBtn" type="button" hidden>排序</button>
+            <button class="month-export" id="wsExportBtn" type="button" hidden>导出Excel</button>
+          </div>
+          <div class="ws-body" id="wsBody"></div>
+        </div>
+      </div>
+
+      <!-- ===== 视图：列表壳（工作管理的月度/统计之外，研发管理与我的地盘共用）===== -->
+      <div id="minePage" hidden>
+        <div class="sub-head">
+          <button class="sub-back dom-back" type="button" aria-label="返回">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="sub-title" id="mineTitle">我的地盘</div>
+          <span class="sub-pad" aria-hidden="true"></span>
+        </div>
+        <!-- 视图切换（queryType）：放进搜索卡第一行，「我的任务」是标题、「指派给我」是当前视图，
+             与下面真正的筛选条件形成层级；7 个四字选项塞一排等宽胶囊在 375 以下必被裁字 -->
+        <div class="card" id="mineFilter" hidden>
+          <div class="ws-row" id="mfViewRow" hidden>
+            <label class="ws-pick" id="mfViewWrap">
+              <span class="picker-val" id="mfViewText">指派给我</span>
+              <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </label>
+          </div>
+          <div class="ws-row" id="mfKwWrap">
+            <input class="mf-kw" id="mfKw" type="search" placeholder="搜索标题或编号" autocomplete="off">
+          </div>
+          <div class="ws-row" id="mfRow2">
+            <label class="ws-pick">
+              <span class="picker-val" id="mfStatusText">全部状态</span>
+              <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <select class="picker-native" id="mfStatus" aria-label="筛选状态"></select>
+            </label>
+            <label class="ws-pick" id="mfPrioWrap">
+              <span class="picker-val" id="mfPrioText">全部优先级</span>
+              <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <select class="picker-native" id="mfPrio" aria-label="筛选优先级"></select>
+            </label>
+          </div>
+          <div class="ws-row" id="mfRow3">
+            <label class="ws-pick" id="mfModuleWrap">
+              <span class="picker-val" id="mfModuleText">全部模块</span>
+              <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <select class="picker-native" id="mfModule" aria-label="筛选模块"></select>
+            </label>
+            <label class="ws-pick" id="mfApprovalWrap" hidden>
+              <span class="picker-val" id="mfApprovalText">全部审批状态</span>
+              <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <select class="picker-native" id="mfApproval" aria-label="筛选审批状态"></select>
+            </label>
+            <label class="ws-pick" id="mfSeverityWrap" hidden>
+              <span class="picker-val" id="mfSeverityText">全部严重程度</span>
+              <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <select class="picker-native" id="mfSeverity" aria-label="筛选严重程度"></select>
+            </label>
+          </div>
+          <div class="ws-row" id="mfAssigneeRow">
+            <label class="ws-pick" id="mfAssigneeWrap">
+              <span class="picker-val" id="mfAssigneeText">全部指派人</span>
+              <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </label>
+          </div>
+          <!-- 我的关注专用：字段与 PC 端 8 项一一对应（来源/关联/焦点/负责人/状态/优先级/起止日期） -->
+          <div id="mfFocusGroup" hidden>
+            <div class="ws-row">
+              <label class="ws-pick">
+                <span class="picker-val" id="mfSourceText">全部来源</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <select class="picker-native" id="mfSource" aria-label="筛选来源类型"></select>
+              </label>
+              <label class="ws-pick">
+                <span class="picker-val" id="mfRelationText">全部关联</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <select class="picker-native" id="mfRelation" aria-label="筛选关联方式"></select>
+              </label>
+            </div>
+            <div class="ws-row">
+              <label class="ws-pick">
+                <span class="picker-val" id="mfFocusText">全部焦点</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <select class="picker-native" id="mfFocus" aria-label="筛选焦点"></select>
+              </label>
+              <label class="ws-pick" id="mfOwnerWrap">
+                <span class="picker-val" id="mfOwnerText">全部负责人</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              </label>
+            </div>
+            <div class="ws-row">
+              <label class="ws-pick">
+                <span class="picker-val" id="mfFStatusText">全部状态</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <select class="picker-native" id="mfFStatus" aria-label="筛选关注状态"></select>
+              </label>
+              <label class="ws-pick">
+                <span class="picker-val" id="mfFPrioText">全部优先级</span>
+                <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <select class="picker-native" id="mfFPrio" aria-label="筛选关注优先级"></select>
+              </label>
+            </div>
+            <!-- 日期与统计页同一套：透明 date 盖在灰格上，看得见的是 .picker-val + ⌄，
+                 不出现原生日历图标，八格才是同一个族 -->
+            <div class="ws-row">
+              <div class="ws-two">
+                <label class="ws-pick" id="mfDateFromWrap">
+                  <span class="picker-val" id="mfDateFromLabel">开始</span>
+                  <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                  <input class="picker-native" id="mfDateFrom" type="date" aria-label="开始日期">
+                </label>
+                <span class="ws-til">至</span>
+                <label class="ws-pick" id="mfDateToWrap">
+                  <span class="picker-val" id="mfDateToLabel">结束</span>
+                  <span class="picker-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                  <input class="picker-native" id="mfDateTo" type="date" aria-label="结束日期">
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="ws-acts">
+            <button class="ws-reset" id="mfReset" type="button">重置</button>
+            <button class="submit ws-go" id="mfQuery" type="button">查询</button>
+          </div>
+        </div>
+        <div class="card mine-body">
+          <div class="mine-count" id="mineCount"></div>
+          <div class="mine-list" id="mineList"></div>
+          <div class="mine-state" id="mineState" hidden></div>
+          <div class="mi-more" id="mineMoreWrap" hidden>
+            <button type="button" id="mineMoreBtn">加载更多</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 视图：我的地盘 · 详情（hash 带 id，#/me/depttask/123）===== -->
+      <div id="mineDetail" hidden>
+        <div class="sub-head">
+          <button class="sub-back" id="mdBackBtn" type="button" aria-label="返回列表">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="sub-title" id="mdTitle">任务详情</div>
+          <span class="sub-pad" aria-hidden="true"></span>
+        </div>
+        <div class="card md-card" id="mdBody"></div>
+        <p class="md-tip" id="mdTip" hidden>完成、关闭、转交等操作请在电脑端办理</p>
       </div>
 
     </section>
@@ -654,6 +1365,34 @@ body.login-mode main{
   </div>
 </div>
 
+<!-- 工作统计排序：底部抽屉，选项按需渲染 -->
+<div class="ws-sheet-mask" id="wsSortMask" hidden>
+  <div class="ws-sheet" role="dialog" aria-modal="true" aria-labelledby="wsSortTitle">
+    <h4 id="wsSortTitle">排序方式</h4>
+    <div class="ws-sheet-list" id="wsSortList"></div>
+    <button class="ws-sheet-cancel" id="wsSortCancel" type="button">取消</button>
+  </div>
+</div>
+
+<!-- 视图切换抽屉：queryType 决定请求哪个数据源，跟筛选条件不是一个层级，单独一层选 -->
+<div class="ws-sheet-mask" id="vsSheet" hidden>
+  <div class="ws-sheet" role="dialog" aria-modal="true" aria-labelledby="vsTitle">
+    <h4 id="vsTitle">切换视图</h4>
+    <div class="ws-sheet-list" id="vsList"></div>
+    <button class="ws-sheet-cancel" id="vsCancel" type="button">取消</button>
+  </div>
+</div>
+
+<!-- 研发列表「指派人」：43 人，抽屉 + 搜索，不用原生下拉 -->
+<div class="ws-sheet-mask" id="psSheet" hidden>
+  <div class="ws-sheet" role="dialog" aria-modal="true" aria-labelledby="psTitle">
+    <h4 id="psTitle">选择指派人</h4>
+    <input class="ps-kw" id="psKw" type="search" placeholder="输入姓名搜索" autocomplete="off">
+    <div class="ws-sheet-list" id="psList"></div>
+    <button class="ws-sheet-cancel" id="psCancel" type="button">取消</button>
+  </div>
+</div>
+
 <!-- 部门日志截图预览：静态结构，打开时不再 createElement -->
 <div class="modal-mask" id="shotMask" hidden>
   <div class="modal shot-modal" role="dialog" aria-modal="true" aria-labelledby="shotTitle">
@@ -680,6 +1419,17 @@ body.login-mode main{
   <button class="lightbox-close" id="lightboxClose" type="button" aria-label="关闭放大预览">✕</button>
 </div>
 
+<!-- 报表灯箱：独立于日志截图灯箱（那是 canvas + blob，这里是服务端 base64 PNG，手势与保存都不同） -->
+<div class="report-lb" id="reportLb" role="dialog" aria-modal="true" aria-label="月度报表放大预览" hidden>
+  <div class="report-lb-bar">
+    <span class="rl-title" id="reportLbTitle">月度报表</span>
+    <button type="button" id="reportLbSave">保存图片</button>
+    <button type="button" id="reportLbClose" aria-label="关闭放大预览">✕</button>
+  </div>
+  <div class="report-lb-stage" id="reportLbStage"><img id="reportLbImg" alt="月度报表放大预览"></div>
+  <div class="report-lb-hint">双指缩放 / 双击放大，拖动查看；返回键或 ✕ 关闭</div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -697,7 +1447,7 @@ var API_TIMEOUT_MS = 15000;
 var LOG_PAGE_SIZE = 10000;
 var STORE_AUTH = 'lw_h5_auth_v1';
 var STORE_LAST_SEEN = 'lw_h5_last_seen_v1';
-var IDLE_LIMIT_MS = 4 * 24 * 60 * 60 * 1000; // 闲置 4 天未使用即作废，需重新登录
+var IDLE_LIMIT_MS = 4 * 24 * 60 * 60 * 1000; // 闲置兜底（仅理论上限）：服务端 JWT 实测 12 小时即过期，先于此处生效
 var CACHE_PREFIX = 'lw_h5_cache_';
 var DRAFT_PREFIX = 'lw_h5_draft_';   // 未提交草稿（按 用户|日期|提交部门 隔离）
 var STORE_VIEW = 'lw_h5_view_v1';    // 视图状态：日期 / 标签页 / 查看部门（刷新后恢复用户所选）
@@ -709,8 +1459,47 @@ function saveViewState() {
   safeSet(STORE_VIEW, JSON.stringify({
     date: state.date,
     tab: state.tab,
-    viewDeptId: state.viewDeptId || ''
+    viewDeptId: state.viewDeptId || '',
+    monthView: state.monthView,
+    // 只存筛选条件：结果行（rows）可能有几十条，写进去会撑爆配额
+    ws: {
+      mode: state.ws.mode, year: state.ws.year, month: state.ws.month,
+      quarter: state.ws.quarter, from: state.ws.from, to: state.ws.to,
+      deptId: state.ws.deptId, pinned: state.ws.pinned
+    }
   }));
+}
+function validWs(v) {
+  var base = { mode: 'm', year: 0, month: 0, quarter: 0, from: '', to: '', deptId: '', pinned: false };
+  if (!v || typeof v !== 'object') return base;
+  var y = Number(v.year);
+  return {
+    mode: (v.mode === 'q' || v.mode === 'r') ? v.mode : 'm',
+    year: (y >= 2000 && y <= 2100) ? y : 0,
+    month: (Number(v.month) >= 1 && Number(v.month) <= 12) ? Number(v.month) : 0,
+    quarter: (Number(v.quarter) >= 1 && Number(v.quarter) <= 4) ? Number(v.quarter) : 0,
+    from: /^\d{4}-\d{2}-\d{2}$/.test(v.from) ? v.from : '',
+    to: /^\d{4}-\d{2}-\d{2}$/.test(v.to) ? v.to : '',
+    deptId: v.deptId == null ? '' : String(v.deptId),
+    pinned: v.pinned === true
+  };
+}
+function validMonthView(v) {
+  // 合并后只认一份条件。旧存储里 summary / detail 各记过一份，取「有日期的那份」，
+  // 都有就取 detail（它是用户最后停过的子页），都没有用基准
+  var one = function (s) {
+    if (!s || typeof s !== 'object') return null;
+    return {
+      deptId: typeof s.deptId === 'string' ? s.deptId : (s.deptId != null ? String(s.deptId) : ''),
+      year: /^\d{4}$/.test(String(s.year)) ? Number(s.year) : 0,
+      month: (Number(s.month) >= 1 && Number(s.month) <= 12) ? Number(s.month) : 0,
+      pinned: s.pinned === true   // 用户在报表里手动改过条件：刷新后继续尊重手动选择
+    };
+  };
+  var a = one(v && v.summary), b = one(v && v.detail);
+  var pick = (b && b.year && b.month) ? b : ((a && a.year && a.month) ? a : (a || b));
+  if (!pick) pick = { deptId: '', year: 0, month: 0, pinned: false };
+  return { summary: pick, detail: pick };   // 两个 key 同一引用
 }
 function loadViewState() {
   var raw = safeGet(STORE_VIEW);
@@ -724,7 +1513,9 @@ function loadViewState() {
   return {
     date: d,
     tab: (v.tab === 'write' || v.tab === 'read') ? v.tab : null,
-    viewDeptId: typeof v.viewDeptId === 'string' ? v.viewDeptId : null
+    viewDeptId: typeof v.viewDeptId === 'string' ? v.viewDeptId : null,
+    monthView: validMonthView(v.monthView),
+    ws: validWs(v.ws)
   };
 }
 function purgeViewState() { safeDel(STORE_VIEW); }
@@ -735,6 +1526,10 @@ var STATUS_LABEL = {
   morning_leave: '上午请假',
   afternoon_leave: '下午请假'
 };
+
+/* 月度报表合并成一个界面后，汇总与明细是同一批数据的两种呈现，条件必须共用。
+   两个 key 指向同一个对象：改一个即改另一个，切段不会出现「汇总看 11 月、明细看 12 月」 */
+var MONTH_COND = { deptId: '', year: 0, month: 0, pinned: false };
 
 var state = {
   auth: null,          // {token, userId, deptId, realName}
@@ -760,7 +1555,77 @@ var state = {
   deptSubmitted: false,   // 当前查看部门当日是否已提交部门日志
   myDeptSubmitted: null,  // 「我的日志」里提交部门当日是否已提交部门日志：null = 未知（未选部门/未读到）
   busy: false,
-  deptBusy: false
+  deptBusy: false,
+
+  /* ---- 三个域（工作管理 / 研发管理 / 我的地盘）+ 月度报表 ---- */
+  route: '',           // 当前 hash 路由 key；初值必须为空，否则首屏会被幂等短路
+  dom: 'work',         // 当前域：work | rd | me
+  view: 'mine',        // 当前子页 key，见 DOMAINS[dom].views
+  subKind: '',         // 月度报表用：'summary' | 'detail'
+  monthView: {         // 两个子页共用同一套筛选条件（同一对象引用，切段不丢条件）
+    summary: MONTH_COND,
+    detail:  MONTH_COND
+  },
+  monthCache: { summary: null, detail: null },   // {key, img, meta, status, pending}，仅内存
+  monthPhase: { summary: 'idle', detail: 'idle' }, // idle/loading/ok/blocked/permError/empty/error
+  monthErr: { summary: '', detail: '' },
+  monthStatus: { summary: null, detail: null },  // 0 未确认 / 1 已确认
+  monthSeq: { summary: 0, detail: 0 },           // 查询代次，防快速切换时旧响应覆盖
+  monthDepts: [],      // 报表部门列表（/dept/GetDepts，与日志的可访问部门不同源）
+  /* ---- 工作统计子页（kind = 'workstat'，与上面的月度报表互不影响） ---- */
+  ws: {
+    mode: 'm',         // 'm' 按月 / 'q' 按季度 / 'r' 按日期段
+    year: 0, month: 0, quarter: 0,
+    from: '', to: '',
+    deptId: '',        // 空串 = 全部部门（不传 deptIds）
+    pinned: false,     // 用户在统计页手动改过条件，此后以手动为准
+    sortKey: '',       // '' 接口顺序 / totalWorkHours / workDays / employeeName
+    sortDir: 'desc',
+    phase: 'idle',     // idle/loading/ok/empty/error
+    rows: [],
+    err: '',
+    seq: 0,
+    depts: [],         // /WorkStatistics/GetAccessibleDepartments
+    deptsLoaded: false
+  },
+  /* ---- 我的地盘（六个入口共用一套状态，kind + tab 决定接口与 queryType） ---- */
+  mine: {
+    kind: '',          // mine-depttask / mine-focus / ...
+    tab: '',           // queryType；无 tab 的功能为空串
+    detailId: 0,       // 详情态的 id（0 = 列表态）
+    detailSrc: '',     // 「我的关注」的来源类型，普通入口为空
+    phase: 'idle',     // idle/loading/more/ok/empty/error
+    rows: [],
+    total: 0,
+    page: 1,
+    more: false,       // 还有下一页
+    err: '',
+    seq: 0,
+    lastKey: '',       // 已加载的 kind|tab|筛选指纹，用来避免返回子页时重复请求
+    /* 列表搜索条件（研发三页 / 我的地盘五页 / 我的关注共用，字段按页显隐） */
+    filter: { keyword: '', status: '', priority: '', moduleId: '', approvalStatus: '', severity: '',
+      assigneeId: '', sourceType: '', relationType: '', focusId: '', startDate: '', endDate: '' },
+    people: [],        // 指派人候选：/User/GetUsers 全量 43 人，与 PC 端一致
+    peopleLoaded: false,
+    modules: [],       // 模块候选：/ProjectModule/GetModuleTree，按层级扁平化
+    modulesLoaded: false,
+    focuses: [],       // 焦点候选：/Focus/GetFocusTree 两层树，扁平化后二级缩进
+    focusLoaded: false,
+    detail: {          // 详情（六个入口共用，字段清单见 MINE_DETAIL_CFG）
+      id: 0,
+      src: '',         // 「我的关注」的来源类型
+      phase: 'idle',   // idle/loading/ok/empty/error
+      data: null,
+      extra: null,     // {att:[], rem:[]}，附件与流转记录
+      err: '',
+      seq: 0
+    }
+  },
+  permState: 'unknown',// 'yes' | 'no' | 'unknown'
+  permRetryAt: 0,      // 权限重试冷却截止时间戳
+  permGen: 0,          // 权限代次：复位后旧请求的结果作废
+  permInflight: null,  // 权限单例，并发查询只发一组请求
+  lbOpen: false        // 报表灯箱是否打开（popstate 分流判据）
 };
 
 /* ---------- 小工具 ---------- */
@@ -935,6 +1800,11 @@ function trapModalFocus(e, mask) {
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
 document.addEventListener('keydown', function (e) {
+  // 报表灯箱：ESC 关闭（方向键平移由灯箱自己的监听处理）
+  if (state.lbOpen) {
+    if (e.key === 'Escape') { e.preventDefault(); closeReportLb(); }
+    return;
+  }
   // 灯箱全屏层优先级最高：它打开时底层 shotMask 仍在，ESC 必须先关灯箱，
   // 否则会关掉底层弹窗而灯箱残留；灯箱可见时 Tab 不再陷阱到底层弹窗。
   if (!$('shotLightbox').hidden) {
@@ -1034,6 +1904,9 @@ function hasOverlap(slots, target, skipIndex) {
 function handleExpired(msg) {
   state.auth = null;
   purgeAuth();
+  // 只清 auth 会留下上一个账号的月度缓存与权限状态：A 看过报表 → 过期 → B 登录会串图
+  resetMonthState();
+  if (state.lbOpen) closeReportLb(true);
   renderAuthState();
   if (msg) toast(msg);
 }
@@ -1054,6 +1927,10 @@ async function api(method, path, opts) {
 
   var headers = { 'Content-Type': 'application/json;charset=UTF-8' };
   if (state.auth && state.auth.token) {
+    if (tokenExpired(state.auth)) {
+      handleExpired('登录有效期已过，请重新登录');
+      throw new Error('AUTH_EXPIRED');
+    }
     if (isIdleExpired()) {
       handleExpired('登录状态已超过 4 天未使用，请重新登录');
       throw new Error('AUTH_EXPIRED');
@@ -1074,7 +1951,7 @@ async function api(method, path, opts) {
     timedOut = true;
     if (ctrl) ctrl.abort();
     timeoutReject(netError('timeout'));
-  }, API_TIMEOUT_MS);
+  }, opts.timeoutMs || API_TIMEOUT_MS);
 
   function timeoutError() {
     return netError('timeout');
@@ -1128,9 +2005,32 @@ async function api(method, path, opts) {
 }
 
 /* ---------- 登录态 ---------- */
-/* 有效期由服务端判定；本地额外加「闲置 4 天」兜底，避免凭证永久驻留 */
+/* 有效期由服务端判定（JWT exp，实测 12 小时）；本地「闲置 4 天」只是理论上限，先到的是服务端 */
 var lastSeenWriteTs = 0;
-var idleExpired = false; // 启动时因闲置超期被清掉的标记，用于登录页提示
+var authExpiredReason = ''; // 启动时因凭证过期被清掉的原因：'token'（服务端 exp 到点）| 'idle'（闲置上限）
+
+/* 解 JWT 的 exp（毫秒）。解析失败返回 0：非 JWT、格式异常或环境不支持 TextDecoder
+   都按「不知道有效期」处理，退化为等 401 被动发现，不误伤可用凭证 */
+function jwtExpMs(token) {
+  try {
+    var seg = String(token || '').split('.')[1];
+    if (!seg) return 0;
+    var b = seg.replace(/-/g, '+').replace(/_/g, '/');
+    while (b.length % 4) b += '=';
+    var bin = atob(b);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var obj = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    var exp = Number(obj && obj.exp);
+    return exp > 0 ? exp * 1000 : 0;
+  } catch (e) { return 0; }
+}
+
+/* 服务端签发时写死的绝对过期点；没有 exp 的凭证按「未过期」处理，交给 401 判定 */
+function tokenExpired(a) {
+  var at = Number(a && a.expiresAt) || 0;
+  return at > 0 && Date.now() >= at;
+}
 
 function lastSeenAt() {
   var v = Number(safeGet(STORE_LAST_SEEN));
@@ -1162,6 +2062,12 @@ function loadAuth() {
   var a = null;
   try { a = JSON.parse(raw); } catch (e) { a = null; }
   if (!a || !a.token) { purgeAuth(); return null; }
+  if (!a.expiresAt) a.expiresAt = jwtExpMs(a.token);   // 老凭证补一次，之后写入就带上了
+  if (tokenExpired(a)) {
+    purgeAuth();
+    authExpiredReason = 'token';
+    return null;
+  }
   if (!lastSeenAt()) {
     // 旧版本升级：没有使用记录，从此刻起算
     touchSeen(true);
@@ -1169,7 +2075,7 @@ function loadAuth() {
   }
   if (isIdleExpired()) {
     purgeAuth();
-    idleExpired = true;
+    authExpiredReason = 'idle';
     return null;
   }
   touchSeen(true);
@@ -1181,6 +2087,15 @@ function saveAuth(a) {
   touchSeen(true);
 }
 
+/* 日志页返回条正中写当前用户姓名：进来就知道填的是谁的日志；
+   姓名缺失时中间留空，靠纸内「我的日志」标签兜底 */
+function syncLogUser() {
+  var el = $('logUserText');
+  if (!el) return;
+  var n = state.auth && state.auth.realName ? String(state.auth.realName).trim() : '';
+  el.textContent = n;
+}
+
 function renderAuthState() {
   var logged = !!(state.auth && state.auth.token);
   document.body.classList.toggle('login-mode', !logged);
@@ -1190,10 +2105,12 @@ function renderAuthState() {
   if (logged) {
     var name = state.auth.realName || ('用户' + (state.auth.userId || ''));
     $('whoText').textContent = name + (state.auth.deptName ? ' · ' + state.auth.deptName : '');
+    syncLogUser();
     syncStickyOffsets();   // 主界面刚显示出来，此时才能量到顶栏/标签页真实高度
     setTimeout(syncStickyOffsets, 120);
   } else {
     $('whoText').textContent = '';
+    syncLogUser();
   }
 }
 
@@ -1220,6 +2137,7 @@ async function doLogin() {
     var d = r.data;
     state.auth = {
       token: d.token,
+      expiresAt: jwtExpMs(d.token),   // 服务端 JWT 的 exp；解不出来为 0，交给 401 兜底
       userId: d.userId != null ? String(d.userId) : '',
       deptId: d.deptId != null ? String(d.deptId) : '',
       realName: d.realName || '',
@@ -1227,10 +2145,15 @@ async function doLogin() {
     };
     saveAuth(state.auth);
     state.form = { workStatus: 'normal', workContent: '', workTimeSlots: [] };
+    // 不继承上一个账号的月度缓存/权限；登录成功一律回「全部功能」首页
+    resetMonthState();
+    state.route = '';
     renderAuthState();
+    navigate('#/', 'replace');
     pruneLegacyDrafts();
     $('loginNotice').innerHTML = '';
     toast('登录成功');
+    ensurePerms().catch(function () {});   // 预热权限，进子页时不必再等
     await bootstrap();
   } catch (e) {
     if (e.message !== 'AUTH_EXPIRED') {
@@ -1260,7 +2183,10 @@ function doLogout() {
   state.pendingDraft = null;
   state.dimensionLoading = false;
   state.form = { workStatus: 'normal', workContent: '', workTimeSlots: [] };
+  resetMonthState();
+  state.route = '';
   renderAuthState();
+  navigate('#/', 'replace');
   $('username').value = '';
   $('password').value = '';
   toast('已退出登录');
@@ -1777,7 +2703,9 @@ function syncDateDisplay() {
   $('writeDateText').textContent = state.date;
   $('dateText').textContent = state.date;
   $('dateInput').value = state.date;
-  $('editDateText').textContent = state.date;
+  // 返回条右侧的日期提示：全屏后看不到别的日期线索，这里给出「哪一天的日志」
+  var hint = $('logDateHint');
+  if (hint) hint.textContent = state.date ? state.date.slice(5) + ' 的日志' : '';
 }
 
 function renderWritePane() {
@@ -1959,9 +2887,9 @@ function setStatus(status) {
 }
 
 /* ---------- 渲染：读 ---------- */
-/* 只读页底部：状态标签（胶囊）夹在列表卡与操作条之间，操作条只留按钮 */
+/* 只读页底部：状态胶囊与按钮同在操作卡内；按钮区独立一层，清空时不会带走胶囊 */
 function renderDeptActions() {
-  var box = $('deptActionBar');
+  var box = $('deptBarInner');
   var st = $('deptState');
   if (!state.viewDeptId) {
     // 未选部门：没有可提交的对象，只留一句说明，不出按钮
@@ -2741,6 +3669,8 @@ $('dateInput').addEventListener('change', function () {
   var seq = ++state.dimensionSeq;
   state.dimensionLoading = true;   // 直到新日期读到服务端为止，禁止把旧表单误落成新日期草稿
   state.date = v;
+  unpinMonthView();   // 日期是全局基准：一变，报表的「月份」跟着回到该日期所在月
+  unpinWs();          // 工作统计的月份 / 季度 / 日期段同样跟着回该日期
   $('dateText').textContent = v;
   // 换日期等于换维度：先把「已加载」判据清掉再重绘，让提交按钮当场置灰。
   // 否则 refresh 那次请求回来之前，按钮仍可点、表单仍是旧日期的内容、胶囊仍写着
@@ -2764,6 +3694,8 @@ $('dateInput').addEventListener('change', function () {
 $('deptSelect').addEventListener('change', function () {
   flushDraft();   // 未绑部门时 draftKey 会 fallback 到 viewDeptId，切换前先落盘旧维度
   state.viewDeptId = $('deptSelect').value;
+  unpinMonthView();  // 查看部门一变，报表的「部门」跟着回到该部门
+  unpinWs();         // 工作统计的部门同样跟随（停在「全部部门」时就是全部）
   saveViewState();   // 记住用户选的查看部门，刷新后不丢
   syncDeptLabel();
   loadDeptLogs().catch(function (e) {
@@ -2995,28 +3927,42 @@ $('shotDownload').addEventListener('click', function () { downloadShot($('shotCa
 function syncStickyOffsets() {
   var root = document.documentElement.style;
   var top = document.querySelector('.topbar');
-  if (top && top.offsetHeight) root.setProperty('--topbar-h', top.offsetHeight + 'px');
+  // 子页全屏时顶栏不在，sticky 基准必须是 0，否则返回条会悬在 48px 空中
+  if (document.body.classList.contains('sub-screen')) {
+    root.setProperty('--topbar-h', '0px');
+  } else if (top && top.offsetHeight) {
+    root.setProperty('--topbar-h', top.offsetHeight + 'px');
+  }
   syncReadLayout();
 }
 
 /* 部门日志改成「头部卡 + 列表卡内滚」后，paneRead 必须有确定高度，否则 flex 列表卡没有可分配空间。
-   高度 = 视口 - 顶栏 - 标签页(含其下外边距) - main 上下内边距；键盘弹起/地址栏收起都用同一口径重算 */
+   高度 = 视口 - 顶栏(已含三个域标签) - main 上下内边距；键盘弹起/地址栏收起都用同一口径重算。
+   标签搬进顶栏后不再单独占高度，但 main 的 padding-top 也不再被负外边距抵消，必须自己减掉 */
 function syncReadLayout() {
   var pane = $('paneRead');
   if (!pane) return;
-  var top = document.querySelector('.topbar');
-  var tabs = document.querySelector('.tabs');
   var mainEl = document.querySelector('main');
   if (!mainEl) return;
   var mainCS = getComputedStyle(mainEl);
-  // .tabs 的 margin-top:-6px 已抵消 main 的 padding-top:6px，且 tabs.offsetHeight 含其
-  // 自身 padding-top:6px；再减 padTop 会让 --read-h 少 6px（底部留一条灰缝），故只算 padBottom
   var padBottom = parseFloat(mainCS.paddingBottom) || 0;
-  var tabsMB = tabs ? (parseFloat(getComputedStyle(tabs).marginBottom) || 0) : 0;
-  var avail = window.innerHeight
-    - (top ? top.offsetHeight : 0)
-    - (tabs ? tabs.offsetHeight : 0)
-    - tabsMB - padBottom;
+  var avail;
+  if (!pane.hidden && pane.getBoundingClientRect().top > 0) {
+    // 可见时直接量：paneRead 顶边以下的全部空间都归它（已扣掉顶栏、返回条、标签行与纸框）
+    avail = window.innerHeight - Math.round(pane.getBoundingClientRect().top) - padBottom;
+  } else {
+    // 不可见时按结构估算：视口 - 顶栏 - main 上下内距 - 返回条 - 标签行 - 纸框
+    var top = document.querySelector('.topbar');
+    var padTop = parseFloat(mainCS.paddingTop) || 0;
+    var head = document.querySelector('#paneLog .sub-head');
+    var tabs = document.querySelector('.log-tabs');
+    avail = window.innerHeight
+      - (top ? top.offsetHeight : 0)
+      - padTop - padBottom
+      - (head ? head.offsetHeight : 0)
+      - (tabs ? tabs.offsetHeight : 0)
+      - 2;
+  }
   pane.style.setProperty('--read-h', Math.max(280, Math.round(avail)) + 'px');
 }
 /* resize / visualViewport.resize 在地址栏收放、键盘动画期会逐帧触发，而 syncStickyOffsets
@@ -3029,33 +3975,2569 @@ function scheduleSyncSticky() {
 window.addEventListener('resize', scheduleSyncSticky);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleSyncSticky);
 
-function switchTab(tab) {
-  state.tab = tab;
-  saveViewState();   // 记住当前标签页，刷新后不再回到「我的日志」
-  $('tabWriteBtn').setAttribute('aria-selected', tab === 'write' ? 'true' : 'false');
-  $('tabReadBtn').setAttribute('aria-selected', tab === 'read' ? 'true' : 'false');
-  $('paneWrite').hidden = tab !== 'write';
-  $('paneRead').hidden = tab !== 'read';
-  // 部门日志是「整屏固定 + 列表卡内滚」，底部留白要跟着收窄（先改标记再量高度）
-  document.body.classList.toggle('read-mode', tab === 'read');
-  // 日期/部门筛选行跟着当前视图走（同一个节点复用，避免两份控件与两份状态）
-  var bar = $('filtersBar');
-  var card = document.querySelector(tab === 'write' ? '#paneWrite .card' : '#paneRead .read-head');
-  if (card && bar.parentNode !== card) card.insertBefore(bar, card.firstChild);
-  syncStickyOffsets();
-  if (tab === 'read' && !state.auth) return;
-  if (tab === 'read' && state.deptLogKey !== (state.date + '|' + (state.viewDeptId || 'all'))) {
-    loadDeptLogs().catch(function (e) {
-      if (e.message === 'AUTH_EXPIRED') return;
-      if (isNetworkError(e)) setNetNotice(e);
-      else setNotice('dept', 'error', '读取部门日志失败：' + e.message);
-    });
+/* =========================================================
+   月度报表（工作管理下的两个子页，汇总 / 明细共用一套 DOM）
+   架构见 docs/h5-monthly-report-plan.md
+   ========================================================= */
+
+/* =========================================================
+   我的地盘（profile 权限组）：六个入口共用一套列表壳
+   - tabs 的 key 就是 queryType，顺序与 PC 端 /Admin/my-* 实测一致
+   - dept:true 表示接口必须带 deptId（部门任务按部门隔离）
+   ========================================================= */
+var MINE_FEATURES = [
+  { kind: 'mine-depttask', key: 'depttask', hash: '#/me/depttask', title: '我的部门任务',
+    api: '/DeptTask/GetMyTasks', dept: true, codeLabel: '任务',
+    tabs: [['assignee', '指派给我'], ['proposer', '由我提出'], ['creator', '由我创建'],
+           ['completer', '由我完成'], ['closer', '由我关闭'], ['canceller', '由我取消']],
+    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M3.4 6.4l1.3 1.3 2.3-2.4M3.4 11.9l1.3 1.3 2.3-2.4M3.4 17.4l1.3 1.3 2.3-2.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+  { kind: 'mine-focus', key: 'focus', hash: '#/me/focus', title: '我的关注',
+    api: '/Focus/GetMyFocusItems', codeLabel: '单',
+    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.82l-5.1 2.68.97-5.68-4.12-4.02 5.7-.83z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>' },
+  { kind: 'mine-require', key: 'require', hash: '#/me/require', title: '我的需求',
+    api: '/ProjectRequirement/GetMyRequirements', codeLabel: '需求',
+    tabs: [['assignee', '指派给我'], ['proposer', '由我提出'], ['creator', '由我创建'],
+           ['reviewer', '由我评审'], ['closer', '由我关闭']],
+    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h7.2l4.8 4.8v12.2H6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.2 3.5v4.8H18M9 13h6M9 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+  { kind: 'mine-task', key: 'task', hash: '#/me/task', title: '我的任务',
+    api: '/ProjectTask/GetMyTasks', codeLabel: '任务',
+    tabs: [['assignee', '指派给我'], ['proposer', '由我提出'], ['creator', '由我创建'],
+           ['completer', '由我完成'], ['closer', '由我关闭'], ['canceller', '由我取消'],
+           ['tester', '由我测试']],
+    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="4.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 12.3l2.6 2.6 5.4-5.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+  { kind: 'mine-bug', key: 'bug', hash: '#/me/bug', title: '我的Bug',
+    api: '/ProjectBug/GetMyBugs', codeLabel: 'Bug',
+    tabs: [['assignee', '指派给我'], ['proposer', '由我提出'], ['creator', '由我创建'],
+           ['solver', '由我解决'], ['closer', '由我关闭'], ['tester', '由我测试']],
+    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.6" y="8" width="8.8" height="11" rx="4.4" fill="none" stroke="currentColor" stroke-width="1.65"/><path d="M9.4 8V7a2.6 2.6 0 015.2 0v1" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/><path d="M7.7 11.9H4.6M19.4 11.9h-3.1M7.7 16.2H4.6M19.4 16.2h-3.1" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg>' },
+  { kind: 'mine-problem', key: 'problem', hash: '#/me/problem', title: '我的反馈',
+    api: '/Feedback/GetMyFeedbacks', codeLabel: '反馈',
+    tabs: [['assignee', '指派给我'], ['proposer', '由我提出'], ['creator', '由我创建'],
+           ['answerer', '由我解答'], ['closer', '由我关闭']],
+    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.6h16v10.2h-7.6L8.2 19.4v-3.6H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 9.4h8M8 12.2h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' }
+];
+
+/* =========================================================
+   研发管理：全量列表（不是「我的」），只读
+   - 与我的地盘共用数据层、卡片与详情渲染，只是接口换成全量
+   - 三条接口都返回 {code,count,data}，分页参数 page / pageSize
+   ========================================================= */
+var RD_FEATURES = [
+  { kind: 'rd-require', key: 'require', hash: '#/rd/require', title: '需求管理',
+    api: '/ProjectRequirement/GetRequirements', codeLabel: '需求',
+    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h7.2l4.8 4.8v12.2H6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.2 3.5v4.8H18M9 13h6M9 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+  { kind: 'rd-task', key: 'task', hash: '#/rd/task', title: '任务管理',
+    api: '/ProjectTask/GetTasks', codeLabel: '任务',
+    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="4.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 12.3l2.6 2.6 5.4-5.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+  { kind: 'rd-bug', key: 'bug', hash: '#/rd/bug', title: 'Bug 管理',
+    api: '/ProjectBug/GetBugs', codeLabel: 'Bug',
+    icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.6" y="8" width="8.8" height="11" rx="4.4" fill="none" stroke="currentColor" stroke-width="1.65"/><path d="M9.4 8V7a2.6 2.6 0 015.2 0v1" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/><path d="M7.7 11.9H4.6M19.4 11.9h-3.1M7.7 16.2H4.6M19.4 16.2h-3.1" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg>' }
+];
+
+/* =========================================================
+   列表搜索条（研发三页 + 我的地盘五页共用一套 DOM）
+   - 字段按 kind 显隐：研发页有关键词/模块/指派人，我的地盘页没有
+     （「我的」视图里指派给自己无意义，PC 端也没给这些控件）
+   - 枚举逐项对齐 PC 端实测（含 /Admin 下我的需求、我的反馈等子页）
+   - PC 的「产品」筛选在 H5 里省掉：库里只有 1 个项目，选了与不选等价
+   - 指派人候选与 PC 一致，是 /User/GetUsers 全量 43 人（不是项目成员 25 人）
+   ========================================================= */
+var MF_SCOPE = {
+  'rd-require': { kw: 1, module: 1, approval: 1, assignee: 1 },
+  'rd-task': { kw: 1, module: 1, assignee: 1 },
+  'rd-bug': { kw: 1, module: 1, severity: 1, assignee: 1 },
+  // 我的地盘：只有状态 + 优先级（我的需求多一个审批状态），反馈页的「优先级」是「处理级别」
+  'mine-require': { approval: 1 },
+  'mine-task': {},
+  'mine-bug': {},
+  'mine-depttask': {},
+  'mine-problem': { level: 1 },
+  // 我的关注：与 PC 端 8 项完全对齐（来源/关联/焦点/负责人/状态/优先级/起止日期）
+  // 负责人在这一页独占一行，不能再复用研发页那行「指派人」，所以不开 assignee
+  'mine-focus': { source: 1, relation: 1, focus: 1, status: 1, date: 1, group: 1 }
+};
+var MF_STATUS = {
+  'rd-require': [['pending', '待处理'], ['completed', '已完成'], ['closed', '已关闭'], ['paused', '已暂停'], ['cancelled', '已取消']],
+  'rd-task': [['pending', '待开始'], ['in_progress', '进行中'], ['completed', '已完成'], ['closed', '已关闭'], ['paused', '已暂停'], ['cancelled', '已取消']],
+  'rd-bug': [['active', '激活'], ['resolved', '已解决'], ['closed', '已关闭']],
+  // 我的系列：PC 上「我提的/我的」统一用任务式词表（待开始…），需求页也是六档
+  'mine-require': [['pending', '待开始'], ['in_progress', '进行中'], ['completed', '已完成'], ['cancelled', '已取消'], ['paused', '已暂停'], ['closed', '已关闭']],
+  'mine-task': [['pending', '待开始'], ['in_progress', '进行中'], ['completed', '已完成'], ['cancelled', '已取消'], ['paused', '已暂停'], ['closed', '已关闭']],
+  'mine-depttask': [['pending', '待开始'], ['in_progress', '进行中'], ['completed', '已完成'], ['cancelled', '已取消'], ['paused', '已暂停'], ['closed', '已关闭']],
+  'mine-bug': [['active', '激活'], ['resolved', '已解决'], ['closed', '已关闭']],
+  'mine-problem': [['pending', '待处理'], ['processing', '处理中'], ['answered', '已解答'], ['closed', '已关闭']],
+  // 关注页是跨表聚合视图，PC 端用 task 语义的四档（不是各表自己的状态词表）
+  'mine-focus': [['not_started', '未开始'], ['in_progress', '执行中'], ['completed', '已完成'], ['pending_approval', '待审批']]
+};
+var MF_PRIO = [['low', '低'], ['medium', '中'], ['high', '高'], ['critical', '紧急']];
+var MF_APPROVAL = [['pending', '待审批'], ['reviewing', '审批中'], ['approved', '已通过'], ['rejected', '已驳回'], ['withdrawn', '已撤销'], ['none', '无需审批']];
+var MF_SEVERITY = [['low', '轻微'], ['medium', '一般'], ['high', '严重'], ['critical', '致命']];
+/* 反馈的「处理级别」也走 priority 参数（PC 实测），但语义不是优先级，文案要短：
+   手机上下拉宽度只够放六七个字，PC 的长句会整段被截断 */
+var MF_LEVEL = [['critical', '两天内必处理'], ['high', '两周内处理'], ['medium', '不限时间'], ['low', '可不处理']];
+/* 关注页专用枚举，值逐项取自 PC 端「我的关注」请求实测 */
+var MF_SOURCE = [['ProjectRequirement', '研发需求'], ['ProjectTask', '研发任务'], ['ProjectBug', '研发Bug'],
+  ['ProblemFeedback', '问题反馈'], ['DeptTask', '部门任务']];
+var MF_RELATION = [['proposed', '由我提出'], ['approval', '由我审批']];
+
+function mfEmpty() {
+  return { keyword: '', status: '', priority: '', moduleId: '', approvalStatus: '', severity: '',
+    assigneeId: '', sourceType: '', relationType: '', focusId: '', startDate: '', endDate: '' };
+}
+/* 请求指纹：条件任意一项变了，返回列表页就要重查 */
+function mfKey(kind) {
+  var f = state.mine.filter;
+  return [kind, state.mine.tab, f.keyword, f.status, f.priority, f.moduleId,
+    f.approvalStatus, f.severity, f.assigneeId,
+    f.sourceType, f.relationType, f.focusId, f.startDate, f.endDate].join('|');
+}
+/* 条件 → 接口参数：空值不传，后端按「未筛选」处理。
+   状态/优先级是每页都有的两个基础条件（关注页是跨表四档），一律带上；
+   其余字段只传这一页真有控件的那几个，避免给后端塞无关参数 */
+function mfParams(kind) {
+  var f = state.mine.filter, sc = MF_SCOPE[kind] || {}, out = {};
+  var kw = (f.keyword || '').trim();
+  if (sc.kw && kw) out.keyword = kw;
+  if (f.status) out.status = f.status;
+  if (f.priority) out.priority = f.priority;
+  if (sc.module && f.moduleId) out.moduleId = Number(f.moduleId);
+  if (sc.approval && f.approvalStatus) out.approvalStatus = f.approvalStatus;
+  if (sc.severity && f.severity) out.severity = f.severity;
+  if (sc.assignee && f.assigneeId) out.assigneeId = Number(f.assigneeId);
+  // 关注页的「负责人」同走 assigneeId（PC 实测），只是控件长在另一行
+  if (sc.group && f.assigneeId) out.assigneeId = Number(f.assigneeId);
+  if (sc.source && f.sourceType) out.sourceType = f.sourceType;
+  if (sc.relation && f.relationType) out.relationType = f.relationType;
+  if (sc.focus && f.focusId) out.focusId = Number(f.focusId);
+  if (sc.date) {
+    if (f.startDate) out.startDate = f.startDate;
+    if (f.endDate) out.endDate = f.endDate;
+  }
+  return out;
+}
+function mfLabelOf(items, key, fallback) {
+  for (var i = 0; i < (items || []).length; i++) if (items[i][0] === key) return items[i][1];
+  return fallback;
+}
+/* 选择器的显示文字：未选 → 维度名 + 浅灰（空态），选了 → 值 + 深色。
+   深浅两档让八格一眼分出「已经设了条件」和「还没设」 */
+function mfTxt(id, text, isSet) {
+  var el = $(id);
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('is-empty', !isSet);
+}
+/* 下拉只在「选项集合变了」时重建，避免每次渲染把用户选中的值冲掉 */
+function mfFill(sel, sig, items, emptyLabel, cur) {
+  if (!sel) return;
+  if (sel.getAttribute('data-sig') !== sig) {
+    sel.innerHTML = '<option value="">' + esc(emptyLabel) + '</option>' + items.map(function (it) {
+      return '<option value="' + esc(it[0]) + '">' + esc(it[1]) + '</option>';
+    }).join('');
+    sel.setAttribute('data-sig', sig);
+  }
+  sel.value = cur || '';
+}
+
+function renderMineFilter() {
+  var s = state.mine, kind = s.kind, f = s.filter;
+  var sc = MF_SCOPE[kind];
+  if (!sc) return;
+  var stItems = MF_STATUS[kind] || [];
+  // 「我的反馈」那一列是处理级别，不是优先级：控件文案与选项都换一套
+  var prioItems = sc.level ? MF_LEVEL : MF_PRIO;
+
+  mfFill($('mfStatus'), kind + '|st', stItems, '全部状态', f.status);
+  mfFill($('mfPrio'), 'prio|' + kind + '|' + (sc.level ? 'lv' : 'p'), prioItems,
+    sc.level ? '全部处理级别' : '全部优先级', f.priority);
+
+  var modItems = s.modules.map(function (m) { return [m.id, m.label]; });
+  mfFill($('mfModule'), 'mod|' + modItems.length, modItems,
+    s.modulesLoaded ? '全部模块' : '模块读取中…', f.moduleId);
+
+  // 字段显隐统一按 MF_SCOPE 走，页面增删字段只改配置
+  $('mfKwWrap').hidden = !sc.kw;
+  $('mfModuleWrap').hidden = !sc.module;
+  $('mfApprovalWrap').hidden = !sc.approval;
+  $('mfSeverityWrap').hidden = !sc.severity;
+  $('mfAssigneeRow').hidden = !sc.assignee;
+  // 研发页的状态/优先级是第 2 行那对；关注页有自己的那一对，整行让位
+  $('mfRow2').hidden = !!sc.group;
+  $('mfRow3').hidden = !!sc.group;
+  $('mfFocusGroup').hidden = !sc.group;
+  if (sc.approval) mfFill($('mfApproval'), 'ap', MF_APPROVAL, '全部审批状态', f.approvalStatus);
+  if (sc.severity) mfFill($('mfSeverity'), 'sev', MF_SEVERITY, '全部严重程度', f.severity);
+
+  // 关键词框也要跟条件对齐：点「重置」后输入框里的旧词必须清掉，
+  // 否则下一次点查询会把已经清空的关键词又同步回来
+  if ($('mfKw').value !== f.keyword) $('mfKw').value = f.keyword;
+
+  // 文案与控件值同步（原生 select 是透明的，看得见的是这行字）
+  // 没选时显示维度名（浅灰），选了显示值（深色）：八个「全部xx」堆在一起读不出谁管什么
+  mfTxt('mfStatusText', mfLabelOf(stItems, f.status, '状态'), !!f.status);
+  mfTxt('mfPrioText', mfLabelOf(prioItems, f.priority, sc.level ? '处理级别' : '优先级'), !!f.priority);
+  var modHit = s.modules.filter(function (m) { return m.id === f.moduleId; })[0];
+  mfTxt('mfModuleText', modHit ? modHit.label : (s.modulesLoaded ? '模块' : '模块读取中…'), !!modHit);
+  mfTxt('mfApprovalText', mfLabelOf(MF_APPROVAL, f.approvalStatus, '审批状态'), !!f.approvalStatus);
+  mfTxt('mfSeverityText', mfLabelOf(MF_SEVERITY, f.severity, '严重程度'), !!f.severity);
+  var psHit = s.people.filter(function (p) { return p.id === f.assigneeId; })[0];
+  mfTxt('mfAssigneeText', psHit ? psHit.name : '指派人', !!psHit);
+
+  if (sc.group) renderFocusFilter(s, f, stItems, prioItems);
+}
+
+/* 关注页这一组：来源 / 关联 / 焦点 / 负责人 / 状态 / 优先级 / 起止日期 */
+function renderFocusFilter(s, f, stItems, prioItems) {
+  mfFill($('mfSource'), 'src', MF_SOURCE, '全部来源', f.sourceType);
+  mfFill($('mfRelation'), 'rel', MF_RELATION, '全部关联', f.relationType);
+  var foItems = s.focuses.map(function (x) { return [x.id, x.label]; });
+  mfFill($('mfFocus'), 'foc|' + foItems.length, foItems,
+    s.focusLoaded ? '全部焦点' : '焦点读取中…', f.focusId);
+  mfFill($('mfFStatus'), 'fst', stItems, '全部状态', f.status);
+  mfFill($('mfFPrio'), 'fprio', prioItems, '全部优先级', f.priority);
+
+  mfTxt('mfSourceText', mfLabelOf(MF_SOURCE, f.sourceType, '来源'), !!f.sourceType);
+  mfTxt('mfRelationText', mfLabelOf(MF_RELATION, f.relationType, '关联'), !!f.relationType);
+  var foHit = s.focuses.filter(function (x) { return x.id === f.focusId; })[0];
+  mfTxt('mfFocusText', foHit ? foHit.label : (s.focusLoaded ? '焦点' : '焦点读取中…'), !!foHit);
+  mfTxt('mfFStatusText', mfLabelOf(stItems, f.status, '状态'), !!f.status);
+  mfTxt('mfFPrioText', mfLabelOf(prioItems, f.priority, '优先级'), !!f.priority);
+  var psHit2 = s.people.filter(function (p) { return p.id === f.assigneeId; })[0];
+  mfTxt('mfOwnerText', psHit2 ? psHit2.name : '负责人', !!psHit2);
+
+  // 日期：与统计页同一套，值写在 .picker-val 上，原生 input 全透明
+  [['mfDateFrom', 'mfDateFromLabel', f.startDate, '开始'],
+    ['mfDateTo', 'mfDateToLabel', f.endDate, '结束']].forEach(function (t) {
+    var inp = $(t[0]);
+    if (inp.value !== (t[2] || '')) inp.value = t[2] || '';
+    mfTxt(t[1], t[2] || t[3], !!t[2]);
+  });
+}
+
+/* 焦点候选：/Focus/GetFocusTree 是两层树，扁平化后一级不带缩进、二级缩进 */
+function loadMineFocus() {
+  var s = state.mine;
+  if (s.focusLoaded || s.focusPhase === 'loading') return;
+  s.focusPhase = 'loading';
+  api('get', '/Focus/GetFocusTree').then(function (r) {
+    var flat = [];
+    (function walk(nodes, depth) {
+      (nodes || []).forEach(function (n) {
+        flat.push({
+          id: String(n.id),
+          label: new Array(depth + 1).join('\u3000') + (n.name || ('焦点 ' + n.id))
+        });
+        walk(n.children, depth + 1);
+      });
+    })((r && r.code === 0 && Array.isArray(r.data)) ? r.data : [], 0);
+    s.focuses = flat;
+    s.focusLoaded = flat.length > 0;
+    s.focusPhase = '';
+    if (MF_SCOPE[state.mine.kind] && MF_SCOPE[state.mine.kind].group) renderMineFilter();
+  }, function () { s.focusPhase = ''; });
+}
+
+/* 模块候选：项目 → 模块树 → 按层级扁平化（子级用全角空格缩进） */
+function loadMineModules() {
+  var s = state.mine;
+  if (s.modulesLoaded || s.modulesPhase === 'loading') return;
+  s.modulesPhase = 'loading';
+  (async function () {
+    try {
+      var pj = await api('get', '/Project/GetProjects', { params: { page: 1, pageSize: 100 } });
+      var projects = (pj && pj.code === 0 && Array.isArray(pj.data)) ? pj.data : [];
+      var flat = [];
+      for (var i = 0; i < projects.length; i++) {
+        var r = await api('get', '/ProjectModule/GetModuleTree', { params: { projectId: projects[i].id } });
+        if (!r || r.code !== 0 || !Array.isArray(r.data)) continue;
+        var pName = projects[i].projectName || projects[i].name || '';
+        (function walk(nodes, depth) {
+          (nodes || []).forEach(function (n) {
+            flat.push({
+              id: String(n.id),
+              label: new Array(depth + 1).join('\u3000')
+                + (depth === 0 && projects.length > 1 ? pName + ' · ' : '')
+                + (n.name || ('模块 ' + n.id))
+            });
+            walk(n.children, depth + 1);
+          });
+        })(r.data, 0);
+      }
+      s.modules = flat;
+      s.modulesLoaded = flat.length > 0;
+    } catch (e) { /* 模块读不到不拦列表，选择器留「全部模块」 */ }
+    s.modulesPhase = '';
+    if (MF_SCOPE[state.mine.kind]) renderMineFilter();
+  })();
+}
+
+/* 指派人候选：全量 43 人，与 PC 端同源 */
+function loadMinePeople() {
+  var s = state.mine;
+  if (s.peopleLoaded || s.peoplePhase === 'loading') return;
+  s.peoplePhase = 'loading';
+  api('get', '/User/GetUsers', { params: { page: 1, pageSize: 1000 } }).then(function (r) {
+    if (r && r.code === 0 && Array.isArray(r.data)) {
+      s.people = r.data.map(function (u) {
+        return { id: String(u.id), name: u.realName || u.userName || ('用户 ' + u.id) };
+      });
+      s.peopleLoaded = true;
+    }
+    s.peoplePhase = '';
+    if (!$('psSheet').hidden) renderPsList(($('psKw').value || '').trim());
+    if (MF_SCOPE[state.mine.kind]) renderMineFilter();
+  }, function () {
+    s.peoplePhase = '';
+    if (!$('psSheet').hidden) renderPsList(($('psKw').value || '').trim());
+  });
+}
+
+function renderPsList(kw) {
+  var s = state.mine;
+  var cur = s.filter.assigneeId;
+  // 关注页这一列 PC 上叫「负责人」，文案跟着页走，其余页仍叫指派人
+  var nx = (MF_SCOPE[s.kind] && MF_SCOPE[s.kind].group) ? '负责人' : '指派人';
+  var list = s.people;
+  if (kw) list = list.filter(function (p) { return p.name.indexOf(kw) >= 0; });
+  // 「全部」不挂 .on：青色要留给真正选中的那个人，否则一开面板最亮的是"不筛选"
+  var html = '<button type="button" data-pid="">全部' + nx + '<em>不筛选</em></button>';
+  html += list.map(function (p) {
+    return '<button type="button" data-pid="' + esc(p.id) + '"' + (cur === p.id ? ' class="on"' : '') + '>'
+      + esc(p.name) + '</button>';
+  }).join('');
+  if (!s.peopleLoaded && !kw) html += '<button type="button" disabled>人员读取中…</button>';
+  if (s.peopleLoaded && kw && !list.length) html += '<button type="button" disabled>没有匹配的人</button>';
+  $('psList').innerHTML = html;
+}
+function openPsSheet() {
+  $('psKw').value = '';
+  $('psTitle').textContent = (MF_SCOPE[state.mine.kind] && MF_SCOPE[state.mine.kind].group) ? '选择负责人' : '选择指派人';
+  renderPsList('');
+  $('psSheet').hidden = false;
+  loadMinePeople();
+  // 已选过人时把面板滚到他那行：43 人名单，不滚用户得自己找"我选了谁"
+  var on = $('psList').querySelector('button.on');
+  if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' });
+}
+function closePsSheet() { $('psSheet').hidden = true; }
+var DOMAINS = {
+  work: { title: '工作管理',
+    views: [['mine', '我的日志'], ['dept', '部门日志'], ['stat', '工作统计'],
+            ['msum', '月度汇总'], ['mdetail', '月度明细']] },
+  rd: { title: '研发管理',
+    views: [['require', '需求管理'], ['task', '任务管理'], ['bug', 'Bug 管理']] },
+  // 我的地盘六个入口一律跟 PC 端同名（/Admin/my-*），前面都带「我的」
+  me: { title: '我的地盘',
+    views: [['depttask', '我的部门任务'], ['focus', '我的关注'], ['require', '我的需求'],
+            ['task', '我的任务'], ['bug', '我的Bug'], ['problem', '我的反馈']] }
+};
+var DOMAIN_KEYS = ['work', 'rd', 'me'];
+
+/* 所有可列出的功能：我的地盘 6 个 + 研发管理 3 个 */
+var LIST_FEATURES = MINE_FEATURES.concat(RD_FEATURES);
+
+/* 状态与优先级：接口给的是英文 key（completed / resolved / answered …），这里统一翻中文 */
+var MINE_STATUS = {
+  pending: '待处理', todo: '待开始', doing: '进行中', processing: '处理中', in_progress: '进行中',
+  testing: '测试中', test: '测试中', reviewing: '评审中', review: '评审中',
+  completed: '已完成', closed: '已关闭', resolved: '已解决', answered: '已解答',
+  active: '激活', paused: '已暂停', none: '无需审批',
+  cancelled: '已取消', canceled: '已取消', rejected: '已驳回', approved: '已通过', draft: '草稿'
+};
+var MINE_TONE = {
+  completed: 'ok', resolved: 'ok', answered: 'ok', approved: 'ok',
+  closed: 'mute', cancelled: 'mute', canceled: 'mute', rejected: 'mute', draft: 'mute', paused: 'mute',
+  active: 'wait',
+  doing: 'run', processing: 'run', in_progress: 'run', testing: 'run', test: 'run',
+  reviewing: 'run', review: 'run'
+};
+var MINE_PRIO = { critical: '紧急', urgent: '紧急', high: '高', medium: '中', low: '低', none: '' };
+// 优先级按中文值转档位类名：后端 priority 有字符串也有数字，
+// 走映射后的中文值比认原始枚举稳
+var MINE_PRIO_CLASS = { '紧急': 'urgent', '高': 'high', '中': 'mid', '低': 'low' };
+
+/* =========================================================
+   详情：六个入口共用一套渲染，差异只在字段清单
+   - api 按 kind 选；「我的关注」按 sourceType 分发到源对象详情
+   - 附件 / 备注是通用接口：entityType + entityId(objectId)
+   - 字段表达式 'a|b' 表示取第一个有值的；第三位是格式或去重标记
+   ========================================================= */
+var MINE_DETAIL_CFG = {
+  'mine-depttask': {
+    api: '/DeptTask/GetTaskById', entity: 'DeptTask',
+    info: [
+      ['所属部门', 'deptName'],
+      ['所属业务', 'businessName'],
+      ['任务类型', 'taskTypeName|typeName'],
+      ['优先级', 'priority', 'prio'],
+      ['提出人', 'proposerName'],
+      ['负责人', 'assigneeName'],
+      ['创建人', 'creatorName', 'same:proposerName'],
+      ['截止日期', 'dueDate', 'day'],
+      ['承接截止', 'acceptDeadline|acceptEndTime', 'day'],
+      ['预计工时', 'estimatedHours', 'hour'],
+      ['实际工时', 'actualHours', 'hour']
+    ],
+    body: [
+      ['任务内容', 'description', 'rich'],
+      ['完成标准', 'completionStandard', 'rich'],
+      ['完成情况', 'remark', 'rich']
+    ],
+    flow: [
+      ['承接时间', 'acceptTime', 'day'],
+      ['完成人', 'completerName'],
+      ['完成时间', 'completedDate', 'day'],
+      ['关闭人', 'closerName'],
+      ['关闭时间', 'closedDate', 'day'],
+      ['取消人', 'cancellerName']
+    ]
+  },
+  'mine-require': {
+    api: '/ProjectRequirement/GetRequirementById', entity: 'Requirement',
+    info: [
+      ['所属产品', 'projectName'],
+      ['所属模块', 'moduleName'],
+      ['所属焦点', 'focusName'],
+      ['优先级', 'priority', 'prio'],
+      ['审批状态', 'approvalStatus', 'status'],
+      ['提出人', 'proposerName'],
+      ['创建人', 'creatorName', 'same:proposerName'],
+      ['负责人', 'assigneeName'],
+      ['审批人', 'approverName'],
+      ['审批时间', 'approvalDate', 'day'],
+      ['创建时间', 'createTime', 'day']
+    ],
+    body: [
+      ['需求内容', 'description', 'rich'],
+      ['审批意见', 'approvalComment', 'rich']
+    ],
+    flow: [
+      ['关闭人', 'closerName'],
+      ['关闭时间', 'closedDate', 'day']
+    ]
+  },
+  'mine-task': {
+    api: '/ProjectTask/GetTaskById', entity: 'Task',
+    info: [
+      ['所属产品', 'projectName'],
+      ['所属模块', 'moduleName'],
+      ['关联需求', 'requirementTitle'],
+      ['优先级', 'priority', 'prio'],
+      ['提出人', 'proposerName'],
+      ['创建人', 'creatorName', 'same:proposerName'],
+      ['负责人', 'assigneeName'],
+      ['测试人', 'testerName'],
+      ['开始日期', 'startDate', 'day'],
+      ['截止日期', 'dueDate', 'day'],
+      ['完成日期', 'completedDate', 'day'],
+      ['预计工时', 'estimatedHours', 'hour'],
+      ['实际工时', 'actualHours', 'hour']
+    ],
+    body: [
+      ['任务内容', 'description', 'rich']
+    ],
+    flow: [
+      ['完成人', 'completerName'],
+      ['关闭人', 'closerName'],
+      ['关闭时间', 'closedDate', 'day'],
+      ['取消人', 'cancellerName']
+    ]
+  },
+  'mine-bug': {
+    api: '/ProjectBug/GetBugById', entity: 'Bug',
+    info: [
+      ['所属产品', 'projectName'],
+      ['所属模块', 'moduleName'],
+      ['关联任务', 'taskTitle'],
+      ['严重程度', 'severity', 'prio'],
+      ['优先级', 'priority', 'prio'],
+      ['提出人', 'proposerName'],
+      ['创建人', 'creatorName', 'same:proposerName'],
+      ['负责人', 'assigneeName'],
+      ['测试人', 'testerName'],
+      ['开始解决', 'startResolveDate', 'day'],
+      ['解决日期', 'resolvedDate', 'day'],
+      ['解决工时', 'resolveActualHours', 'hour']
+    ],
+    body: [
+      ['Bug 描述', 'description', 'rich'],
+      ['解决方案', 'resolution', 'sol']
+    ],
+    flow: [
+      ['解决人', 'resolverName'],
+      ['关闭人', 'closerName'],
+      ['关闭时间', 'closedDate', 'day']
+    ]
+  },
+  'mine-problem': {
+    api: '/Feedback/GetFeedbackById', entity: 'Feedback',
+    info: [
+      ['所属产品', 'projectName'],
+      ['所属模块', 'moduleName'],
+      ['优先级', 'priority', 'prio'],
+      ['软件', 'softwareName'],
+      ['版本', 'softwareVersion'],
+      ['访问地址', 'website'],
+      ['提出人', 'proposerName'],
+      ['创建人', 'creatorName', 'same:proposerName'],
+      ['负责人', 'assigneeName'],
+      ['解答人', 'answererName'],
+      ['提出时间', 'proposedTime', 'day'],
+      ['处理时间', 'processTime', 'day']
+    ],
+    body: [
+      ['问题描述', 'description', 'rich'],
+      ['解决办法', 'solution', 'sol'],
+      ['处理说明', 'processDescription', 'rich']
+    ],
+    flow: [
+      ['关闭人', 'closerName']
+    ]
+  }
+};
+var FOCUS_SRC_CFG = {
+  ProjectTask: 'mine-task',
+  ProjectRequirement: 'mine-require',
+  ProjectBug: 'mine-bug',
+  DeptTask: 'mine-depttask'
+};
+/* 关注项进详情时，把来源压成两字母塞进 hash，刷新也能复原 */
+var FOCUS_SRC_PREFIX = { ProjectTask: 'pt', ProjectRequirement: 'pr', ProjectBug: 'pb', DeptTask: 'dt' };
+
+function detailCfg(kind, src) {
+  if (kind === 'mine-focus') {
+    return FOCUS_SRC_CFG[src] ? MINE_DETAIL_CFG[FOCUS_SRC_CFG[src]] : null;
+  }
+  // 研发管理的三条与「我的」共用同一套字段清单，只是列表接口不同
+  var alias = { 'rd-require': 'mine-require', 'rd-task': 'mine-task', 'rd-bug': 'mine-bug' };
+  return MINE_DETAIL_CFG[alias[kind] || kind] || null;
+}
+
+/* 路由表由 DOMAINS 生成：#/work/mine、#/rd/require、#/me/depttask …
+   每个 key 只需记「哪个域 + 哪个子页」，渲染时再由这两个值推导 DOM */
+var ROUTES = {};
+DOMAIN_KEYS.forEach(function (dk) {
+  // 一页式后不再有「域首页」，只注册各子页；#/ 就是全部功能页
+  DOMAINS[dk].views.forEach(function (v) {
+    ROUTES['#/' + dk + '/' + v[0]] = { dom: dk, view: v[0] };
+  });
+});
+/* 全部功能页：所有入口铺在同一页 */
+var HOME_ROUTE = { dom: 'all', view: '' };
+ROUTES['#/'] = HOME_ROUTE;
+ROUTES[''] = HOME_ROUTE;
+/* 旧地址重定向：收藏夹里的 #/write 仍然能打开 */
+var LEGACY_ROUTES = {
+  '#/work': '#/',
+  '#/rd': '#/',
+  '#/me': '#/',
+  '#/write': '#/work/mine',
+  '#/read': '#/work/dept',
+  '#/more': '#/work/mine',
+  '#/more/monthly-summary': '#/work/msum',
+  '#/more/monthly-detail': '#/work/mdetail',
+  '#/more/work-statistics': '#/work/stat'
+};
+
+var SUB_TITLES = { summary: '月度考勤汇总', detail: '月度考勤明细' };
+var MONTH_IMG_API = {
+  summary: '/WorkReport/GetDepartmentMonthlySummaryImage',
+  detail: '/WorkReport/GetCombinedDepartmentReportImage'
+};
+var MONTH_EXPORT_API = {
+  summary: '/WorkReport/ExportDepartmentMonthlySummary',
+  detail: '/WorkReport/ExportCombinedDepartmentReport'
+};
+var MONTH_EXPORT_NAME = {
+  summary: function (dept, y, m) { return dept + '_' + y + '年' + m + '月工作统计.xlsx'; },
+  detail: function (dept, y, m) { return dept + '_' + y + '年' + m + '月月度考勤明细.xlsx'; }
+};
+var PERM_COOLDOWN_MS = 30000;
+
+function routeOf(kind) {
+  return kind === 'detail' ? '#/work/mdetail' : '#/work/msum';
+}
+function monthKey(kind) {
+  var s = state.monthView[kind];
+  return (s.deptId || '') + '|' + s.year + '|' + s.month;
+}
+/* ---------- 报表默认条件：一律从日志页「当前日期 + 当前查看部门」派生 ----------
+   一条设定处处生效：日志页换日期/换部门，报表下次进来就跟着走。
+   只有用户在报表里手动改过条件（pinned）时，才以手动选择为准。 */
+function dateBase() {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(state.date || '');
+  if (m) {
+    var y = Number(m[1]), mo = Number(m[2]);
+    if (y && mo >= 1 && mo <= 12) return { y: y, m: mo };
+  }
+  var d = new Date();
+  return { y: d.getFullYear(), m: d.getMonth() + 1 };
+}
+function bindDeptId() {
+  return state.auth && state.auth.deptId ? String(state.auth.deptId) : '';
+}
+/* 日志页可停在「全部部门」（空串），报表没有「全部」这个概念，回落到账号绑定部门 */
+function defaultMonthDept() {
+  return state.viewDeptId ? String(state.viewDeptId) : bindDeptId();
+}
+/* 日志页的日期或部门一变，报表的记忆作废，重新跟随 */
+function unpinMonthView() {
+  ['summary', 'detail'].forEach(function (k) { state.monthView[k].pinned = false; });
+}
+function monthState(kind) {
+  var s = state.monthView[kind];
+  if (!s.pinned) {
+    var b = dateBase();
+    s.year = b.y;
+    s.month = b.m;
+    var want = defaultMonthDept();
+    // 报表部门列表与日志的可访问部门不同源：列表已加载且不含该部门时不硬塞，
+    // 交给下面的回落逻辑，避免每次渲染都被 renderMonthFilter 纠正一遍
+    if (want && state.monthDepts.length && !state.monthDepts.some(function (d) { return d.id === want; })) want = '';
+    if (want) s.deptId = want;
+  }
+  if (!s.year || !s.month) {
+    var b2 = dateBase();
+    s.year = b2.y;
+    s.month = b2.m;
+  }
+  if (!s.deptId) {
+    var myDept = bindDeptId();
+    if (myDept) s.deptId = myDept;
+    else if (state.monthDepts.length) s.deptId = state.monthDepts[0].id;
+  }
+  return s;
+}
+function monthParams(s) {
+  return { deptId: numId(s.deptId), year: s.year, month: s.month };
+}
+/* 非绑定部门的月度报表后端会拒绝：把话说清楚，别只甩一句原始 msg */
+function monthErrText(e, st) {
+  var bind = bindDeptId();
+  if (!isNetworkError(e) && bind && String(st.deptId) !== bind) {
+    return '当前账号只能查看本人绑定部门（' + deptLabel(bind) + '）的月度报表，「' + deptLabel(st.deptId) + '」无权限';
+  }
+  return e.message;
+}
+function deptLabel(id) {
+  if (!id) return '未选择部门';
+  var hit = state.monthDepts.filter(function (d) { return d.id === String(id); })[0];
+  if (hit) return hit.deptName;
+  if (state.auth && state.auth.deptId === String(id) && state.auth.deptName) return state.auth.deptName;
+  return '部门 ' + id;
+}
+function fmtMonthSize(n) {
+  var v = Number(n);
+  if (!isFinite(v) || v <= 0) return '';
+  return v >= 1048576 ? (v / 1048576).toFixed(1) + ' MB' : Math.round(v / 1024) + ' KB';
+}
+
+/* ---------- 三类复位共用：清筛选、清缓存、清权限与冷却 ---------- */
+function resetMonthState() {
+  MONTH_COND.deptId = ''; MONTH_COND.year = 0; MONTH_COND.month = 0; MONTH_COND.pinned = false;
+  state.monthView = { summary: MONTH_COND, detail: MONTH_COND };
+  state.monthCache = { summary: null, detail: null };
+  state.monthPhase = { summary: 'idle', detail: 'idle' };
+  state.monthErr = { summary: '', detail: '' };
+  state.monthStatus = { summary: null, detail: null };
+  state.monthSeq.summary++;
+  state.monthSeq.detail++;
+  state.monthDepts = [];
+  monthDeptsPromise = null;
+  state.permState = 'unknown';
+  state.permRetryAt = 0;
+  state.permGen++;
+  state.permInflight = null;
+}
+
+/* ---------- 路由：所有主动跳转的唯一入口 ---------- */
+function navigate(hash, mode, st) {
+  if (mode === 'push') {
+    history.pushState(st || null, '', hash);
+  } else {
+    // 第三参数留空即 null：顺带把旧的 {subFrom:'more'} 清掉
+    history.replaceState(st === undefined ? null : st, '', hash);
+  }
+  route();
+}
+
+/* 详情 hash：
+   #/me/require/25        我的需求 · 第 25 条
+   #/rd/bug/3563          研发管理 · Bug 第 3563 条
+   #/me/focus/pt38        「我的关注」来源异构，两字母前缀标明该查哪张表
+   普通 hash 由 ROUTES 精确匹配，带 id 的在这里单独解析 */
+var FOCUS_SRC_CODE = { pt: 'ProjectTask', pr: 'ProjectRequirement', pb: 'ProjectBug', dt: 'DeptTask' };
+function parseDetail(hash) {
+  var m = /^#\/(work|rd|me)\/([a-z]+)\/([a-z]{0,2})(\d+)$/.exec(hash || '');
+  if (!m) return null;
+  var dom = m[1], view = m[2];
+  var kind = dom === 'me' ? 'mine-' + view : (dom === 'rd' ? 'rd-' + view : '');
+  if (!kind) return null;
+  return { dom: dom, view: view, kind: kind, id: Number(m[4]), src: FOCUS_SRC_CODE[m[3]] || '' };
+}
+
+/* 全部功能页（顶栏下方那一页） */
+function domainDef(dom) {
+  return '#/';
+}
+function route() {
+  var raw = location.hash || '';
+  // 旧地址先转一次，避免收藏夹直接 404
+  if (LEGACY_ROUTES[raw]) {
+    raw = LEGACY_ROUTES[raw];
+    try { history.replaceState(null, '', raw); } catch (e) { location.hash = raw; }
+  }
+  var det = parseDetail(raw);
+  var r = ROUTES[raw] || null;
+  var key = (r || det) ? raw : '#/';
+  if (!state.auth) { key = '#/'; det = null; r = ROUTES[key]; }   // 未登录先落登录页
+  if (key !== raw) {
+    try { history.replaceState(null, '', key); } catch (e) { location.hash = key; }
+  }
+  if (state.route === key) return;    // 幂等：关灯箱后的 popstate 不再重跑
+  state.route = key;
+  if (det) {
+    state.mine.detailId = det.id;
+    state.mine.detailSrc = det.src;
+    switchTab({ dom: det.dom, view: det.view, kind: det.kind });
+    return;
+  }
+  state.mine.detailId = 0;
+  state.mine.detailSrc = '';
+  switchTab(r || HOME_ROUTE);
+}
+
+/* 域首页宫格：当前域的子页铺成卡片格（3 列），点格子进子页 */
+var HOME_ICO = {
+  write: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10a2.5 2.5 0 00-3.6-3.6L4 16.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.4 6.6l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  dept: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.6" r="3.1" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.4 19.4c0-3.1 2.5-5.4 5.6-5.4s5.6 2.3 5.6 5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16.2 10.2a2.6 2.6 0 100-5.2M17.4 13.9c2.1.5 3.4 2.4 3.4 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  stat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M7 20v-6M12 20V8M17 20v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  msum: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="4.6" width="16.8" height="15.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.6 9.4h16.8M8.6 9.4v10.4M15.4 9.4v10.4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+  mdetail: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.4" width="16" height="15.4" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h8M8 12.4h8M8 15.8h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+};
+/* 汇总与明细是同一个页面的两段（进页后用分段器切换），所以只出一个入口。
+   #/work/mdetail 仍可用，作为老链接落到同一页的「明细」段 */
+var WORK_TILES = [
+  { hash: '#/work/mine', label: '日志', icon: HOME_ICO.write },
+  { hash: '#/work/stat', label: '工作统计', icon: HOME_ICO.stat },
+  { hash: '#/work/msum', label: '月度报表', icon: HOME_ICO.msum }
+];
+/* 三组的副标题：工作管理不写（卡片标题已说明），另两组各一句 */
+var HOME_HINT = { rd: '全量只读，改在电脑端', me: '指派给我的与我跟进的' };
+
+function domainTiles(dom) {
+  if (dom === 'work') return WORK_TILES;
+  var feats = dom === 'rd' ? RD_FEATURES : MINE_FEATURES;
+  return (DOMAINS[dom] ? DOMAINS[dom].views : []).map(function (v) {
+    var f = feats.filter(function (x) { return x.key === v[0]; })[0];
+    return { hash: '#/' + dom + '/' + v[0], label: v[1], icon: f ? f.icon : '' };
+  });
+}
+/* 全部功能页：三张卡一次铺完，12 个入口都在首屏，点格子进子页 */
+function renderHome() {
+  var groups = DOMAIN_KEYS.map(function (dk) {
+    var d = DOMAINS[dk];
+    var cells = domainTiles(dk).map(function (t) {
+      return '<button type="button" class="mine-cell" data-hash="' + t.hash + '">'
+        + '<span class="feat-ico">' + t.icon + '</span><b>' + esc(t.label) + '</b></button>';
+    }).join('');
+    return '<div class="card more-group">'
+      + '<div class="mg-head"><b>' + esc(d.title) + '</b>'
+      + (HOME_HINT[dk] ? '<span>' + esc(HOME_HINT[dk]) + '</span>' : '')
+      + '</div><div class="mine-grid">' + cells + '</div></div>';
+  });
+  $('homeAll').innerHTML = groups.join('');
+}
+
+/* =========================================================
+   列表（研发管理 + 我的地盘共用）
+   九个入口结构一致（编号 + 标题 + 业务/类型 + 人员/时间），差异只在字段名与 tag
+   ========================================================= */
+var MINE_ICO = {
+  empty: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10h8M8 14h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5l8.5 15H3.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 10v4M12 16.7v.1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>'
+};
+
+function mineOf(kind) {
+  return LIST_FEATURES.filter(function (f) { return f.kind === kind; })[0] || null;
+}
+function stripTags(s) {
+  return String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function mineStatusText(x) {
+  var k = x.statusKey || x.status || '';
+  return x.statusText || MINE_STATUS[k] || (k ? String(k) : '');
+}
+function mineTone(x) {
+  var k = x.statusKey || x.status || '';
+  return MINE_TONE[k] || 'wait';
+}
+function mineDay(t) {
+  if (!t) return '';
+  var s = String(t);
+  return s.length >= 10 ? s.slice(0, 10) : s;
+}
+
+function mineItemHtml(f, r) {
+  var code = r.code || r.taskCode || '';
+  var title = stripTags(r.title || r.taskTitle || r.description || '') || '（无标题）';
+  var biz = r.businessName || r.projectName || r.sourceName || '';
+  var type = r.typeName || r.moduleName || '';
+  var tags = [];
+  // 优先级只留值（「优先级」三字不显示）；严重度保留前缀，
+  // 否则同一行里「中 低」两个值无从分辨哪个是哪个
+  var prioText = MINE_PRIO[r.priority] || '';
+  var prioCls = MINE_PRIO_CLASS[prioText] || '';
+  if (prioText) tags.push(prioText);
+  if (MINE_PRIO[r.severity]) tags.push('严重度 ' + MINE_PRIO[r.severity]);
+  // 优先级/严重度挪到编号那一行（紧跟编号），副行只留项目与模块。
+  // 原先四个标签全挤在副行，字放大后 390 宽都放不下 Bug 的「项目·模块·优先级·严重度」
+  var segs = [biz, type].filter(Boolean);
+  var sub = segs.join(' · ');
+  // 档位随标签一起渲染：优先级那个 span 带 mi-tag-<档>，
+  // 「紧急」还要把整张卡的边框染红（见 .mi-card.mi-p-urgent）
+  var tagSpans = tags.map(function (v, i) {
+    var cls = (i === 0 && prioCls) ? ' mi-tag-' + prioCls : '';
+    return '<span class="mi-tag' + cls + '">' + esc(v) + '</span>';
+  }).join('');
+
+  var meta = [];
+  if (r.proposerName) meta.push('提出 <b>' + esc(r.proposerName) + '</b>');
+  if (r.creatorName && r.creatorName !== r.proposerName) meta.push('创建 <b>' + esc(r.creatorName) + '</b>');
+  if (r.assigneeName) meta.push('指派 <b>' + esc(r.assigneeName) + '</b>');
+  if (r.completerName) meta.push('完成 <b>' + esc(r.completerName) + '</b>');
+  if (r.resolverName) meta.push('解决 <b>' + esc(r.resolverName) + '</b>');
+  if (r.answererName) meta.push('解答 <b>' + esc(r.answererName) + '</b>');
+  var day = mineDay(r.createTime || r.proposedTime || r.proposedTime);
+  if (day) meta.push(esc(day));
+
+  var st = mineStatusText(r);
+  // 六个入口都能点进详情；「我的关注」是聚合视图，要带来源前缀才知道查哪张表
+  var did = f.kind === 'mine-focus' ? r.sourceId : r.id;
+  var dsrc = f.kind === 'mine-focus' ? (FOCUS_SRC_PREFIX[r.sourceType] || '') : '';
+  var linkable = !!(did && (f.kind !== 'mine-focus' || dsrc));
+  return '<div class="mi-card' + (linkable ? ' mi-link' : '') + (prioCls === 'urgent' ? ' mi-p-urgent' : '') + '"'
+    + (linkable ? ' data-id="' + did + '"' + (dsrc ? ' data-src="' + dsrc + '"' : '') : '') + '>'
+    + '<div class="mi-top">'
+    + '<span class="mi-code' + (code ? '' : ' mute') + '">' + esc(code || '—') + '</span>'
+    + tagSpans
+    + (st ? '<span class="mi-state ' + mineTone(r) + '">' + esc(st) + '</span>' : '')
+    + '</div>'
+    + '<div class="mi-title">' + esc(title) + '</div>'
+    + (sub ? '<div class="mi-sub">' + segs.map(function (v) { return '<span>' + esc(v) + '</span>'; }).join('') + '</div>' : '')
+    + (meta.length ? '<div class="mi-meta">' + meta.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</div>' : '')
+    + '</div>';
+}
+
+function renderMine() {
+  var s = state.mine;
+  var f = mineOf(s.kind);
+  if (!f) return;
+  $('mineTitle').textContent = f.title;
+
+  // 搜索条：研发三页（关键词/模块/指派人）+ 我的地盘五页（状态/优先级/审批）
+  //       + 我的关注（来源/关联/焦点/负责人/状态/优先级/起止日期）
+  var showMf = !!MF_SCOPE[s.kind];
+  $('mineFilter').hidden = !showMf;
+  if (showMf) renderMineFilter();
+
+  // 视图（queryType）：卡片第一行一格「当前视图 ▾」，点开走抽屉。
+  // 不用一排等宽胶囊：7 个四字选项 375 以下每格放不下 4 个字，最后一个必被裁
+  var tabs = f.tabs || [];
+  $('mfViewRow').hidden = !tabs.length;
+  if (tabs.length) {
+    var curTab = tabs.filter(function (t) { return t[0] === s.tab; })[0] || tabs[0];
+    $('mfViewText').textContent = curTab[1];
+    $('vsList').innerHTML = tabs.map(function (t) {
+      var on = s.tab === t[0];
+      return '<button type="button"' + (on ? ' class="on"' : '') + ' data-qt="' + t[0] + '">' + esc(t[1]) + '</button>';
+    }).join('');
+  }
+
+  $('mineCount').innerHTML = s.phase === 'loading' && !s.rows.length
+    ? '读取中…'
+    : (s.phase === 'error' ? '' : '共 <em>' + s.total + '</em> 条');
+  $('mineList').innerHTML = s.rows.map(function (r) { return mineItemHtml(f, r); }).join('');
+
+  var st = '';
+  if (s.phase === 'loading' && !s.rows.length) st = '<div class="ms-ico">' + MINE_ICO.empty + '</div>正在读取…';
+  else if (s.phase === 'error') st = '<div class="ms-ico">' + MINE_ICO.warn + '</div>' + esc(s.err || '读取失败')
+    + '<span class="ms-ib">点上面的按钮可重试</span>';
+  else if (s.phase === 'empty') {
+    // 条件筛出来的空 → 指向放宽条件；否则把当前视图写进文案，
+    // 单胶囊形态下用户看不到别的视图还在不在，空态是唯一能确认「真的切了」的地方
+    var hasCond = Object.keys(mfParams(s.kind)).length > 0;
+    var curTabLabel = tabs.filter(function (t) { return t[0] === s.tab; })[0];
+    st = '<div class="ms-ico">' + MINE_ICO.empty + '</div>这一栏暂时是空的'
+      + '<span class="ms-ib">' + (hasCond ? '放宽上面的条件再查一次'
+        : (curTabLabel ? '「' + esc(curTabLabel[1]) + '」下没有内容' : '换个视图看看')) + '</span>';
+  }
+  $('mineState').innerHTML = st;
+  $('mineState').hidden = !st;
+
+  $('mineMoreWrap').hidden = !(s.more && s.rows.length);
+  $('mineMoreBtn').disabled = s.phase === 'more';
+  $('mineMoreBtn').textContent = s.phase === 'more' ? '加载中…' : '加载更多';
+}
+
+async function loadMine(reset) {
+  var s = state.mine;
+  var f = mineOf(s.kind);
+  if (!f || !state.auth) return;
+  var my = ++s.seq;
+  if (reset) { s.page = 1; s.rows = []; s.total = 0; s.more = false; s.err = ''; }
+  s.phase = reset ? 'loading' : 'more';
+  renderMine();
+
+  var params = { page: s.page, pageSize: 10 };
+  if (f.tabs && s.tab) params.queryType = s.tab;
+  if (f.dept) params.deptId = bindDeptId();
+  if (MF_SCOPE[s.kind]) {
+    var fp = mfParams(s.kind);
+    for (var k in fp) if (fp.hasOwnProperty(k)) params[k] = fp[k];
+  }
+  var reqKey = mfKey(s.kind);
+
+  try {
+    var r = await api('get', f.api, { params: params });
+    if (my !== s.seq) return;
+    if (state.route !== f.hash) return;   // 已离开该子页
+    if (!r || r.code !== 0) throw new Error((r && r.msg) || '读取失败');
+    var list = Array.isArray(r.data) ? r.data : ((r.data && (r.data.list || r.data.items || r.data.rows)) || []);
+    var total = typeof r.count === 'number' ? r.count : list.length;
+    s.rows = reset ? list : s.rows.concat(list);
+    s.total = total || s.rows.length;
+    s.more = s.rows.length < s.total;
+    s.phase = s.rows.length ? 'ok' : 'empty';
+    s.lastKey = reqKey;
+    renderMine();
+  } catch (e) {
+    if (e && e.message === 'AUTH_EXPIRED') return;
+    if (my !== s.seq) return;
+    s.phase = 'error';
+    s.err = e.message;
+    renderMine();
+    if (isNetworkError(e)) setNetNotice(e);
   }
 }
 
-$('tabWriteBtn').addEventListener('click', function () { switchTab('write'); });
-$('tabReadBtn').addEventListener('click', function () { switchTab('read'); });
+/* 进入子页：同一个入口再来一次不重查；换入口就重置到第一个标签 */
+function enterMine(kind) {
+  var f = mineOf(kind);
+  if (!f) return;
+  var s = state.mine;
+  if (s.kind !== kind) {
+    s.kind = kind;
+    s.tab = f.tabs ? f.tabs[0][0] : '';
+    s.rows = []; s.total = 0; s.more = false; s.phase = 'idle'; s.lastKey = '';
+    // 换列表就清空上一页的条件，避免「在需求里筛了 high，切到任务还带着」
+    var sc = MF_SCOPE[kind];
+    if (sc) {
+      s.filter = mfEmpty();
+      if (sc.module) loadMineModules();
+      if (sc.group) { loadMinePeople(); loadMineFocus(); }
+    }
+  }
+  renderMine();
+  if (s.lastKey === mfKey(s.kind) && (s.phase === 'ok' || s.phase === 'empty')) return;
+  loadMine(true);
+}
 
+/* =========================================================
+   详情：六个入口共用一套渲染
+   字段清单在 MINE_DETAIL_CFG 里，这里只做取值、格式化、拼接
+   ========================================================= */
+function mdRow(k, v) {
+  if (v === null || v === undefined || v === '') return '';
+  return '<div class="md-kv"><span class="md-k">' + k + '</span><span class="md-v">' + esc(v) + '</span></div>';
+}
+function mdSec(title, inner, first) {
+  if (!inner) return '';
+  return '<div class="md-sec' + (first ? ' first' : '') + '"><h4>' + title + '</h4>' + inner + '</div>';
+}
+
+function mdPick(r, expr) {
+  var keys = String(expr || '').split('|');
+  for (var i = 0; i < keys.length; i++) {
+    var v = r[keys[i]];
+    if (v !== null && v !== undefined && v !== '') return v;
+  }
+  return '';
+}
+function mdFmt(v, fmt) {
+  if (fmt === 'prio') return MINE_PRIO[v] || v;
+  if (fmt === 'day') return mineDay(v);
+  if (fmt === 'status') return MINE_STATUS[v] || v;
+  if (fmt === 'hour') {
+    var n = Number(v);
+    return (!isFinite(n) || n === 0) ? '' : (Math.round(n * 100) / 100) + ' 小时';
+  }
+  return v;
+}
+/* 富文本：只留段落/加粗/换行和图片，其余标签剥掉。
+   项目里的描述普遍是 <h3>+<p>，偶尔整段只有一张截图，不能简单 stripTags */
+function richText(html) {
+  var s = String(html || '');
+  s = s.replace(/<img\b[^>]*>/gi, function (m) {
+    var src = /\bsrc\s*=\s*"([^"]+)"/i.exec(m) || /\bsrc\s*=\s*'([^']+)'/i.exec(m);
+    return src ? '\u0001' + esc(src[1]) + '\u0002' : '';
+  });
+  s = s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  s = s.replace(/\u0001([^\u0002]*)\u0002/g, function (m, u) {
+    return '</p><p class="md-img"><a href="' + u + '" target="_blank" rel="noopener">'
+      + '<img src="' + u + '" alt="描述图片" loading="lazy"></a></p><p>';
+  });
+  return '<p>' + s + '</p>';
+}
+function mdEmpty(text) {
+  return '<div class="md-text mute">' + esc(text || '未填写') + '</div>';
+}
+function mdTextBox(html, fmt) {
+  var t = String(html || '').trim();
+  // 服务端有些记录的 solution/resolution 直接存了状态词，按未填写处理
+  if (fmt === 'sol') {
+    if (/^(resolved|closed|fixed|done|pending|none)$/i.test(t)) t = '';
+    fmt = 'rich';
+  }
+  if (!t) return mdEmpty();
+  if (fmt === 'rich') {
+    // 富文本洗完之后可能只剩空标签
+    if (!stripTags(t) && !/<img\b/i.test(t)) return mdEmpty();
+    return '<div class="md-text md-rich">' + richText(t) + '</div>';
+  }
+  return '<div class="md-text">' + esc(t) + '</div>';
+}
+
+function renderMineDetail() {
+  var s = state.mine;
+  var d = s.detail;
+  var f = mineOf(s.kind);
+  $('mdTitle').textContent = f
+    ? f.title.replace(/^我的/, '').replace(/管理$/, '') + '详情'
+    : '详情';
+  var body = $('mdBody');
+  var tip = $('mdTip');
+  var cfg = detailCfg(s.kind, d.src);
+
+  if (!cfg) {
+    body.innerHTML = '<div class="mine-state"><div class="ms-ico">' + MINE_ICO.empty + '</div>'
+      + '这条记录分不出类型<span class="ms-ib">从列表里点开就能看到详情</span></div>';
+    tip.hidden = true;
+    return;
+  }
+  if (d.phase === 'loading') {
+    body.innerHTML = '<div class="mine-state">正在读取…</div>';
+    tip.hidden = true;
+    return;
+  }
+  if (d.phase !== 'ok' || !d.data) {
+    body.innerHTML = '<div class="mine-state"><div class="ms-ico">' + MINE_ICO.warn + '</div>'
+      + esc(d.err || '详情读取失败') + '</div>';
+    tip.hidden = true;
+    return;
+  }
+
+  var r = d.data;
+  var st = mineStatusText(r);
+  var head = '<div class="md-top"><span class="md-code">' + esc(r.code || '—') + '</span>'
+    + (st ? '<span class="mi-state ' + mineTone(r) + '">' + esc(st) + '</span>' : '')
+    + '</div><div class="md-title">' + esc(stripTags(r.title || '') || '（无标题）') + '</div>';
+
+  var info = cfg.info.map(function (row) {
+    var v = mdPick(r, row[1]);
+    if (v === '') return '';
+    var fmt = row[2] || '';
+    if (fmt.indexOf('same:') === 0) {
+      if (String(mdPick(r, fmt.slice(5))) === String(v)) return '';
+      fmt = '';
+    }
+    return mdRow(row[0], mdFmt(v, fmt));
+  }).join('');
+
+  var secs = cfg.body.map(function (row) {
+    return mdSec(row[0], mdTextBox(mdPick(r, row[1]), row[2]));
+  }).join('');
+
+  var flow = cfg.flow.map(function (row) {
+    return mdRow(row[0], mdFmt(mdPick(r, row[1]), row[2]));
+  }).join('');
+
+  // 附件与备注：两条通用接口，失败不影响正文
+  var ex = d.extra || { att: [], rem: [] };
+  var att = ex.att.length
+    ? '<div class="md-att">' + ex.att.map(function (a) {
+      var nm = a.name || a.fileName || a.originalName || a.title || '附件';
+      var url = a.url || a.fileUrl || a.path || a.downloadUrl || '';
+      return url
+        ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(nm) + '</a>'
+        : '<span class="md-att-x">' + esc(nm) + '</span>';
+    }).join('') + '</div>'
+    : '';
+  var rem = ex.rem.length
+    ? '<div class="md-tl">' + ex.rem.map(function (x) {
+      var act = stripTags(x.contentType || '') || '更新';
+      var txt = stripTags(x.content || '');
+      if (txt.length > 120) txt = txt.slice(0, 120) + '…';
+      var imgs = (String(x.content || '').match(/<img\b/gi) || []).length;
+      return '<div class="md-tl-i"><span class="md-tl-t">' + esc(mineDay(x.createTime)) + '</span>'
+        + '<span class="md-tl-x"><b class="md-tl-act">' + esc(act) + '</b>'
+        + (txt ? esc(txt) : '')
+        + (imgs ? '<span class="md-tl-im">图 ' + imgs + '</span>' : '')
+        + '</span>'
+        + (x.createBy ? '<span class="md-tl-by">' + esc(x.createBy) + '</span>' : '')
+        + '</div>';
+    }).join('') + '</div>'
+    : '';
+
+  body.innerHTML = head
+    + mdSec('基本信息', info, true)
+    + secs
+    + (flow ? mdSec('流转', flow) : '')
+    + (att ? mdSec('附件', att) : '')
+    + (rem ? mdSec('流转记录', rem) : '');
+
+  // 纯只读：没有承接/完成按钮。终态之外给一行指路，免得用户以为页面没加载完
+  var fin = /^(completed|closed|cancelled|canceled|resolved|answered|rejected)$/
+    .test(String(r.statusKey || r.status || ''))
+    || /已完成|已关闭|已取消|已解决|已解答|已驳回/.test(String(r.statusText || ''));
+  tip.hidden = fin;
+}
+
+async function loadMineDetail(id, src) {
+  var s = state.mine;
+  var d = s.detail;
+  var f = mineOf(s.kind);
+  if (!f || !id) return;
+  var cfg = detailCfg(s.kind, src);
+  var my = ++d.seq;
+  d.id = id;
+  d.src = src || '';
+  d.phase = 'loading';
+  d.err = '';
+  d.data = null;
+  d.extra = null;
+  renderMineDetail();
+  if (!cfg) { d.phase = 'error'; d.err = '这条记录分不出类型'; return; }
+  try {
+    var r = await api('get', cfg.api, { params: { id: id } });
+    if (my !== d.seq) return;
+    if (s.detailId !== id) return;          // 已经切到别的详情
+    if (!r || r.code !== 0) throw new Error((r && r.msg) || '详情读取失败');
+    d.data = r.data || null;
+    d.phase = d.data ? 'ok' : 'empty';
+    renderMineDetail();
+    // 附件/备注拿到 objectId 才能查，晚一拍渲染，不要挡住正文
+    if (d.data && d.data.objectId) loadMineExtra(d.data.objectId, cfg.entity, my);
+  } catch (e) {
+    if (e && e.message === 'AUTH_EXPIRED') return;
+    if (my !== d.seq) return;
+    d.phase = 'error';
+    d.err = e.message;
+    renderMineDetail();
+    if (isNetworkError(e)) setNetNotice(e);
+  }
+}
+
+async function loadMineExtra(objectId, entity, my) {
+  var d = state.mine.detail;
+  d.extra = { att: [], rem: [] };
+  try {
+    var res = await Promise.all([
+      api('get', '/Attachments/lists', { params: { entityType: entity, entityId: objectId } }),
+      api('get', '/Remark/lists', { params: { entityType: entity, entityId: objectId } })
+    ]);
+    if (my !== d.seq) return;
+    var a = res[0], b = res[1];
+    d.extra = {
+      att: (a && a.code === 0 && Array.isArray(a.data)) ? a.data : [],
+      // 流转记录按时间倒序：最新的在上，不依赖服务端返回顺序
+      rem: (b && b.code === 0 && Array.isArray(b.data)) ? b.data.slice().sort(function (x, y) {
+        return String(y.createTime || '').localeCompare(String(x.createTime || ''));
+      }) : []
+    };
+    renderMineDetail();
+  } catch (e) {
+    if (e && e.message === 'AUTH_EXPIRED') return;
+    // 附件备注读不到就当没有，不影响正文
+  }
+}
+
+function enterMineDetail(kind, id, src) {
+  var s = state.mine;
+  var f = mineOf(kind);
+  if (!f) return;
+  if (s.kind !== kind) {
+    s.kind = kind;
+    s.tab = f.tabs ? f.tabs[0][0] : '';
+    s.rows = []; s.total = 0; s.more = false; s.phase = 'idle'; s.lastKey = '';
+    var sc = MF_SCOPE[kind];
+    if (sc) { s.filter = mfEmpty(); if (sc.module) loadMineModules(); }
+  }
+  if (s.detail.id === id && (s.detail.src || '') === (src || '') && s.detail.phase === 'ok') {
+    renderMineDetail();
+    return;
+  }
+  loadMineDetail(id, src);
+}
+
+(function bindMineUI() {
+  // 视图切换：一格入口 + 抽屉，选完立刻关抽屉、换文案、重查
+  $('mfViewWrap').addEventListener('click', function () {
+    if (!(mineOf(state.mine.kind) || {}).tabs) return;
+    $('vsSheet').hidden = false;
+    var on = $('vsList').querySelector('button.on');
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' });
+  });
+  $('vsCancel').addEventListener('click', function () { $('vsSheet').hidden = true; });
+  $('vsSheet').addEventListener('click', function (e) {
+    if (e.target === $('vsSheet')) $('vsSheet').hidden = true;
+  });
+  $('vsList').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-qt]') : null;
+    if (!b) return;
+    var qt = b.getAttribute('data-qt');
+    $('vsSheet').hidden = true;
+    if (qt === state.mine.tab) return;
+    state.mine.tab = qt;
+    state.mine.lastKey = '';
+    // 先渲染一次：视图名和「共 N 条」立刻变，别等接口回来才知道切成功
+    renderMine();
+    loadMine(true);
+  });
+  $('mineMoreBtn').addEventListener('click', function () {
+    var s = state.mine;
+    if (s.phase === 'more' || !s.more) return;
+    s.page += 1;
+    loadMine(false);
+  });
+  // 卡片进详情：九个入口都能点，关注项靠 data-src 带来源前缀
+  $('mineList').addEventListener('click', function (e) {
+    var c = e.target.closest ? e.target.closest('.mi-card[data-id]') : null;
+    if (!c) return;
+    var f = mineOf(state.mine.kind);
+    if (!f) return;
+    var src = c.getAttribute('data-src') || '';
+    navigate(f.hash + '/' + src + c.getAttribute('data-id'), 'push');
+  });
+  // 层级返回：详情 → 所属列表（不跳页，只退一层）
+  $('mdBackBtn').addEventListener('click', function () {
+    var f = mineOf(state.mine.kind);
+    navigate(f ? f.hash : '#/', 'replace');
+  });
+
+  /* ---------- 研发列表搜索条 ---------- */
+  // 改条件不立即查（与统计页一致）：改完点「查询」，少发一半请求
+  $('mfKw').addEventListener('input', function () {
+    state.mine.filter.keyword = $('mfKw').value;
+  });
+  var mfSel = { mfStatus: 'status', mfPrio: 'priority', mfModule: 'moduleId', mfApproval: 'approvalStatus',
+    mfSeverity: 'severity', mfSource: 'sourceType', mfRelation: 'relationType', mfFocus: 'focusId',
+    mfFStatus: 'status', mfFPrio: 'priority' };
+  Object.keys(mfSel).forEach(function (id) {
+    $(id).addEventListener('change', function () {
+      state.mine.filter[mfSel[id]] = $(id).value;
+      renderMineFilter();
+    });
+  });
+  // 起止日期：只在真的变了才写回，否则清空时会把 '' 写成 undefined
+  ['mfDateFrom', 'mfDateTo'].forEach(function (id) {
+    $(id).addEventListener('change', function () {
+      var key = id === 'mfDateFrom' ? 'startDate' : 'endDate';
+      state.mine.filter[key] = $(id).value || '';
+      renderMineFilter();
+    });
+  });
+  $('mfQuery').addEventListener('click', function () {
+    state.mine.filter.keyword = $('mfKw').value;
+    state.mine.lastKey = '';
+    loadMine(true);
+  });
+  $('mfReset').addEventListener('click', function () {
+    state.mine.filter = mfEmpty();
+    state.mine.lastKey = '';
+    renderMineFilter();
+    loadMine(true);
+  });
+  // 指派人：抽屉 + 搜索（候选 43 人，原生下拉在手机上要滚很久）
+  $('mfAssigneeWrap').addEventListener('click', openPsSheet);
+  $('mfOwnerWrap').addEventListener('click', openPsSheet);
+  $('psCancel').addEventListener('click', closePsSheet);
+  $('psSheet').addEventListener('click', function (e) {
+    if (e.target === $('psSheet')) closePsSheet();
+  });
+  $('psKw').addEventListener('input', function () {
+    renderPsList(($('psKw').value || '').trim());
+  });
+  $('psList').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-pid]') : null;
+    if (!b) return;
+    state.mine.filter.assigneeId = b.getAttribute('data-pid') || '';
+    closePsSheet();
+    renderMineFilter();
+  });
+})();
+
+/* ---------- 部门（报表用全量部门，不是日志的「可访问部门」） ---------- */
+var monthDeptsPromise = null;
+function loadMonthDepts(force) {
+  if (!force && monthDeptsPromise) return monthDeptsPromise;
+  monthDeptsPromise = (async function () {
+    try {
+      var r = await api('get', '/dept/GetDepts', { params: { page: 1, pageSize: 1000 } });
+      if (!r || r.code !== 0 || !Array.isArray(r.data)) throw new Error((r && r.msg) || '部门列表读取异常');
+      state.monthDepts = r.data.map(function (d) {
+        return { id: String(d.id), deptName: d.deptName || ('部门 ' + d.id) };
+      });
+      clearNotice(['monthDepts']);
+      return true;
+    } catch (e) {
+      monthDeptsPromise = null;   // 允许下次重试
+      if (e && e.message === 'AUTH_EXPIRED') throw e;
+      var myDept = state.auth && state.auth.deptId ? String(state.auth.deptId) : '';
+      // state.auth 里没有 deptName，兜底项只能写「我的部门」
+      state.monthDepts = myDept ? [{ id: myDept, deptName: '我的部门' }] : [];
+      setNotice('monthDepts', 'warn', myDept
+        ? '部门列表读取失败，暂只显示「我的部门」，年份与月份仍可选。'
+        : '部门列表读取失败，且当前账号未绑定部门，请联系管理员。');
+      return false;
+    }
+  })();
+  return monthDeptsPromise;
+}
+
+function renderMonthFilter() {
+  if (!state.subKind) return;
+  var st = monthState(state.subKind);
+  // 部门：列表变了要校验旧选择是否仍存在，避免拿已无权访问的 id 去查
+  if (st.deptId && state.monthDepts.length && !state.monthDepts.some(function (d) { return d.id === st.deptId; })) {
+    st.deptId = (state.auth && state.auth.deptId && state.monthDepts.some(function (d) { return d.id === String(state.auth.deptId); }))
+      ? String(state.auth.deptId) : state.monthDepts[0].id;
+  }
+  var sel = $('monthDeptSelect');
+  sel.innerHTML = state.monthDepts.length
+    ? state.monthDepts.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(d.deptName) + '</option>'; }).join('')
+    : '<option value="">未绑定部门</option>';
+  sel.value = st.deptId || '';
+  $('monthDeptText').textContent = deptLabel(st.deptId);
+
+  var cy = st.year || dateBase().y;
+  var yOpts = [];
+  for (var y = cy - 2; y <= cy + 2; y++) yOpts.push('<option value="' + y + '">' + y + '年</option>');
+  $('monthYearSelect').innerHTML = yOpts.join('');
+  $('monthYearSelect').value = String(st.year);
+  $('monthYearText').textContent = st.year + '年';
+
+  var mOpts = [];
+  for (var m = 1; m <= 12; m++) mOpts.push('<option value="' + m + '">' + m + '月</option>');
+  $('monthMonthSelect').innerHTML = mOpts.join('');
+  $('monthMonthSelect').value = String(st.month);
+  $('monthMonthText').textContent = st.month + '月';
+}
+
+/* ---------- 权限三态：yes / no / unknown（失败重试一次 + 30s 冷却） ---------- */
+function ensurePerms(force) {
+  if (!state.auth) return Promise.resolve('unknown');
+  if (force) {
+    state.permGen++;
+    state.permRetryAt = 0;
+    state.permState = 'unknown';
+    state.permInflight = null;
+  }
+  if (state.permState !== 'unknown') return Promise.resolve(state.permState);
+  if (!force && state.permRetryAt && Date.now() < state.permRetryAt) return Promise.resolve('unknown');
+  if (state.permInflight) return state.permInflight;
+
+  var gen = state.permGen;
+  var p = (async function () {
+    for (var i = 0; i < 2; i++) {
+      try {
+        // 6s 短超时 ×2 = 最多 12s，不把 15s×2 全压在一次 loading 里
+        var r = await api('get', '/Value/GetCurrentPermissions', { timeoutMs: 6000 });
+        if (gen !== state.permGen) return 'unknown';
+        if (r && r.code === 0) {
+          var list = (r.data && r.data.permissions) || [];
+          state.permState = list.indexOf('work:status') >= 0 ? 'yes' : 'no';
+          state.permRetryAt = 0;
+          // 权限落定后按新结论重绘（确认按钮可见性、permError 文案都会变）
+          if (state.subKind && state.route === routeOf(state.subKind)) renderMonth(state.subKind);
+          return state.permState;
+        }
+      } catch (e) {
+        if (gen !== state.permGen) return 'unknown';
+        if (e && e.message === 'AUTH_EXPIRED') { state.permState = 'unknown'; throw e; }
+        // 网络错（含超时）在内部吞掉：只置 unknown，不调 setNetNotice 弹全局离线横幅
+      }
+    }
+    if (gen === state.permGen) {
+      state.permState = 'unknown';
+      state.permRetryAt = Date.now() + PERM_COOLDOWN_MS;
+    }
+    return 'unknown';
+  })();
+
+  state.permInflight = p;
+  var done = function () { if (state.permInflight === p) state.permInflight = null; };
+  p.then(done, done);
+  return p;
+}
+function loadMonthPerms() { return ensurePerms(); }
+
+/* ---------- 子页进入：先切页出骨架（switchTab 已同步完成），再异步补数据 ---------- */
+function renderMonthSub(kind) {
+  if (!kind) return;
+  state.subKind = kind;
+  state.monthPhase[kind] = 'loading';
+  renderMonth(kind);
+  renderMonthFilter();
+}
+
+async function enterMonth(kind) {
+  var my = ++state.monthSeq[kind];
+  renderMonthSub(kind);
+  try {
+    await Promise.all([loadMonthDepts(), ensurePerms()]);
+  } catch (e) {
+    if (e && e.message === 'AUTH_EXPIRED') return;
+  }
+  if (my !== state.monthSeq[kind]) return;
+  if (state.route !== routeOf(kind)) return;   // 用户已按返回键离开
+  if (!state.auth) return;
+  renderMonthFilter();
+
+  var key = monthKey(kind);
+  var c = state.monthCache[kind];
+  if (c && c.key === key) {
+    state.monthStatus[kind] = c.status;
+    state.monthPhase[kind] = c.pending ? 'permError' : 'ok';
+    renderMonth(kind);
+    return;
+  }
+  if (!monthState(kind).deptId) {
+    state.monthPhase[kind] = 'error';
+    state.monthErr[kind] = '当前账号未绑定部门，请联系管理员';
+    renderMonth(kind);
+    return;
+  }
+  queryMonth(kind);
+}
+
+/* ---------- 查询主线：权限 → 确认状态 → 取图 ---------- */
+async function queryMonth(kind) {
+  if (!state.auth || !kind) return;
+  var st = monthState(kind);
+  if (!st.deptId) {
+    state.monthPhase[kind] = 'error';
+    state.monthErr[kind] = '当前账号未绑定部门，请联系管理员';
+    renderMonth(kind);
+    return;
+  }
+  var my = ++state.monthSeq[kind];
+  var key = monthKey(kind);
+  state.monthPhase[kind] = 'loading';
+  state.monthErr[kind] = '';
+  renderMonth(kind);
+
+  var perm;
+  try {
+    perm = await ensurePerms();
+  } catch (e) {
+    if (e && e.message === 'AUTH_EXPIRED') return;
+    perm = 'unknown';
+  }
+  if (my !== state.monthSeq[kind] || state.route !== routeOf(kind)) return;
+
+  var status;
+  try {
+    var r = await api('get', '/WorkReport/GetWorkStatusConfirms', { params: monthParams(st) });
+    if (!r || r.code !== 0) throw new Error((r && r.msg) || '确认状态读取失败');
+    status = Number(r.data && r.data.status);
+  } catch (e) {
+    if (e && e.message === 'AUTH_EXPIRED') return;
+    if (my !== state.monthSeq[kind]) return;
+    state.monthPhase[kind] = 'error';
+    state.monthErr[kind] = monthErrText(e, st);
+    renderMonth(kind);
+    if (isNetworkError(e)) setNetNotice(e);
+    else setNotice('month', 'error', '读取月度报表失败：' + e.message);
+    return;
+  }
+  state.monthStatus[kind] = status;
+  if (my !== state.monthSeq[kind] || state.route !== routeOf(kind)) return;
+
+  // 确认状态未知（NaN）时按未确认处理，走保守分支
+  if (perm === 'no' && status !== 1) {
+    state.monthPhase[kind] = 'blocked';
+    renderMonth(kind);
+    return;
+  }
+
+  try {
+    var ir = await api('get', MONTH_IMG_API[kind], { params: monthParams(st) });
+    if (my !== state.monthSeq[kind] || state.route !== routeOf(kind)) return;
+    if (!ir || ir.code !== 0) throw new Error((ir && ir.msg) || '报表读取失败');
+    var d = ir.data || {};
+    var fmt = (d.imageFormat || 'png').replace(/^image\//, '');
+    var src = d.imageData ? ('data:image/' + fmt + ';base64,' + d.imageData) : '';
+    // 仅「未确认 + 权限未定」才暂存不渲染；已确认的报表人人可看，不该进 pending
+    var pending = !src ? false : (status === 0 && perm === 'unknown');
+    state.monthCache[kind] = {
+      key: key, img: src, status: status, pending: pending,
+      meta: src ? { width: d.width, height: d.height, fileSize: d.fileSize, generatedAt: d.generatedAt } : null
+    };
+    state.monthPhase[kind] = !src ? 'empty' : (pending ? 'permError' : 'ok');
+    renderMonth(kind);
+    if (src) clearNotice(['month']);
+  } catch (e) {
+    if (e && e.message === 'AUTH_EXPIRED') return;
+    if (my !== state.monthSeq[kind]) return;
+    state.monthPhase[kind] = 'error';
+    state.monthErr[kind] = monthErrText(e, st);
+    renderMonth(kind);
+    if (isNetworkError(e)) setNetNotice(e);
+    else setNotice('month', 'error', '读取月度报表失败：' + e.message);
+  }
+}
+
+/* ---------- 渲染 ---------- */
+var MS_ICON = {
+  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  empty: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v11H4z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 11h16" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'
+};
+
+function monthStateHtml(phase, kind) {
+  if (phase === 'loading') return '<div class="month-state"><div class="loading">查询中…</div></div>';
+  if (phase === 'blocked') {
+    return '<div class="month-state">'
+      + '<div class="ms-ico">' + MS_ICON.lock + '</div>'
+      + '<p class="ms-title">该月报表还未确认，无法查看</p>'
+      + '<p class="ms-desc">部门管理员确认当月考勤后即可查看。（需要「考勤管理」权限）</p>'
+      + '<button class="ms-btn" type="button" data-act="retry">刷新状态</button>'
+      + '</div>';
+  }
+  if (phase === 'permError') {
+    return '<div class="month-state">'
+      + '<div class="ms-ico">' + MS_ICON.clock + '</div>'
+      + '<p class="ms-title">权限校验失败，请重试</p>'
+      + '<p class="ms-desc">' + (state.monthCache[kind] && state.monthCache[kind].img
+        ? '报表已取回，校验通过后即可直接显示。' : '网络较慢或服务暂时不可用。') + '</p>'
+      + '<button class="ms-btn" type="button" data-act="retry">重试</button>'
+      + '</div>';
+  }
+  if (phase === 'empty') {
+    return '<div class="month-state">'
+      + '<div class="ms-ico">' + MS_ICON.empty + '</div>'
+      + '<p class="ms-title">没有查询到该月的报表数据</p>'
+      + '<p class="ms-desc">换个月份或部门再试，或稍后重新查询。</p>'
+      + '<button class="ms-btn" type="button" data-act="retry">重新查询</button>'
+      + '</div>';
+  }
+  if (phase === 'error') {
+    return '<div class="month-state">'
+      + '<div class="ms-ico">' + MS_ICON.clock + '</div>'
+      + '<p class="ms-title">报表读取失败</p>'
+      + '<p class="ms-desc">' + esc(state.monthErr[kind] || '请稍后重试') + '</p>'
+      + '<button class="ms-btn" type="button" data-act="retry">重试</button>'
+      + '</div>';
+  }
+  return '<div class="month-state"><p class="ms-desc">选择部门与月份后，点「查询报表」查看。</p></div>';
+}
+
+function renderMonth(kind) {
+  if (!kind) return;
+  var st = monthState(kind);
+  var phase = state.monthPhase[kind];
+  // 标题固定「月度报表」：段名只出现在分段器上，切段时标题条不跳字
+  $('subTitle').textContent = '月度报表';
+  var seg = $('monthSeg');
+  if (seg) {
+    Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-seg') === kind ? 'true' : 'false');
+    });
+  }
+  $('monthCardTitle').textContent = deptLabel(st.deptId);
+  var sub = st.year + '年' + st.month + '月';
+  var stt = state.monthStatus[kind];
+  if (stt === 1) sub += ' · 已确认';
+  else if (stt === 0) sub += ' · 未确认';
+  $('monthCardSub').textContent = sub;
+  $('monthExportBtn').hidden = phase !== 'ok';
+  $('monthConfirmBtn').hidden = !(state.permState === 'yes' && stt === 0 && (phase === 'ok' || phase === 'empty'));
+
+  var box = $('monthBody');
+  if (phase !== 'ok') {
+    box.innerHTML = monthStateHtml(phase, kind);
+    return;
+  }
+  var c = state.monthCache[kind];
+  if (!c || !c.img) { box.innerHTML = monthStateHtml('empty', kind); return; }
+  var meta = c.meta || {};
+  var wide = meta.width > 0 && meta.height > 0 && (meta.width / meta.height) > 2;
+  var wrap = box.querySelector('.month-img-wrap');
+  if (!wrap) {
+    box.innerHTML = '<div class="month-img-wrap"><img id="monthImg" alt="月度报表"></div>'
+      + '<p class="month-tip" id="monthTip"></p>'
+      + '<div class="month-foot"><span id="monthFootInfo"></span><span id="monthFootTime"></span></div>';
+    wrap = box.querySelector('.month-img-wrap');
+    $('monthImg').addEventListener('click', function () {
+      var cur = state.monthCache[state.subKind];
+      if (cur && cur.img) openReportLb(cur.img, SUB_TITLES[state.subKind]);
+    });
+  }
+  wrap.className = 'month-img-wrap ' + (wide ? 'wide' : 'fit');
+  var img = $('monthImg');
+  // 复用已挂载节点：src 相同就不动，避免每次重绘重新解码 87KB data URL
+  if (img.getAttribute('src') !== c.img) img.setAttribute('src', c.img);
+  $('monthTip').textContent = wide ? '左右滑动查看 1–31 日，点图放大' : '点图放大查看';
+  $('monthFootInfo').textContent = '图片信息：'
+    + (meta.width && meta.height ? meta.width + '×' + meta.height + ' 像素' : '尺寸未知')
+    + (fmtMonthSize(meta.fileSize) ? '，' + fmtMonthSize(meta.fileSize) : '');
+  $('monthFootTime').textContent = meta.generatedAt ? '生成时间 ' + meta.generatedAt : '';
+}
+
+/* ---------- 重试 ---------- */
+async function retryMonth(kind) {
+  var c = state.monthCache[kind];
+  var phase = state.monthPhase[kind];
+  // 仅「权限未定」需要重试权限；其他状态直接重查
+  if (phase !== 'permError') { queryMonth(kind); return; }
+  var my = ++state.monthSeq[kind];
+  state.monthPhase[kind] = 'loading';
+  renderMonth(kind);
+  var perm;
+  try { perm = await ensurePerms(true); }
+  catch (e) { if (e && e.message === 'AUTH_EXPIRED') return; perm = 'unknown'; }
+  if (my !== state.monthSeq[kind] || state.route !== routeOf(kind)) return;
+  var key = monthKey(kind);
+  c = state.monthCache[kind];
+  if (perm === 'yes') {
+    if (c && c.key === key && c.img && c.pending) {
+      c.pending = false;
+      state.monthPhase[kind] = 'ok';
+      renderMonth(kind);
+      return;
+    }
+    queryMonth(kind);
+    return;
+  }
+  if (perm === 'no') {
+    // 丢弃暂存的图，转 blocked（避免留一张永不渲染的 87KB 图）
+    if (c && c.key === key) { c.img = ''; c.meta = null; c.pending = false; }
+    if (state.monthStatus[kind] === 1) { queryMonth(kind); return; }
+    state.monthPhase[kind] = 'blocked';
+    renderMonth(kind);
+    return;
+  }
+  state.monthPhase[kind] = 'permError';
+  renderMonth(kind);
+}
+
+/* ---------- 确认报表 ---------- */
+function confirmMonth() {
+  var kind = state.subKind;
+  if (!kind || state.permState !== 'yes') { toast('当前账号没有确认报表的权限'); return; }
+  var st = monthState(kind);
+  showConfirm('确认月度报表',
+    '确认后 ' + st.year + '年' + st.month + '月「' + deptLabel(st.deptId) + '」的考勤报表将对部门成员可见，且不可撤销。',
+    '确认提交', false, async function () {
+      try {
+        // 点前复查：别人可能已经确认过
+        var chk = await api('get', '/WorkReport/GetWorkStatusConfirms', { params: monthParams(st) });
+        if (chk && chk.code === 0 && Number(chk.data && chk.data.status) === 1) {
+          state.monthStatus[kind] = 1;
+          toast('该报表已经确认，无需重复确认');
+          queryMonth(kind);
+          return;
+        }
+        var r = await api('post', '/WorkReport/ConfirmWorkStatus', {
+          body: {
+            deptId: numId(st.deptId), year: st.year, month: st.month,
+            remark: '报表确认于 ' + new Date().toLocaleString('zh-CN')
+          }
+        });
+        if (!r || r.code !== 0) throw new Error((r && r.msg) || '确认失败');
+        state.monthStatus[kind] = 1;
+        toast('报表已确认');
+        queryMonth(kind);   // 未确认→已确认会解锁图片
+      } catch (e) {
+        if (e && e.message === 'AUTH_EXPIRED') return;
+        toast(e.message);
+      }
+    });
+}
+
+/* ---------- 二进制请求（导出专用，60s 超时） ---------- */
+async function apiBlob(path, params) {
+  var pairs = [];
+  Object.keys(params || {}).forEach(function (k) {
+    var v = params[k];
+    if (v === undefined || v === null || v === '') return;
+    pairs.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+  });
+  pairs.push('_t=' + Date.now());
+  var url = API_BASE + path + '?' + pairs.join('&');
+
+  var headers = {};
+  if (state.auth && state.auth.token) headers['Authorization'] = 'Bearer ' + state.auth.token;
+  var timedOut = false;
+  var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = setTimeout(function () { timedOut = true; if (ctrl) ctrl.abort(); }, 60000);
+  var resp;
+  try {
+    resp = await fetch(url, { method: 'GET', headers: headers, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+  } catch (e) {
+    clearTimeout(timer);
+    if (timedOut) throw netError('timeout');
+    throw netError((typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'unreachable');
+  }
+  if (resp.status === 401) { clearTimeout(timer); handleExpired('登录已过期，请重新登录'); throw new Error('AUTH_EXPIRED'); }
+  if (resp.status === 403) { clearTimeout(timer); throw new Error('无权限导出该报表'); }
+  if (resp.status >= 500) { clearTimeout(timer); throw netError('http5xx'); }
+  if (!resp.ok) { clearTimeout(timer); throw new Error('导出失败（HTTP ' + resp.status + '）'); }
+
+  var buf;
+  try {
+    buf = await resp.arrayBuffer();
+  } catch (e) {
+    clearTimeout(timer);
+    throw netError(timedOut ? 'timeout' : 'unreachable');
+  }
+  clearTimeout(timer);
+
+  var u8 = new Uint8Array(buf);
+  // xlsx 是 zip：前两字节必须是 PK。服务端业务错误也可能 200 返回 JSON
+  if (u8.length >= 2 && u8[0] === 0x50 && u8[1] === 0x4B) {
+    return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  var text = '';
+  try { text = new TextDecoder('utf-8').decode(u8); } catch (e) { text = ''; }
+  var obj = null;
+  try { obj = JSON.parse(text); } catch (e) { obj = null; }
+  throw new Error((obj && obj.msg) || '导出失败：服务端未返回 Excel 文件');
+}
+
+function downloadBlob(blob, filename) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () {
+    URL.revokeObjectURL(url);
+    if (a.parentNode) a.parentNode.removeChild(a);
+  }, 4000);
+  toast(/iPhone|iPad|iPod/.test(navigator.userAgent)
+    ? '若未自动保存，请在预览页右上角存入「文件」'
+    : '已开始下载');
+}
+function saveBlob(blob, filename) {
+  var file = null;
+  try { file = new File([blob], filename, { type: blob.type || 'application/octet-stream' }); } catch (e) { file = null; }
+  var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  if (file && mobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], title: filename }).catch(function () { downloadBlob(blob, filename); });
+    return;
+  }
+  downloadBlob(blob, filename);
+}
+
+/* ---------- 导出 Excel ---------- */
+async function exportMonth() {
+  var kind = state.subKind;
+  if (!kind) return;
+  if (state.permState === 'no') { toast('请先查询有报表数据再继续导出 Excel'); return; }
+  if (state.permState === 'unknown') { toast('权限校验未完成，请稍后重试'); return; }
+  var st = monthState(kind);
+  var c = state.monthCache[kind];
+  if (!c || c.key !== monthKey(kind) || !c.img) { toast('请先查询报表'); return; }
+
+  var btn = $('monthExportBtn');
+  var old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '导出中…';
+  try {
+    // 与 PC 一致：导出前复查确认状态
+    var chk = await api('get', '/WorkReport/GetWorkStatusConfirms', { params: monthParams(st) });
+    var status = (chk && chk.code === 0) ? Number(chk.data && chk.data.status) : null;
+    if (status === 0) { toast('该月报表还未确认，无法导出'); return; }
+    if (status === 1) state.monthStatus[kind] = 1;
+    var blob = await apiBlob(MONTH_EXPORT_API[kind], monthParams(st));
+    var safeDept = deptLabel(st.deptId).replace(/[\\/:*?"<>|]/g, '_');
+    saveBlob(blob, MONTH_EXPORT_NAME[kind](safeDept, st.year, st.month));
+  } catch (e) {
+    if (e && e.message !== 'AUTH_EXPIRED') {
+      if (isNetworkError(e)) { setNetNotice(e); toast(e.message); }
+      else toast(e.message);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+/* ---------- 报表灯箱：缩放 / 拖动 / 双击 / 滚轮 + history 同步 ---------- */
+var rlb = { open: false, s: 1, tx: 0, ty: 0, fit: 1, min: 0.5, max: 6, iw: 0, ih: 0, w: 0, h: 0, wide: false, src: '' };
+var rlbTouch = null, rlbLastTap = 0;
+
+function applyReportLb() {
+  var img = $('reportLbImg');
+  var w = rlb.iw * rlb.s;
+  var h = rlb.ih * rlb.s;
+  var pad = 24;
+  if (w <= rlb.w) rlb.tx = (rlb.w - w) / 2;
+  else rlb.tx = Math.min(pad, Math.max(rlb.w - w - pad, rlb.tx));
+  if (h <= rlb.h) rlb.ty = (rlb.h - h) / 2;
+  else rlb.ty = Math.min(pad, Math.max(rlb.h - h - pad, rlb.ty));
+  img.style.transform = 'translate(' + rlb.tx + 'px,' + rlb.ty + 'px) scale(' + rlb.s + ')';
+}
+
+function layoutReportLb() {
+  var img = $('reportLbImg');
+  var stage = $('reportLbStage');
+  var vw = stage.clientWidth || window.innerWidth;
+  var vh = stage.clientHeight || window.innerHeight;
+  var iw = img.naturalWidth || 1;
+  var ih = img.naturalHeight || 1;
+  img.style.width = iw + 'px';
+  img.style.height = ih + 'px';
+  var wide = iw / ih > 2;
+  var fit = wide ? 1 : Math.min(1, (vw - 16) / iw, (vh - 16) / ih);
+  rlb.w = vw; rlb.h = vh; rlb.iw = iw; rlb.ih = ih;
+  rlb.wide = wide; rlb.fit = fit;
+  rlb.min = wide ? Math.min(1, (vw - 16) / iw) : 0.5;
+  rlb.max = wide ? 3 : 6;
+  rlb.s = fit;
+  rlb.tx = wide ? 8 : (vw - iw * fit) / 2;
+  rlb.ty = (vh - ih * fit) / 2;
+  applyReportLb();
+}
+
+function openReportLb(src, title) {
+  if (!src || rlb.open) return;
+  rlb.open = true;
+  state.lbOpen = true;
+  rlb.src = src;
+  $('reportLbTitle').textContent = title || '月度报表';
+  $('reportLb').hidden = false;
+  var img = $('reportLbImg');
+  img.onload = function () { layoutReportLb(); };
+  img.setAttribute('src', src);
+  layoutReportLb();   // data URL 可能已解码完成，onload 不补发
+  history.pushState({ lb: 1 }, '', location.hash);
+}
+
+function closeReportLb(fromPop) {
+  if (!rlb.open) return;
+  rlb.open = false;
+  state.lbOpen = false;
+  $('reportLb').hidden = true;
+  $('reportLbImg').removeAttribute('src');
+  rlbTouch = null;
+  if (!fromPop) history.back();   // 与返回键行为一致：UI 与历史同步
+}
+
+function saveReportLbImage() {
+  var src = rlb.src;
+  var m = src && src.match(/^data:image\/([a-z0-9+.-]+);base64,(.+)$/i);
+  if (!m) { toast('图片数据异常，无法保存'); return; }
+  var bin = atob(m[2]);
+  var u8 = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  var blob = new Blob([u8], { type: 'image/' + m[1] });
+  var st = monthState(state.subKind);
+  saveBlob(blob, (SUB_TITLES[state.subKind] || '月度报表') + '_' + st.year + '年' + st.month + '月.png');
+}
+
+(function bindReportLb() {
+  var stage = $('reportLbStage');
+  var img = $('reportLbImg');
+  $('reportLbClose').addEventListener('click', function () { closeReportLb(); });
+  $('reportLbSave').addEventListener('click', saveReportLbImage);
+  window.addEventListener('resize', function () { if (rlb.open) layoutReportLb(); });
+
+  function dist(a, b) { return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }
+  function localPt(t) {
+    var r = stage.getBoundingClientRect();
+    return { x: t.clientX - r.left, y: t.clientY - r.top };
+  }
+  function zoomAt(px, py, ns) {
+    ns = Math.min(rlb.max, Math.max(rlb.min, ns));
+    var ax = (px - rlb.tx) / rlb.s;
+    var ay = (py - rlb.ty) / rlb.s;
+    rlb.s = ns;
+    rlb.tx = px - ax * ns;
+    rlb.ty = py - ay * ns;
+    applyReportLb();
+  }
+
+  stage.addEventListener('touchstart', function (e) {
+    if (e.touches.length === 2) {
+      var p1 = localPt(e.touches[0]), p2 = localPt(e.touches[1]);
+      rlbTouch = { mode: 'pinch', d: dist(e.touches[0], e.touches[1]), s: rlb.s,
+        cx: (p1.x + p2.x) / 2, cy: (p1.y + p2.y) / 2, tx: rlb.tx, ty: rlb.ty };
+      e.preventDefault();
+    } else if (e.touches.length === 1) {
+      var p = localPt(e.touches[0]);
+      rlbTouch = { mode: 'pan', x: e.touches[0].clientX, y: e.touches[0].clientY,
+        tx: rlb.tx, ty: rlb.ty, sx: p.x, sy: p.y, t: Date.now(), moved: false };
+    }
+  }, { passive: false });
+
+  stage.addEventListener('touchmove', function (e) {
+    if (!rlbTouch) return;
+    if (rlbTouch.mode === 'pinch' && e.touches.length === 2) {
+      e.preventDefault();
+      var k = dist(e.touches[0], e.touches[1]) / (rlbTouch.d || 1);
+      var ns = Math.min(rlb.max, Math.max(rlb.min, rlbTouch.s * k));
+      var ax = (rlbTouch.cx - rlbTouch.tx) / rlbTouch.s;
+      var ay = (rlbTouch.cy - rlbTouch.ty) / rlbTouch.s;
+      rlb.s = ns;
+      rlb.tx = rlbTouch.cx - ax * ns;
+      rlb.ty = rlbTouch.cy - ay * ns;
+      applyReportLb();
+    } else if (rlbTouch.mode === 'pan' && e.touches.length === 1) {
+      var dx = e.touches[0].clientX - rlbTouch.x;
+      var dy = e.touches[0].clientY - rlbTouch.y;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) rlbTouch.moved = true;
+      if (rlb.s * rlb.iw > rlb.w || rlb.s * rlb.ih > rlb.h) {
+        e.preventDefault();
+        rlb.tx = rlbTouch.tx + dx;
+        rlb.ty = rlbTouch.ty + dy;
+        applyReportLb();
+      }
+    }
+  }, { passive: false });
+
+  stage.addEventListener('touchend', function (e) {
+    if (!rlbTouch) return;
+    if (rlbTouch.mode === 'pan' && !rlbTouch.moved && Date.now() - rlbTouch.t < 300) {
+      // 双击在 fit 与 fit×2.5 之间切换，以点击点为锚
+      var now = Date.now();
+      if (now - rlbLastTap < 320) {
+        var target = (Math.abs(rlb.s - rlb.fit) < 0.01) ? Math.min(rlb.fit * 2.5, rlb.max) : rlb.fit;
+        zoomAt(rlbTouch.sx, rlbTouch.sy, target);
+        rlbLastTap = 0;
+      } else {
+        rlbLastTap = now;
+      }
+    }
+    if (e.touches.length === 0) rlbTouch = null;
+  }, { passive: true });
+
+  // 桌面：滚轮缩放（以光标为锚）+ 双击缩放 + 方向键平移
+  stage.addEventListener('wheel', function (e) {
+    if (!rlb.open) return;
+    e.preventDefault();
+    var p = localPt(e);
+    zoomAt(p.x, p.y, rlb.s * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
+  }, { passive: false });
+  stage.addEventListener('dblclick', function (e) {
+    var p = localPt(e);
+    zoomAt(p.x, p.y, Math.abs(rlb.s - rlb.fit) < 0.01 ? Math.min(rlb.fit * 2.5, rlb.max) : rlb.fit);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!rlb.open) return;
+    var step = 60;
+    if (e.key === 'ArrowLeft') { rlb.tx += step; applyReportLb(); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { rlb.tx -= step; applyReportLb(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { rlb.ty += step; applyReportLb(); e.preventDefault(); }
+    else if (e.key === 'ArrowDown') { rlb.ty -= step; applyReportLb(); e.preventDefault(); }
+  });
+  // 点空白处关闭（点图片本身不关，避免拖动结束误触）
+  stage.addEventListener('click', function (e) { if (e.target === stage) closeReportLb(); });
+})();
+
+/* ---------- 一次性事件绑定 ---------- */
+(function bindMonthUI() {
+  // 分段器：两段共用同一页与同一套条件，切段只换 hash（缓存命中则不再请求）
+  $('monthSeg').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-seg]') : null;
+    if (!b) return;
+    var seg = b.getAttribute('data-seg');
+    if (!seg || seg === state.subKind) return;
+    // replace 而不是 push：分段器是页内开关，不是导航层级，返回键应直接回首页
+    navigate(seg === 'detail' ? '#/work/mdetail' : '#/work/msum', 'replace');
+  });
+  $('monthQueryBtn').addEventListener('click', function () { queryMonth(state.subKind); });
+  $('monthConfirmBtn').addEventListener('click', confirmMonth);
+  $('monthExportBtn').addEventListener('click', exportMonth);
+  $('monthBody').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-act="retry"]') : null;
+    if (!b) return;
+    retryMonth(state.subKind);
+  });
+  $('monthDeptSelect').addEventListener('change', function () { onMonthFilterChange(); });
+  $('monthYearSelect').addEventListener('change', function () { onMonthFilterChange(); });
+  $('monthMonthSelect').addEventListener('change', function () { onMonthFilterChange(); });
+})();
+
+/* =========================================================
+   工作统计子页（PC 端 工作管理 → 工作统计）
+   接口：/WorkStatistics/GetWorkStatistics | ExportWorkStatistics | GetAccessibleDepartments
+   PC 是 9 列表格，H5 放不下 → 每人一张卡：右上角总时长 + 6 项指标两列三行。
+   PC 的「点表头排序」在卡片形态里没有落点，改成结果卡右上角「排序」弹底部抽屉。
+   ========================================================= */
+var WS_API = '/WorkStatistics/GetWorkStatistics';
+var WS_EXPORT_API = '/WorkStatistics/ExportWorkStatistics';
+var WS_DEPT_API = '/WorkStatistics/GetAccessibleDepartments';
+var WS_SORTS = [
+  { key: 'totalWorkHours', label: '工作总时长' },
+  { key: 'workDays', label: '上班天数' },
+  { key: 'employeeName', label: '姓名' }
+];
+var WS_QUARTERS = ['第 1 季度', '第 2 季度', '第 3 季度', '第 4 季度'];
+
+function wsP2(n) { return String(n).padStart(2, '0'); }
+// 第 m 月的天数：把「下月 0 日」交给 Date 归一
+function wsMonthEnd(y, m) { return new Date(y, m, 0).getDate(); }
+
+/* 默认条件一律从日志页「当前日期」派生，一条设定处处生效：
+   按月 = 该日期所在年月；按季度 = 所在季度；
+   按日期段 = 该日期所在月的 1 日 ~ 月末（与「按月」完全等价，两模式可互相对数）。 */
+function wsDefaults() {
+  var b = dateBase();
+  return {
+    year: b.y,
+    month: b.m,
+    quarter: Math.floor((b.m - 1) / 3) + 1,
+    from: b.y + '-' + wsP2(b.m) + '-01',
+    to: b.y + '-' + wsP2(b.m) + '-' + wsP2(wsMonthEnd(b.y, b.m))
+  };
+}
+/* 日志页日期或部门一变即作废统计页的手动记忆（与月度报表同一套规则） */
+function unpinWs() { state.ws.pinned = false; }
+
+function wsState() {
+  var s = state.ws;
+  if (!s.pinned) {
+    var d = wsDefaults();
+    s.year = d.year; s.month = d.month; s.quarter = d.quarter;
+    s.from = d.from; s.to = d.to;
+    // 工作统计本身支持「全部部门」，所以日志页停在全部部门时就保持全部，不回落绑定部门
+    s.deptId = state.viewDeptId ? String(state.viewDeptId) : '';
+  }
+  if (!s.year || !s.month) {
+    var d2 = wsDefaults();
+    s.year = d2.year; s.month = d2.month;
+  }
+  if (!s.quarter) s.quarter = Math.floor((s.month - 1) / 3) + 1;
+  if (!s.from || !s.to) {
+    var d3 = wsDefaults();
+    s.from = d3.from; s.to = d3.to;
+  }
+  return s;
+}
+
+/* 三种查询方式最后都归一成一对日期（与 PC 端实测一致） */
+function wsRange(s) {
+  if (s.mode === 'q') {
+    var sm = (s.quarter - 1) * 3 + 1;
+    var em = sm + 2;
+    return {
+      startDate: s.year + '-' + wsP2(sm) + '-01',
+      endDate: s.year + '-' + wsP2(em) + '-' + wsP2(wsMonthEnd(s.year, em))
+    };
+  }
+  if (s.mode === 'r') return { startDate: s.from, endDate: s.to };
+  return {
+    startDate: s.year + '-' + wsP2(s.month) + '-01',
+    endDate: s.year + '-' + wsP2(s.month) + '-' + wsP2(wsMonthEnd(s.year, s.month))
+  };
+}
+
+function wsKey() {
+  var s = wsState();
+  var rg = wsRange(s);
+  return (s.deptId || 'all') + '|' + rg.startDate + '|' + rg.endDate;
+}
+
+function wsDeptLabel(id) {
+  if (!id) return '全部部门';
+  var hit = state.ws.depts.filter(function (d) { return d.id === String(id); })[0];
+  return hit ? hit.deptName : ('部门 ' + id);
+}
+
+/* 接口给的是浮点数（0.78 / 5.93 / 9.07），最多两位，去掉多余的 0 */
+function fmtWsNum(v) {
+  var n = Number(v);
+  if (v === null || v === undefined || !isFinite(n)) return '-';
+  return String(Math.round(n * 100) / 100);
+}
+
+/* 部门下拉：接口只返回当前账号可访问的部门，前端不再裁剪 */
+var wsDeptsPromise = null;
+function loadWsDepts(force) {
+  if (!force && (state.ws.deptsLoaded || wsDeptsPromise)) return wsDeptsPromise || Promise.resolve();
+  wsDeptsPromise = (async function () {
+    try {
+      var r = await api('get', WS_DEPT_API);
+      if (!r || r.code !== 0 || !Array.isArray(r.data)) throw new Error((r && r.msg) || '部门读取异常');
+      state.ws.depts = r.data.map(function (d) {
+        return { id: String(d.id), deptName: d.deptName || ('部门 ' + d.id) };
+      });
+      state.ws.deptsLoaded = true;
+    } catch (e) {
+      wsDeptsPromise = null;
+      if (e && e.message === 'AUTH_EXPIRED') throw e;
+      // 部门读不到不影响统计本身：下拉里仍有「全部部门」，照常可查
+    }
+  })();
+  return wsDeptsPromise;
+}
+
+function renderWsFilter() {
+  var s = wsState();
+  // 已加载部门列表却不含当前选择（换了账号 / 被收回权限）→ 退回全部部门
+  if (state.ws.deptsLoaded && s.deptId
+      && !state.ws.depts.some(function (d) { return d.id === s.deptId; })) {
+    s.deptId = '';
+  }
+
+  var segs = document.querySelectorAll('#wsPage .ws-seg button');
+  for (var i = 0; i < segs.length; i++) {
+    segs[i].setAttribute('aria-pressed', segs[i].getAttribute('data-mode') === s.mode ? 'true' : 'false');
+  }
+  var rows = document.querySelectorAll('#wsPage .ws-row[data-mode]');
+  for (var j = 0; j < rows.length; j++) {
+    rows[j].hidden = rows[j].getAttribute('data-mode') !== s.mode;
+  }
+
+  // 年份范围以当前基准年为中心 ±2（与月度报表同口径）
+  var cy = s.year || dateBase().y;
+  var yOpts = [];
+  for (var y = cy - 2; y <= cy + 2; y++) yOpts.push('<option value="' + y + '">' + y + ' 年</option>');
+  var yHtml = yOpts.join('');
+  var ym = $('wsYearM'), yq = $('wsYearQ');
+  if (ym.innerHTML !== yHtml) ym.innerHTML = yHtml;
+  if (yq.innerHTML !== yHtml) yq.innerHTML = yHtml;
+  ym.value = String(s.year);
+  yq.value = String(s.year);
+  $('wsYearMText').textContent = s.year + ' 年';
+  $('wsYearQText').textContent = s.year + ' 年';
+
+  var mOpts = [];
+  for (var m = 1; m <= 12; m++) mOpts.push('<option value="' + m + '">' + m + ' 月</option>');
+  $('wsMonth').innerHTML = mOpts.join('');
+  $('wsMonth').value = String(s.month);
+  $('wsMonthText').textContent = s.month + ' 月';
+
+  var qOpts = [];
+  for (var q = 1; q <= 4; q++) qOpts.push('<option value="' + q + '">' + WS_QUARTERS[q - 1] + '</option>');
+  $('wsQuarter').innerHTML = qOpts.join('');
+  $('wsQuarter').value = String(s.quarter);
+  $('wsQuarterText').textContent = WS_QUARTERS[s.quarter - 1];
+
+  $('wsFrom').value = s.from;
+  $('wsFromText').textContent = s.from;
+  $('wsTo').value = s.to;
+  $('wsToText').textContent = s.to;
+
+  var dOpts = ['<option value="">全部部门</option>'];
+  state.ws.depts.forEach(function (d) {
+    dOpts.push('<option value="' + esc(d.id) + '">' + esc(d.deptName) + '</option>');
+  });
+  var sel = $('wsDept');
+  var dHtml = dOpts.join('');
+  if (sel.innerHTML !== dHtml) sel.innerHTML = dHtml;
+  sel.value = s.deptId || '';
+  $('wsDeptText').textContent = wsDeptLabel(s.deptId);
+}
+
+function wsSortedRows() {
+  var s = state.ws;
+  var rows = s.rows.slice();
+  if (!s.sortKey) return rows;
+  var key = s.sortKey;
+  var dir = s.sortDir === 'asc' ? 1 : -1;
+  rows.sort(function (a, b) {
+    if (key === 'employeeName') {
+      return dir * String(a.employeeName || '').localeCompare(String(b.employeeName || ''), 'zh-Hans-CN');
+    }
+    return dir * ((Number(a[key]) || 0) - (Number(b[key]) || 0));
+  });
+  return rows;
+}
+
+function wsMetHtml(label, v, unit) {
+  return '<div class="ws-met"><span>' + label + '</span><b>' + fmtWsNum(v)
+    + '<u>' + unit + '</u></b></div>';
+}
+
+function renderWsBody() {
+  var s = state.ws;
+  var body = $('wsBody');
+  if (s.phase === 'loading') {
+    body.innerHTML = '<div class="loading">查询中…</div>';
+    return;
+  }
+  if (s.phase === 'error') {
+    body.innerHTML = '<div class="month-state">'
+      + '<div class="ms-ico">' + MS_ICON.clock + '</div>'
+      + '<p class="ms-title">统计读取失败</p>'
+      + '<p class="ms-desc">' + esc(s.err || '请稍后重试') + '</p>'
+      + '<button class="ms-btn" type="button" data-act="retry">重试</button>'
+      + '</div>';
+    return;
+  }
+  if (s.phase === 'empty' || !s.rows.length) {
+    body.innerHTML = '<div class="month-state">'
+      + '<div class="ms-ico">' + MS_ICON.empty + '</div>'
+      + '<p class="ms-title">这段时间没有统计数据</p>'
+      + '<p class="ms-desc">可能是区间内没有已提交的日志，换个区间或让部门成员补交后再查。</p>'
+      + '</div>';
+    return;
+  }
+  body.innerHTML = wsSortedRows().map(function (r) {
+    return '<div class="ws-pcard">'
+      + '<div class="ws-ph">'
+      +   '<div class="ws-id">'
+      +     '<div class="ws-nm">' + esc(r.employeeName || '未命名') + '</div>'
+      +     '<div class="ws-dp">' + esc(r.deptName || '') + '</div>'
+      +   '</div>'
+      +   '<div class="ws-tot"><b>' + fmtWsNum(r.totalWorkHours) + '</b><i>h</i></div>'
+      + '</div>'
+      + '<div class="ws-mets">'
+      +   wsMetHtml('正常工作日', r.normalWorkdays, '天')
+      +   wsMetHtml('上班总天数', r.workDays, '天')
+      +   wsMetHtml('请假天数', r.leaveDays, '天')
+      +   wsMetHtml('加班天数', r.overtimeDays, '天')
+      +   wsMetHtml('平均工作时长', r.averageWorkHours, 'h/天')
+      +   wsMetHtml('出勤平均', r.attendanceAverageWorkHours, 'h/天')
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+function renderWs() {
+  var s = wsState();
+  renderWsFilter();
+
+  var cnt = $('wsCount');
+  if (s.phase === 'loading') cnt.innerHTML = '统计数据查询中…';
+  else cnt.innerHTML = '共 <em>' + (s.phase === 'ok' ? s.rows.length : 0) + '</em> 人';
+
+  $('wsExportBtn').hidden = !(s.phase === 'ok' && s.rows.length);
+  var sortBtn = $('wsSortBtn');
+  sortBtn.hidden = !(s.phase === 'ok' && s.rows.length > 1);
+  var hit = s.sortKey ? WS_SORTS.filter(function (o) { return o.key === s.sortKey; })[0] : null;
+  sortBtn.textContent = hit ? (hit.label + (s.sortDir === 'asc' ? ' ↑' : ' ↓')) : '排序';
+  sortBtn.classList.toggle('on', !!hit);
+
+  renderWsBody();
+}
+
+async function queryWs() {
+  if (!state.auth) return;
+  var s = wsState();
+  var rg = wsRange(s);
+  if (!rg.startDate || !rg.endDate) {
+    s.phase = 'error'; s.err = '请选择完整的日期区间'; renderWs(); return;
+  }
+  if (rg.startDate > rg.endDate) {
+    s.phase = 'error'; s.err = '开始日期不能晚于结束日期'; renderWs(); return;
+  }
+  var my = ++s.seq;
+  s.phase = 'loading'; s.err = '';
+  s.lastKey = '';
+  renderWs();
+
+  var params = { startDate: rg.startDate, endDate: rg.endDate };
+  if (s.deptId) params.deptIds = s.deptId;
+
+  try {
+    var r = await api('get', WS_API, { params: params });
+    if (my !== s.seq) return;
+    if (state.route !== '#/work/stat') return;   // 已离开子页
+    if (!r || r.code !== 0) throw new Error((r && r.msg) || '统计读取失败');
+    s.rows = Array.isArray(r.data) ? r.data : [];
+    s.phase = s.rows.length ? 'ok' : 'empty';
+    s.lastKey = wsKey();
+    renderWs();
+    if (s.rows.length) clearNotice(['ws']);
+  } catch (e) {
+    if (e && e.message === 'AUTH_EXPIRED') return;
+    if (my !== s.seq) return;
+    s.phase = 'error';
+    s.err = e.message;
+    renderWs();
+    if (isNetworkError(e)) setNetNotice(e);
+    else setNotice('ws', 'error', '读取工作统计失败：' + e.message);
+  }
+}
+
+/* 进入子页：先出骨架 → 补部门 → 条件没变就复用上次结果，变了才重查 */
+async function enterWs() {
+  renderWs();
+  try { await loadWsDepts(); } catch (e) { if (e && e.message === 'AUTH_EXPIRED') return; }
+  if (state.route !== '#/work/stat') return;
+  renderWs();
+  if (state.ws.lastKey && state.ws.lastKey === wsKey() && state.ws.phase === 'ok') return;
+  queryWs();
+}
+
+function onWsFilterChange() {
+  var s = state.ws;
+  var b = dateBase();
+  var d = wsDefaults();
+  var ym = Number($('wsYearM').value);
+  var yq = Number($('wsYearQ').value);
+  s.year = ym || yq || b.y;
+  s.month = Number($('wsMonth').value) || d.month;
+  s.quarter = Number($('wsQuarter').value) || d.quarter;
+  s.from = $('wsFrom').value || d.from;
+  s.to = $('wsTo').value || d.to;
+  s.deptId = $('wsDept').value || '';
+  s.pinned = true;   // 用户手动选过：此后以手动为准，直到日志页换日期/部门
+  saveViewState();
+  renderWsFilter();
+}
+
+/* 重置 = 丢弃手动条件，回到「跟随日志页」的默认值，并立即查一次 */
+function resetWs() {
+  var s = state.ws;
+  s.pinned = false;
+  s.sortKey = '';
+  s.sortDir = 'desc';
+  var d = wsDefaults();
+  s.year = d.year; s.month = d.month; s.quarter = d.quarter;
+  s.from = d.from; s.to = d.to;
+  s.deptId = state.viewDeptId ? String(state.viewDeptId) : '';
+  saveViewState();
+  renderWs();
+  queryWs();
+}
+
+function renderWsSortSheet() {
+  var s = state.ws;
+  var items = [{ key: '', label: '默认顺序', unit: '部门 + 姓名' }].concat(WS_SORTS);
+  $('wsSortList').innerHTML = items.map(function (it) {
+    var on = (s.sortKey || '') === it.key;
+    var arrow = (on && it.key) ? (s.sortDir === 'asc' ? ' ↑' : ' ↓') : '';
+    return '<button type="button" data-key="' + it.key + '"' + (on ? ' class="on"' : '') + '>'
+      + esc(it.label) + arrow + (it.unit ? '<em>' + it.unit + '</em>' : '')
+      + '</button>';
+  }).join('');
+}
+function openWsSort() { renderWsSortSheet(); $('wsSortMask').hidden = false; }
+function closeWsSort() { $('wsSortMask').hidden = true; }
+
+async function exportWs() {
+  var s = wsState();
+  if (s.phase !== 'ok' || !s.rows.length) { toast('请先查询到统计数据再导出'); return; }
+  var rg = wsRange(s);
+  var btn = $('wsExportBtn');
+  var old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '导出中…';
+  try {
+    var params = { startDate: rg.startDate, endDate: rg.endDate };
+    if (s.deptId) params.deptIds = s.deptId;
+    var blob = await apiBlob(WS_EXPORT_API, params);
+    // 与 PC 端一致：纯时间戳文件名（不带部门、不带报表名）
+    var d = new Date();
+    var name = '' + d.getFullYear() + wsP2(d.getMonth() + 1) + wsP2(d.getDate())
+      + wsP2(d.getHours()) + wsP2(d.getMinutes()) + wsP2(d.getSeconds()) + '.xlsx';
+    saveBlob(blob, name);
+  } catch (e) {
+    if (e && e.message !== 'AUTH_EXPIRED') {
+      if (isNetworkError(e)) { setNetNotice(e); toast(e.message); }
+      else toast(e.message);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+/* ---------- 工作统计：一次性事件绑定 ---------- */
+(function bindWsUI() {
+  // 查询方式切换：只换控件，不动高度（三种模式筛选卡等高，下方结果不跳）
+  document.querySelector('#wsPage .ws-seg').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-mode]') : null;
+    if (!b) return;
+    var mode = b.getAttribute('data-mode');
+    if (state.ws.mode === mode) return;
+    state.ws.mode = mode;
+    renderWsFilter();
+    saveViewState();
+  });
+
+  ['wsYearM', 'wsMonth', 'wsYearQ', 'wsQuarter', 'wsFrom', 'wsTo', 'wsDept'].forEach(function (id) {
+    $(id).addEventListener('change', onWsFilterChange);
+  });
+
+  $('wsQueryBtn').addEventListener('click', function () { queryWs(); });
+  $('wsResetBtn').addEventListener('click', resetWs);
+  $('wsExportBtn').addEventListener('click', exportWs);
+  $('wsSortBtn').addEventListener('click', openWsSort);
+  $('wsSortCancel').addEventListener('click', closeWsSort);
+  $('wsSortMask').addEventListener('click', function (e) {
+    if (e.target === $('wsSortMask')) closeWsSort();
+  });
+  $('wsSortList').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-key]') : null;
+    if (!b) return;
+    var key = b.getAttribute('data-key');
+    var s = state.ws;
+    if (!key) { s.sortKey = ''; s.sortDir = 'desc'; }
+    else if (s.sortKey === key) { s.sortDir = s.sortDir === 'desc' ? 'asc' : 'desc'; }  // 再点同一项反向
+    else { s.sortKey = key; s.sortDir = 'desc'; }
+    closeWsSort();
+    renderWs();
+  });
+  $('wsBody').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-act="retry"]') : null;
+    if (b) queryWs();
+  });
+})();
+
+function onMonthFilterChange() {
+  var kind = state.subKind;
+  if (!kind) return;
+  var s = state.monthView[kind];
+  var b = dateBase();
+  s.deptId = $('monthDeptSelect').value || '';
+  s.year = Number($('monthYearSelect').value) || b.y;
+  s.month = Number($('monthMonthSelect').value) || b.m;
+  s.pinned = true;   // 用户手动选过：此后以手动为准，直到日志页换日期/换部门
+  $('monthDeptText').textContent = deptLabel(s.deptId);
+  $('monthYearText').textContent = s.year + '年';
+  $('monthMonthText').textContent = s.month + '月';
+  saveViewState();
+  if (!s.deptId) {
+    state.monthPhase[kind] = 'error';
+    state.monthErr[kind] = '当前账号未绑定部门，请联系管理员';
+    renderMonth(kind);
+    return;
+  }
+  queryMonth(kind);
+}
+
+window.addEventListener('popstate', function () {
+  // 灯箱是叠在子页上的一层历史：返回键先关灯箱，hash 未变、不重算路由
+  if (state.lbOpen) { closeReportLb(true); return; }
+  route();
+});
+window.addEventListener('hashchange', function () {
+  if (state.lbOpen) return;
+  route();
+});
+
+/* =========================================================
+   渲染总入口：r = { dom, view, kind }
+   - dom 决定顶栏哪个标签亮
+   - view 为空 = 该域首页（功能宫格）；非空 = 子页
+   - work 域有 5 个子页，rd / me 共用列表壳
+   ========================================================= */
+function switchTab(r) {
+  if (!r) return;
+  var dom = r.dom, view = r.view || '';
+  var isHome = dom === 'all' || !view;                  // 全部功能页：只显示三组宫格
+  if (!isHome && !DOMAINS[dom]) return;
+  var kind = r.kind || (dom === 'me' ? 'mine-' + view : (dom === 'rd' ? 'rd-' + view : ''));
+  var isList = (dom === 'me' || dom === 'rd') && !isHome;
+  var isMd = isList && state.mine.detailId > 0;   // 详情态：同一个列表壳，换成详情 DOM
+
+  state.dom = dom;
+  state.view = view;
+  if (dom === 'work' && view) {
+    state.tab = view === 'dept' ? 'read' : 'write';
+    if (view === 'msum') state.subKind = 'summary';
+    else if (view === 'mdetail') state.subKind = 'detail';
+    else if (view === 'stat') state.subKind = 'workstat';
+    saveViewState();
+  }
+
+  // 内容区：全部功能页 + 子页，只亮一个（日志两标签共用一张纸，所以整纸亮、页内再分）
+  var isLog = dom === 'work' && (view === 'mine' || view === 'dept');
+  $('paneHome').hidden = !isHome;
+  $('paneLog').hidden = !isLog;
+  $('paneWrite').hidden = !(isLog && view === 'mine');
+  $('paneRead').hidden = !(isLog && view === 'dept');
+  $('wsPage').hidden = !(dom === 'work' && view === 'stat');
+  $('subPage').hidden = !(dom === 'work' && (view === 'msum' || view === 'mdetail'));
+  $('minePage').hidden = !isList || isMd;
+  $('mineDetail').hidden = !isMd;
+  // 标签选中态
+  var tMine = $('logTabMine'), tDept = $('logTabDept');
+  if (tMine && tDept) {
+    var onMine = isLog && view === 'mine', onDept = isLog && view === 'dept';
+    tMine.classList.toggle('on', onMine);
+    tMine.setAttribute('aria-selected', onMine ? 'true' : 'false');
+    tDept.classList.toggle('on', onDept);
+    tDept.setAttribute('aria-selected', onDept ? 'true' : 'false');
+  }
+  // 部门日志是「整屏固定 + 列表段内滚」，底部留白要跟着收窄（先改标记再量高度）
+  document.body.classList.toggle('read-mode', isLog && view === 'dept');
+  // 任意子页全屏：顶栏整条收起，返回条成为唯一的出口
+  document.body.classList.toggle('sub-screen', !isHome);
+  // 返回条只剩一个箭头，不再写目的地文字；语义留给 aria-label
+  Array.prototype.forEach.call(document.querySelectorAll('.dom-back'), function (b) {
+    b.setAttribute('aria-label', '返回首页');
+  });
+  // 日期/部门筛选行跟着当前视图走（同一个节点复用，避免两份控件与两份状态）
+  var bar = $('filtersBar');
+  if (!isHome) {
+    var barOwner = function () {
+      return view === 'dept' ? document.querySelector('#paneRead .read-head')
+                            : document.querySelector('#paneWrite .card');
+    };
+    var card = barOwner();
+    if (card && bar.parentNode !== card) card.insertBefore(bar, card.firstChild);
+  }
+  syncStickyOffsets();
+
+  if (isHome) {
+    renderHome();
+    window.scrollTo(0, 0);
+    return;
+  }
+
+  if (dom === 'work') {
+    if (view === 'stat') { enterWs(); return; }
+    if (view === 'msum' || view === 'mdetail') {
+      var mk = view === 'mdetail' ? 'detail' : 'summary';
+      renderMonthSub(mk);   // 同步出骨架，点击立即有反应
+      enterMonth(mk);       // 异步补部门、权限与图
+      return;
+    }
+    if (view === 'dept' && state.auth && state.deptLogKey !== (state.date + '|' + (state.viewDeptId || 'all'))) {
+      loadDeptLogs().catch(function (e) {
+        if (e.message === 'AUTH_EXPIRED') return;
+        if (isNetworkError(e)) setNetNotice(e);
+        else setNotice('dept', 'error', '读取部门日志失败：' + e.message);
+      });
+    }
+    return;
+  }
+
+  if (isList) {
+    if (isMd) { enterMineDetail(kind, state.mine.detailId, state.mine.detailSrc); return; }
+    enterMine(kind);
+  }
+}
+
+/* 宫格：点格子进子页；返回：一律回全部功能页 */
+$('homeAll').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('[data-hash]') : null;
+  if (!b) return;
+  navigate(b.getAttribute('data-hash'), 'push');
+});
+/* 日志页两个标签：换 hash 走同一套路由，replace 不新增历史（返回键仍直接回全部功能） */
+function pickLogTab(tab) {
+  var target = tab === 'read' ? '#/work/dept' : '#/work/mine';
+  if (location.hash === target) return;
+  navigate(target, 'replace');
+}
+$('logTabMine').addEventListener('click', function () { pickLogTab('write'); });
+$('logTabDept').addEventListener('click', function () { pickLogTab('read'); });
+document.addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('.dom-back') : null;
+  if (!b) return;
+  navigate('#/', 'push');
+});
 /* 页面卸载/切后台强制保存未提交草稿 */
 window.addEventListener('pagehide', flushDraft);
 document.addEventListener('visibilitychange', function () {
@@ -3071,22 +6553,51 @@ document.addEventListener('visibilitychange', function () {
   // viewDeptId 必须在 switchTab 之前恢复：switchTab 会调 saveViewState，
   // 若在恢复前触发，会把空值写回并覆盖掉用户上次选的非绑定部门
   if (view && view.viewDeptId !== null) state.viewDeptId = view.viewDeptId;
+  if (view && view.monthView) state.monthView = view.monthView;
+  if (view && view.ws) {
+    for (var wk in view.ws) { if (Object.prototype.hasOwnProperty.call(view.ws, wk)) state.ws[wk] = view.ws[wk]; }
+  }
   syncDateDisplay();   // 日期立刻上屏，不等 bootstrap 的网络请求；离线时也不会是空的
   renderAuthState();
 
-  if (!state.auth && idleExpired) {
-    loginError('登录状态已超过 4 天未使用，为安全起见已清除，请重新登录');
+  if (!state.auth && authExpiredReason) {
+    loginError(authExpiredReason === 'token'
+      ? '登录有效期已过（12 小时），请重新登录'
+      : '登录状态已超过 4 天未使用，为安全起见已清除，请重新登录');
   }
 
+  // 快到期（≤5 分钟）才提示一次：按本次凭证的 exp 去重，同一张票据不重复弹
+  if (state.auth && state.auth.expiresAt) {
+    var leftMs = state.auth.expiresAt - Date.now();
+    if (leftMs > 0 && leftMs <= 5 * 60 * 1000) {
+      var warnKey = 'lw_h5_expwarn_v1';
+      var warned = '';
+      try { warned = sessionStorage.getItem(warnKey) || ''; } catch (e) { warned = ''; }
+      if (warned !== String(state.auth.expiresAt)) {
+        try { sessionStorage.setItem(warnKey, String(state.auth.expiresAt)); } catch (e) {}
+        toast('登录将在 ' + Math.ceil(leftMs / 60000) + ' 分钟后到期，请及时保存');
+      }
+    }
+  }
+
+  // 首屏落点：登录后一律进「全部功能」首页；刷新时 hash 还在，按原页面恢复
+  if (!location.hash || location.hash === '#' || !state.auth) {
+    var first = '#/';
+    try { history.replaceState(null, '', first); } catch (e) { location.hash = first; }
+  }
+  // 刷新落在子页时，首帧就收起顶栏，避免先闪一下再变全屏
+  document.body.classList.toggle('sub-screen',
+    location.hash !== '' && location.hash !== '#' && location.hash !== '#/');
+  state.route = '';   // 初值必须为空，否则首屏会被幂等短路、所有 DOM 块都不渲染
+  route();
+
   if (state.auth) {
-    if (view && view.tab) switchTab(view.tab);   // 恢复用户上次所在标签页
     bootstrap().catch(function (e) {
       if (e.message === 'AUTH_EXPIRED') return;
       if (isNetworkError(e)) setNetNotice(e);
       else setNotice('general', 'error', e.message);
     });
   } else {
-    switchTab('write');
     renderWritePane();
   }
 })();

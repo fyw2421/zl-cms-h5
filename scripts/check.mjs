@@ -8,7 +8,7 @@ import os from 'os';
 import path from 'path';
 import { spawnSync } from 'child_process';
 
-const html = fs.readFileSync('zl-worklog.html', 'utf8');
+const html = fs.readFileSync('zl-cms-h5.html', 'utf8');
 const m = html.match(/<script>([\s\S]*)<\/script>/);
 if (!m) {
   console.error('❌ 未找到 <script> 块');
