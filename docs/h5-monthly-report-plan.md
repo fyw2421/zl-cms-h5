@@ -3,6 +3,11 @@
 > 目标文件：`zl-cms-h5.html`（单文件，无构建；本方案撰写时名为 `zl-worklog.html`，2026-12-07 更名）
 > 参照：PC 端 `Admin/monthly-work-report`、`Admin/work-status-statistics`
 > 状态：已实现（2026-12-02）；待真机/真接口联调与账号回归
+>
+> **实施变更（以现行为准）**：本方案 §2 原设计是 `#/more/monthly-summary` 与
+> `#/more/monthly-detail` **两个独立子页**（§3.2 当时按「两页共用一套骨架」来写）；
+> 落地时合并为**同一张卡的两段**，进页后用分段器切换。
+> 老链接 `#/work/mdetail` 仍可用，落到同一页的「明细」段。下方正文保留撰写时设计，不复改。
 
 ## 0. 决策摘要
 

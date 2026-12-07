@@ -5,6 +5,9 @@ _backup/
 # 也不随 Pages 发布（含公司生产包，不适合公开）
 reference/
 
+# 代码审查产物（brief / evidence / report / 临时脚本），不入库
+review-out/
+
 # 系统与编辑器杂项
 Thumbs.db
 desktop.ini

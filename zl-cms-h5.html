@@ -6,7 +6,9 @@
 <meta name="theme-color" content="#0e7490">
 <!-- 构建标记：本地/离线文件保持 local，Pages 部署时由 workflow 换成提交短 SHA，部署后冒烟校验按它判线上版本 -->
 <meta name="build" content="local">
-<title>工作日志</title>
+<title>中流 OA</title>
+<!-- 添加到主屏幕后的名称（iOS）与安卓的名称都跟这行一致，避免桌面图标下写着旧名字 -->
+<meta name="apple-mobile-web-app-title" content="中流 OA">
 <!-- 图标必须是真实 URL：data: 形式的 icon 只在标签页临时渲染，不入浏览器 favicon 库，
      收藏栏/历史会退回字母占位块，iOS Safari 更是完全不认 SVG。
      路径一律相对（站点在 /zl-cms-h5/ 子路径下，写 /favicon.svg 会 404）；
@@ -1637,6 +1639,22 @@ function esc(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+/* URL scheme 白名单：富文本图片 src 与附件 href 都来自后端字段，esc 只管转义不管协议。
+   放行 http/https/mailto、站内相对路径，以及常见位图的 data:image（后端可能存 base64 内联图）；
+   拒绝 javascript:/data:text/html/data:image/svg+xml/vbscript: 等一切可执行协议。
+   probe 去掉控制字符再判 scheme，防止 java\nscript: 之类绕过；返回原串不改 URL 内容。 */
+function safeUrl(u) {
+  var s = String(u == null ? '' : u).trim();
+  if (!s) return '';
+  var probe = s.replace(/[\u0000-\u0020\u007f]/g, '');
+  var m = /^([a-z][a-z0-9+.-]*):/i.exec(probe);
+  if (!m) return s;   // 无 scheme：站内相对路径 / 锚点，放行
+  var scheme = m[1].toLowerCase();
+  if (scheme === 'http' || scheme === 'https' || scheme === 'mailto') return s;
+  if (scheme === 'data' && /^data:image\/(png|jpe?g|gif|webp);/i.test(probe)) return s;
+  return '';          // 其余 scheme 一律拒绝
+}
+
 function todayStr() {
   var d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -1721,10 +1739,10 @@ function clearNotice(keys) {
    - unreachable fetch 只抛 Failed to fetch，分不清服务未启动/DNS/CORS，只能笼统说
    优先级：越能精确定位原因的越优先，避免先到的笼统提示把后到的精确原因冲掉。 */
 var NET_MSGS = {
-  timeout: '服务器响应超时，可能正在维护或网络很慢；仅显示本机缓存，仅供查看，请稍后重试。',
-  http5xx: '服务器暂时故障，仅显示本机缓存，仅供查看，请稍后重试。',
-  offline: '手机当前未联网，仅显示本机缓存，仅供查看，请检查网络后刷新。',
-  unreachable: '无法连接到服务器（服务未启动或网络异常），仅显示本机缓存，仅供查看。'
+  timeout: '服务器响应超时，可能正在维护或网络很慢；仅显示本机缓存，仅供查看，内容可能不是最新，请稍后重试。',
+  http5xx: '服务器暂时故障，仅显示本机缓存，仅供查看，内容可能不是最新，请稍后重试。',
+  offline: '手机当前未联网，仅显示本机缓存，仅供查看，内容可能不是最新，请检查网络后刷新。',
+  unreachable: '无法连接到服务器（服务未启动或网络异常），仅显示本机缓存，仅供查看，内容可能不是最新。'
 };
 var NET_PRIORITY = { http5xx: 4, timeout: 3, offline: 2, unreachable: 1 };
 
@@ -1855,13 +1873,16 @@ function toMinutes(hhmm) {
 function isFiveStep(hhmm) {
   var m = toMinutes(hhmm);
   if (m === null) return true;
-  return m % 5 === 0;
+  return m >= 0 && m < 1440 && m % 5 === 0;
 }
 
 function snapFive(hhmm) {
   var m = toMinutes(hhmm);
   if (m === null) return hhmm;
   var snapped = Math.round(m / 5) * 5;
+  // 夹到当天的合法刻度：23:58 / 23:59 就近取整会得到 24:00，那不是一个时刻
+  if (snapped < 0) snapped = 0;
+  if (snapped > 1435) snapped = 1435;   // 1435 = 23:55，当天最后一个 5 分钟刻度
   return String(Math.floor(snapped / 60)).padStart(2, '0') + ':' + String(snapped % 60).padStart(2, '0');
 }
 
@@ -1980,7 +2001,7 @@ async function api(method, path, opts) {
   // 若等 resp.json() 解析失败再判，会走「接口返回无法解析」而不是服务端故障提示
   if (resp.status >= 500) {
     if (timer) clearTimeout(timer);
-    throw netError('http5xx', '服务器暂时故障（HTTP ' + resp.status + '），仅显示本机缓存，仅供查看，请稍后重试。');
+    throw netError('http5xx', '服务器暂时故障（HTTP ' + resp.status + '），仅显示本机缓存，仅供查看，内容可能不是最新，请稍后重试。');
   }
 
   // body 阶段同样要在超时窗口内：服务端先发响应头再挂住 body 时，resp.json() 会
@@ -2736,9 +2757,13 @@ function renderWritePane() {
     hint.textContent = '';
   } else if (!deptId) {
     hint.textContent = '尚未选择提交部门，选择后才能填写并提交。';
+  } else if (state.myLog) {
+    // 缓存回落：表单已用本机旧快照回填，但 myLogLoadedKey 为空（未成功读到服务端）。
+    // 这是只读态，不是「正在读」——明确告知联网刷新后再提交，避免用户以为稍等即可点。
+    hint.textContent = '仅供查看；请联网刷新后再提交。';
   } else {
-    // 切日期/部门后的请求在途时也走这里，文案要同时覆盖「正在读」与「读失败」两种情况
-    hint.textContent = '正在读取或未能读取本日已有日志，提交按钮暂不可用；若长时间如此，请刷新重试。';
+    // 请求在途，或读取失败且无缓存可回落：此时不能提交，也不是只读快照
+    hint.textContent = '正在读取本日已有日志，提交按钮暂不可用；若长时间如此，请刷新重试。';
   }
 
   renderSlots();
@@ -4347,7 +4372,7 @@ var MINE_STATUS = {
 var MINE_TONE = {
   completed: 'ok', resolved: 'ok', answered: 'ok', approved: 'ok',
   closed: 'mute', cancelled: 'mute', canceled: 'mute', rejected: 'mute', draft: 'mute', paused: 'mute',
-  active: 'wait',
+  active: 'wait', pending: 'wait', todo: 'wait',
   doing: 'run', processing: 'run', in_progress: 'run', testing: 'run', test: 'run',
   reviewing: 'run', review: 'run'
 };
@@ -4772,6 +4797,16 @@ function mineTone(x) {
   var k = x.statusKey || x.status || '';
   return MINE_TONE[k] || 'wait';
 }
+/* 红框只留给「紧急且还没收尾」：已完成/已解决/已关闭/已取消/已驳回/已暂停都算收尾，
+   卡片不再画红框——它们不需要现在动手，红框留着只会变成历史存量的噪音。
+   无状态按「未知不催」处理：反馈页的 priority 是处理级别而非优先级，本就不该套这个框。 */
+function mineOpen(x) {
+  var k = String(x.statusKey || x.status || '');
+  if (!k) return false;
+  var t = MINE_TONE[k];
+  return t === 'wait' || t === 'run';
+}
+
 function mineDay(t) {
   if (!t) return '';
   var s = String(t);
@@ -4794,8 +4829,9 @@ function mineItemHtml(f, r) {
   // 原先四个标签全挤在副行，字放大后 390 宽都放不下 Bug 的「项目·模块·优先级·严重度」
   var segs = [biz, type].filter(Boolean);
   var sub = segs.join(' · ');
-  // 档位随标签一起渲染：优先级那个 span 带 mi-tag-<档>，
-  // 「紧急」还要把整张卡的边框染红（见 .mi-card.mi-p-urgent）
+  // 档位随标签一起渲染：优先级那个 span 带 mi-tag-<档>；
+  // 「紧急且未收尾」才把整张卡的边框染红（见 .mi-card.mi-p-urgent）。
+  // 边框只表达「现在该动手」，优先级高低由标签字色表达，收尾与否由状态胶囊表达，三者不重复。
   var tagSpans = tags.map(function (v, i) {
     var cls = (i === 0 && prioCls) ? ' mi-tag-' + prioCls : '';
     return '<span class="mi-tag' + cls + '">' + esc(v) + '</span>';
@@ -4816,7 +4852,7 @@ function mineItemHtml(f, r) {
   var did = f.kind === 'mine-focus' ? r.sourceId : r.id;
   var dsrc = f.kind === 'mine-focus' ? (FOCUS_SRC_PREFIX[r.sourceType] || '') : '';
   var linkable = !!(did && (f.kind !== 'mine-focus' || dsrc));
-  return '<div class="mi-card' + (linkable ? ' mi-link' : '') + (prioCls === 'urgent' ? ' mi-p-urgent' : '') + '"'
+  return '<div class="mi-card' + (linkable ? ' mi-link' : '') + (prioCls === 'urgent' && mineOpen(r) ? ' mi-p-urgent' : '') + '"'
     + (linkable ? ' data-id="' + did + '"' + (dsrc ? ' data-src="' + dsrc + '"' : '') : '') + '>'
     + '<div class="mi-top">'
     + '<span class="mi-code' + (code ? '' : ' mute') + '">' + esc(code || '—') + '</span>'
@@ -4980,7 +5016,8 @@ function richText(html) {
   var s = String(html || '');
   s = s.replace(/<img\b[^>]*>/gi, function (m) {
     var src = /\bsrc\s*=\s*"([^"]+)"/i.exec(m) || /\bsrc\s*=\s*'([^']+)'/i.exec(m);
-    return src ? '\u0001' + esc(src[1]) + '\u0002' : '';
+    var u = src ? safeUrl(src[1]) : '';
+    return u ? '\u0001' + esc(u) + '\u0002' : '';   // 危险 scheme 的图整个丢弃，不留空 href
   });
   s = s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   s = s.replace(/\u0001([^\u0002]*)\u0002/g, function (m, u) {
@@ -5067,10 +5104,10 @@ function renderMineDetail() {
   var att = ex.att.length
     ? '<div class="md-att">' + ex.att.map(function (a) {
       var nm = a.name || a.fileName || a.originalName || a.title || '附件';
-      var url = a.url || a.fileUrl || a.path || a.downloadUrl || '';
+      var url = safeUrl(a.url || a.fileUrl || a.path || a.downloadUrl || '');
       return url
         ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(nm) + '</a>'
-        : '<span class="md-att-x">' + esc(nm) + '</span>';
+        : '<span class="md-att-x">' + esc(nm) + '</span>';   // 危险 scheme 降级为不可点文本
     }).join('') + '</div>'
     : '';
   var rem = ex.rem.length
@@ -6431,11 +6468,44 @@ window.addEventListener('hashchange', function () {
    - view 为空 = 该域首页（功能宫格）；非空 = 子页
    - work 域有 5 个子页，rd / me 共用列表壳
    ========================================================= */
+/* 路由切换时统一收起全屏浮层：抽屉/弹窗/截图预览/编辑器打开时都不 pushState，
+   系统返回键只触发 popstate→route→switchTab 切走视图，fixed;inset:0 的浮层会叠在新页上。
+   必须走各自的关闭函数而不是直接设 hidden：确认弹窗要清掉挂起的回调、截图要释放位图、
+   编辑器要把正在输入的内容写回表单、modal 要归还焦点并复位 aria-expanded。
+   报表灯箱不在此列——它自带 pushState/history.back 对称，由 popstate 的 lbOpen 守卫处理。 */
+function closeAllOverlays() {
+  if (!$('shotLightbox').hidden) window.closeShotLightbox();   // 灯箱叠在截图预览之上，先关
+  if (!$('shotMask').hidden) closeShotPreview();
+  if (!$('modalMask').hidden) hideConfirm();
+  if (!$('tipsMask').hidden) closeModal($('tipsMask'), $('tipsBtn'));
+  if (!$('psSheet').hidden) closePsSheet();
+  if (!$('vsSheet').hidden) $('vsSheet').hidden = true;
+  if (!$('wsSortMask').hidden) closeWsSort();
+  if ($('editorOverlay').classList.contains('show')) closeEditor();
+}
+
 function switchTab(r) {
   if (!r) return;
+  closeAllOverlays();
   var dom = r.dom, view = r.view || '';
   var isHome = dom === 'all' || !view;                  // 全部功能页：只显示三组宫格
   if (!isHome && !DOMAINS[dom]) return;
+  // 回到首页 = 这次浏览结束：列表筛选与结果行一并清掉，下次进入回到全量。
+  // 只在 isHome 命中时清，所以「列表 → 详情 → 返回」仍保留筛选（同一次浏览）；
+  // 刷新本就不持久化筛选，换 kind 由 enterMine 自己清，三处口径一致。
+  if (isHome && state.mine) {
+    var mine = state.mine;
+    mine.filter = mfEmpty();
+    mine.rows = [];
+    mine.total = 0;
+    mine.more = false;
+    mine.page = 1;
+    mine.lastKey = '';
+    mine.phase = 'idle';
+    mine.err = '';
+    mine.detailId = 0;
+    mine.detailSrc = '';
+  }
   var kind = r.kind || (dom === 'me' ? 'mine-' + view : (dom === 'rd' ? 'rd-' + view : ''));
   var isList = (dom === 'me' || dom === 'rd') && !isHome;
   var isMd = isList && state.mine.detailId > 0;   // 详情态：同一个列表壳，换成详情 DOM
