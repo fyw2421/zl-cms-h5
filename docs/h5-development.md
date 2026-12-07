@@ -219,6 +219,7 @@ zl-cms-h5/
 ## 维护提示
 
 - 单文件自包含：CSS 在 `<style>`、JS 在 `<script>`，不拆 js/css 文件；改动后直接覆盖原文件即可；
+- **卡片间距统一 4px**：首页 `#homeAll`、`#paneLog`、`#subPage`、`#wsPage`、`#minePage` 五个页面容器，以及日志页内部的 `.log-sheet`、`#paneWrite`、`#paneRead`，都用 `flex + gap:4px` 排卡，卡片自身的 `margin-bottom` 必须清零（`.card` 自带 14px，不清零就变成 18px；`.more-group` 原先是 12/9/14px 三套外边距，也已清零）。新增页面照此接入；**不要写 `#xxx:not([hidden]){display:block}` 这类规则**——它的特异性高于 `#xxx{display:flex}`，会让 `gap` 静默失效（统计页曾因此长期是 0px）；
 - 改接口前先回到 `reference/bundle.js` 核对（搜 `"/Worklog/` 与 `baseURL`），字段名再到 `reference/worklog_component.js` 交叉印证，不要照本文档硬拼；
 - 回归验证方式：先 `node --check` 校验脚本语法，再用无头浏览器渲染关键状态（登录校验提示、已加载可提交、未加载禁用、状态胶囊三态、零工时确认、部门日志三态）比对截图；草稿相关改动另需覆盖四个场景：清空内容后刷新不复活、只改状态（请假且内容为空）不丢、换账号不串、切日期/部门前落盘；
 - 列表页改动另需覆盖：三页的 `queryType` 切换、条件与重置后的请求参数、窄屏 320 无横向溢出、空态文案是否跟着当前视图走；
