@@ -1615,6 +1615,7 @@ var state = {
     focusLoaded: false,
     detail: {          // 详情（六个入口共用，字段清单见 MINE_DETAIL_CFG）
       id: 0,
+      kind: '',        // 详情所属 kind：不同表的 id 会撞号，缓存命中必须比对
       src: '',         // 「我的关注」的来源类型
       phase: 'idle',   // idle/loading/ok/empty/error
       data: null,
@@ -5155,6 +5156,7 @@ async function loadMineDetail(id, src) {
   var cfg = detailCfg(s.kind, src);
   var my = ++d.seq;
   d.id = id;
+  d.kind = s.kind;
   d.src = src || '';
   d.phase = 'loading';
   d.err = '';
@@ -5217,7 +5219,7 @@ function enterMineDetail(kind, id, src) {
     var sc = MF_SCOPE[kind];
     if (sc) { s.filter = mfEmpty(); if (sc.module) loadMineModules(); }
   }
-  if (s.detail.id === id && (s.detail.src || '') === (src || '') && s.detail.phase === 'ok') {
+  if (s.detail.kind === kind && s.detail.id === id && (s.detail.src || '') === (src || '') && s.detail.phase === 'ok') {
     renderMineDetail();
     return;
   }
