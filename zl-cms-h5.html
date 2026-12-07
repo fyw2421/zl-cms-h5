@@ -5029,8 +5029,12 @@ function richText(html) {
   });
   s = s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   s = s.replace(/\u0001([^\u0002]*)\u0002/g, function (m, u) {
-    return '</p><p class="md-img"><a href="' + u + '" target="_blank" rel="noopener">'
-      + '<img src="' + u + '" alt="描述图片" loading="lazy"></a></p><p>';
+    // 占位符也可能来自后端富文本本身（\u0001javascript:...\u0002），还原前必须再过一次白名单；
+    // u 在图片分支已 esc 过，这里 safeUrl 只判 scheme，不会二次转义。
+    var safe = safeUrl(u);
+    if (!safe) return '';
+    return '</p><p class="md-img"><a href="' + safe + '" target="_blank" rel="noopener">'
+      + '<img src="' + safe + '" alt="描述图片" loading="lazy"></a></p><p>';
   });
   return '<p>' + s + '</p>';
 }
