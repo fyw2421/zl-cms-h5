@@ -4821,7 +4821,10 @@ function mineItemHtml(f, r) {
   var tags = [];
   // 优先级只留值（「优先级」三字不显示）；严重度保留前缀，
   // 否则同一行里「中 低」两个值无从分辨哪个是哪个
-  var prioText = MINE_PRIO[r.priority] || '';
+  // 后端 priority 有字符串也有数字两种形态。已知档位只覆盖 low/medium/high/critical，
+  // 数字没有可核对的档位语义，不擅自编造映射；保底显示原始值（与详情 mdFmt 口径一致），
+  // 让数字不再静默丢失。此时无中文档位，自然也不生成色阶与红框——未知不催。
+  var prioText = MINE_PRIO[r.priority] || ((r.priority !== '' && r.priority != null) ? String(r.priority) : '');
   var prioCls = MINE_PRIO_CLASS[prioText] || '';
   if (prioText) tags.push(prioText);
   if (MINE_PRIO[r.severity]) tags.push('严重度 ' + MINE_PRIO[r.severity]);
