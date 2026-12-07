@@ -1949,7 +1949,7 @@ async function api(method, path, opts) {
   var headers = { 'Content-Type': 'application/json;charset=UTF-8' };
   if (state.auth && state.auth.token) {
     if (tokenExpired(state.auth)) {
-      handleExpired('登录有效期已过，请重新登录');
+      handleExpired('登录有效期已过（12 小时），请重新登录');
       throw new Error('AUTH_EXPIRED');
     }
     if (isIdleExpired()) {
