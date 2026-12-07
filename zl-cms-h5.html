@@ -4852,7 +4852,8 @@ function mineItemHtml(f, r) {
   var did = f.kind === 'mine-focus' ? r.sourceId : r.id;
   var dsrc = f.kind === 'mine-focus' ? (FOCUS_SRC_PREFIX[r.sourceType] || '') : '';
   var linkable = !!(did && (f.kind !== 'mine-focus' || dsrc));
-  return '<div class="mi-card' + (linkable ? ' mi-link' : '') + (prioCls === 'urgent' && mineOpen(r) ? ' mi-p-urgent' : '') + '"'
+  // 反馈页的 priority 是处理级别（两天内必处理等），不是优先级：档位标签可以留，红框绝不能套。
+  return '<div class="mi-card' + (linkable ? ' mi-link' : '') + (f.kind !== 'mine-problem' && prioCls === 'urgent' && mineOpen(r) ? ' mi-p-urgent' : '') + '"'
     + (linkable ? ' data-id="' + did + '"' + (dsrc ? ' data-src="' + dsrc + '"' : '') : '') + '>'
     + '<div class="mi-top">'
     + '<span class="mi-code' + (code ? '' : ' mute') + '">' + esc(code || '—') + '</span>'
