@@ -4367,12 +4367,15 @@ var MINE_STATUS = {
   testing: '测试中', test: '测试中', reviewing: '评审中', review: '评审中',
   completed: '已完成', closed: '已关闭', resolved: '已解决', answered: '已解答',
   active: '激活', paused: '已暂停', none: '无需审批',
-  cancelled: '已取消', canceled: '已取消', rejected: '已驳回', approved: '已通过', draft: '草稿'
+  cancelled: '已取消', canceled: '已取消', rejected: '已驳回', approved: '已通过', draft: '草稿',
+  // 「我的关注」跨表聚合用任务式四档（见 MF_STATUS），补齐中文文案与收尾判据，
+  // 否则胶囊显示英文 key、mineTone 回退 wait 而 mineOpen 严格查表返回 false，同一状态两种结论。
+  not_started: '未开始', pending_approval: '待审批'
 };
 var MINE_TONE = {
   completed: 'ok', resolved: 'ok', answered: 'ok', approved: 'ok',
   closed: 'mute', cancelled: 'mute', canceled: 'mute', rejected: 'mute', draft: 'mute', paused: 'mute',
-  active: 'wait', pending: 'wait', todo: 'wait',
+  active: 'wait', pending: 'wait', todo: 'wait', not_started: 'wait', pending_approval: 'wait',
   doing: 'run', processing: 'run', in_progress: 'run', testing: 'run', test: 'run',
   reviewing: 'run', review: 'run'
 };
