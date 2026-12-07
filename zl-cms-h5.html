@@ -81,9 +81,11 @@ body.sub-screen main{padding-top:calc(6px + env(safe-area-inset-top))}
    三者不得互换。浅青一旦回到输入域，就会同时表示「可以填」和「已经选上」两种意思。 */
 #paneLog{display:flex;flex-direction:column;gap:4px}
 #paneLog[hidden]{display:none}
-/* 纸已被拆回卡片：.log-sheet 只剩一个无框容器，卡与卡之间不留间距（0），
-   相邻两卡的边框叠成 1px 的接缝，视觉上仍是一整片，但每段都能各自成卡 */
-.log-sheet{background:transparent;border:0;border-radius:0;overflow:visible;display:block}
+/* 纸已被拆回卡片：.log-sheet 只剩一个无框容器，页签卡与下方卡片按 4px 排开。
+   4px 是这套界面的卡间距基准（与 #subPage / #wsPage / #minePage 一致）；
+   早先这里是 0 间距 + 边框叠接缝，三页对不齐，已废止 */
+.log-sheet{background:transparent;border:0;border-radius:0;overflow:visible;
+  display:flex;flex-direction:column;gap:4px}
 /* 两个页签 = 一枚分段器，与工作统计页的 .ws-segcard 同一套尺寸与色值 */
 .log-tabs{display:flex;background:#fff;border:1px solid var(--line);border-radius:10px;
   padding:4px;gap:4px}
@@ -91,14 +93,16 @@ body.sub-screen main{padding-top:calc(6px + env(safe-area-inset-top))}
   font-size:13.5px;font-family:inherit;color:var(--ink-2);cursor:pointer;white-space:nowrap}
 .log-tabs button.on{background:var(--fill);color:var(--brand);font-weight:600}
 .log-body{display:block}
-.log-body #paneWrite,.log-body #paneRead{display:block}
+/* 写日志：筛选卡 / 表单卡 / 操作卡三段同间距，改由容器 gap 给，卡片外边距清零 */
+.log-body #paneWrite{display:flex;flex-direction:column;gap:4px}
+.log-body #paneRead{display:block}
 .log-body #paneWrite[hidden],.log-body #paneRead[hidden]{display:none}
-/* 各段恢复成独立白卡：拆卡后 0 间距，靠边框叠出接缝 */
+/* 各段恢复成独立白卡：卡间距统一 4px，靠容器 gap 排开，不再靠边框叠接缝 */
 .log-body .card{border:1px solid var(--line);border-radius:10px;margin:0;background:#fff}
 /* 卡内各段内距：横 14 */
 #mainView #paneWrite .card{padding:12px 14px}
 #mainView #paneWrite .write-top,#mainView #paneWrite .write-form{margin:0}
-/* 操作条独立成卡：拆分后它与表单卡之间靠边框接缝相连 */
+/* 操作条独立成卡：与表单卡之间由 #paneWrite 的 4px gap 排开 */
 #paneWrite #writeActionBar{background:#fff;border:1px solid var(--line);border-radius:10px;
   padding:12px 14px 14px;margin:0}
 /* 状态胶囊收在操作卡顶部：它是「提交」的前提说明，归属就应该是这张卡 */
@@ -184,8 +188,8 @@ body.sub-screen main{padding-top:calc(6px + env(safe-area-inset-top))}
 .read-head{background:#fff}
 /* 上条 padding-bottom 兜住间距，这里清零，避免 .stats 的下外边距塌陷出去 */
 .read-head .stats{margin-bottom:0}
-/* 部门日志 = 三张卡：筛选/统计卡 + 列表卡 + 操作卡（列表在卡内滚动） */
-#paneRead:not([hidden]){display:flex;flex-direction:column;gap:0;
+/* 部门日志 = 三张卡：筛选/统计卡 + 列表卡 + 操作卡（列表在卡内滚动），卡间距同日志页 4px */
+#paneRead:not([hidden]){display:flex;flex-direction:column;gap:4px;
   height:auto;max-height:var(--read-h,none)}
 #paneRead .read-top{margin:0;padding:12px 14px}
 /* 卡内滚动后不再需要粘性，也去掉贴卡片边缘的负外边距 */
@@ -194,7 +198,7 @@ body.sub-screen main{padding-top:calc(6px + env(safe-area-inset-top))}
   display:flex;flex-direction:column}
 #paneRead #readContent{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
   padding:6px 14px}
-/* 操作卡：与列表卡靠边框接缝相连 */
+/* 操作卡：与列表卡之间由 #paneRead 的 4px gap 排开 */
 #paneRead #deptActionBar{position:static;z-index:auto;flex:0 0 auto;margin:0;
   background:#fff;border:1px solid var(--line);border-radius:10px;
   box-shadow:none;
@@ -498,10 +502,14 @@ body.login-mode main{
 }
 
 /* ---------- 更多功能（功能中心） ---------- */
-#wsPage:not([hidden]){display:block}
-/* 分组卡：一张卡一个主题（工作管理 / 研发管理 / 我的地盘），标题压在卡内首行 */
-.more-group{padding:0;margin:0 0 12px;overflow:hidden}
-.more-group:last-of-type{margin-bottom:0}
+/* 原先这里有一条 #wsPage:not([hidden]){display:block}，特异性高于后面的
+   #wsPage{display:flex;gap:4px}，把统计页的卡间距整段废掉了（实测 0px）。
+   显示/隐藏已由 #wsPage{display:flex} 与 #wsPage[hidden]{display:none} 覆盖，故删除 */
+/* 分组卡：一张卡一个主题（工作管理 / 研发管理 / 我的地盘），标题压在卡内首行。
+   卡间距与其余页面统一 4px，由 #homeAll 的 gap 给；卡片自身外边距清零，
+   否则 .card 自带的 14px 会把 gap 撑开（原先是 12px，矮屏 9px、高屏 14px 三套值） */
+#homeAll{display:flex;flex-direction:column;gap:4px}
+.more-group{padding:0;margin:0;overflow:hidden}
 .mg-head{display:flex;align-items:baseline;gap:8px;padding:14px 16px 4px}
 .mg-head b{font-size:14.5px;font-weight:600;line-height:1.3;color:var(--ink)}
 .mg-head span{font-size:11.5px;line-height:1.4;color:var(--ink-4)}
@@ -523,7 +531,6 @@ body.login-mode main{
   .mg-head{padding:8px 16px 2px}
   .mine-grid{padding:2px 10px 10px}
   .mine-cell{padding:8px 2px 8px;gap:6px}
-  .more-group{margin-bottom:9px}
 }
 /* 高屏（844 一档）：放大字号与图标，让三张卡铺满一屏、底部不留大片空白 */
 @media (min-height:780px){
@@ -535,7 +542,6 @@ body.login-mode main{
   .mine-cell .feat-ico{width:48px;height:48px}
   .mine-cell .feat-ico svg{width:24px;height:24px}
   .mine-cell b{font-size:13.5px}
-  .more-group{margin-bottom:14px}
 }
 .feat-ico{flex:none;width:44px;height:44px;border-radius:12px;background:var(--fill);
   border:1px solid #d5e9ee;display:flex;align-items:center;justify-content:center;color:var(--brand)}
@@ -545,6 +551,8 @@ body.login-mode main{
 /* ---------- 我的地盘子页（六个入口共用一套壳，queryType 驱动） ---------- */
 #minePage{display:flex;flex-direction:column;gap:4px}
 #minePage[hidden]{display:none}
+/* 同月报页：.card 的 14px 下外边距会把 4px gap 撑成 18px，这里一并清零 */
+#minePage .card{margin:0}
 /* queryType 不再用一排等宽胶囊：7 个四字选项在 375 以下每格放不下 4 个字，
    最后一个必被裁字。现在收成搜索卡第一行的一格「当前视图 ▾」，点开走 #vsSheet 抽屉 */
 .mine-body{padding:2px 14px 14px}
@@ -677,6 +685,9 @@ body.login-mode main{
 /* ---------- 月度报表子页 ---------- */
 #subPage{--month-img-h:260px;display:flex;flex-direction:column;gap:4px}
 #subPage[hidden]{display:none}
+/* .card 自带 14px 下外边距，会把 4px 的 gap 撑成 18px；本页卡片外边距一律清零，
+   间距只由容器 gap 决定（早先只给 .month-filter/.month-card 写了 margin:0，漏了分段器） */
+#subPage .card{margin:0}
 /* 子页只有返回条粘顶（筛选卡不粘），贴住顶栏下边缘；顶栏含三个域标签，
    高度由 syncStickyOffsets 实测后写进 --topbar-h */
 .sub-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
@@ -3982,11 +3993,18 @@ function syncReadLayout() {
     var padTop = parseFloat(mainCS.paddingTop) || 0;
     var head = document.querySelector('#paneLog .sub-head');
     var tabs = document.querySelector('.log-tabs');
+    // 返回条与页签卡下方各有一段容器间距（#paneLog / .log-sheet 的 gap）；
+    // 卡间距统一 4px 后这两段不能漏，否则会高估可用高度、把页脚顶出视口
+    var paneLogEl = $('paneLog');
+    var sheetEl = document.querySelector('.log-sheet');
+    var gapHead = paneLogEl ? (parseFloat(getComputedStyle(paneLogEl).gap) || 0) : 0;
+    var gapTabs = sheetEl ? (parseFloat(getComputedStyle(sheetEl).gap) || 0) : 0;
     avail = window.innerHeight
       - (top ? top.offsetHeight : 0)
       - padTop - padBottom
       - (head ? head.offsetHeight : 0)
       - (tabs ? tabs.offsetHeight : 0)
+      - gapHead - gapTabs
       - 2;
   }
   pane.style.setProperty('--read-h', Math.max(280, Math.round(avail)) + 'px');
