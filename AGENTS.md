@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本文件只记录分支与发布约定。功能、运行方式、接口口径见 `README.md`；接口契约以 `reference/` 下的 PC 端参考源现场核对为准，本文件不复述。
+本文件只记录分支与发布约定。运行方式、接口口径、页面结构与筛选实现见 `docs/h5-development.md`；`README.md` 是给使用者看的说明，不含工程细节。接口契约以 `reference/` 下的 PC 端参考源现场核对为准，本文件不复述。
 
 ## 分支
 
@@ -72,8 +72,8 @@ pwsh -File scripts/deploy-retry.ps1 -Latest     # 重跑最新一次
 
 ## 发布物范围
 
-- 提交里只放交付物 `zl-worklog.html`、站点图标 `favicon.svg` / `favicon.png` 与仓库文档/脚本。
+- 提交里只放交付物 `zl-cms-h5.html`、站点图标 `favicon.svg` / `favicon.png` 与仓库文档/脚本。
 - `reference/`（PC 端参考源）与 `_backup/`（修订前快照）**一律不入库**，已在 `.gitignore`；不要 `git add -f` 强加。
-- 推送 `main` 会触发 `.github/workflows/pages.yml` 发布到 GitHub Pages（前提：仓库 Settings → Pages 的 Source 已设为 `GitHub Actions`）。该 workflow 把 `zl-worklog.html` 复制成 `index.html`、把 `favicon.svg` 与 `favicon.png` 一并拷进 `_site`，并把 head 里的 `<meta name="build" content="local">` 换成本次提交短 SHA（部署后冒烟校验按它判线上版本）；除此之外不要把其他文件或目录加进 `_site`。
+- 推送 `main` 会触发 `.github/workflows/pages.yml` 发布到 GitHub Pages（前提：仓库 Settings → Pages 的 Source 已设为 `GitHub Actions`）。该 workflow 把 `zl-cms-h5.html` 复制成 `index.html`、把 `favicon.svg` 与 `favicon.png` 一并拷进 `_site`，并把 head 里的 `<meta name="build" content="local">` 换成本次提交短 SHA（部署后冒烟校验按它判线上版本）；除此之外不要把其他文件或目录加进 `_site`。
 
 **图标为什么必须是文件而不是 data URI**：`data:` 形式的 icon 只在标签页临时渲染，不会写进浏览器的 favicon 库，收藏栏和历史记录于是退回字母占位块；iOS Safari 还完全不支持 SVG 图标。所以 `favicon.svg` / `favicon.png` 必须是能用 URL 下载到的真实文件，head 里用相对路径引用（站点在 `/zl-cms-h5/` 子路径下，写 `/favicon.svg` 会 404）。两个文件的几何坐标必须保持一致，改一个就同步改另一个。
