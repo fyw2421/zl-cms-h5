@@ -2,7 +2,7 @@
 
 面向维护者。给使用者看的说明在 [`../README.md`](../README.md)。
 
-公司 CMS（zl-cms）的 PC Web 端没有适配手机，用手机浏览器打开时表格挤、按钮小、几乎没法填。这个项目把日志、研发与「我的地盘」几个模块抽出来，做成一个**自包含单文件 HTML**，直接调用 PC 端同一套后端接口，在手机上完成登录、看日志、写日志、提交部门日志，并只读地查需求/任务/Bug。
+公司 CMS（zl-cms）的 PC Web 端没有适配手机，用手机浏览器打开时表格挤、按钮小、几乎没法填。这个项目把日志、研发与「我的地盘」几个模块抽出来，做成一个**自包含单文件 HTML**，直接调用 PC 端同一套后端接口，在手机上完成登录、看日志、写日志、提交部门日志、新增与编辑 Bug，并只读地查需求/任务。
 
 **它不是纯离线应用**：单文件可以离线拷到手机直接打开（`file://`）、可以由 GitHub Pages 发布成网址在线访问、也可以在开发期用 PC 起的本地服务让同局域网手机访问，三条路都真实请求后端接口。区别只在于页面从哪里加载，以及登录态存在哪个域名下。
 
@@ -20,12 +20,12 @@
 | | 月度报表 | `#/work/msum`、`#/work/mdetail` | 汇总与明细合并为一张卡的两段 |
 | 研发管理 | 需求管理 | `#/rd/require` | 全量列表，只读 |
 | | 任务管理 | `#/rd/task` | 同上 |
-| | Bug 管理 | `#/rd/bug` | 同上 |
+| | Bug 管理 | `#/rd/bug` | 全量列表；新增/编辑走 `#/rd/bug/new`、`#/rd/bug/<id>/edit` |
 | 我的地盘 | 我的部门任务 | `#/me/depttask` | 带 `deptId`，按部门隔离 |
 | | 我的关注 | `#/me/focus` | 跨表聚合，8 个筛选条件 |
 | | 我的需求 | `#/me/require` | |
 | | 我的任务 | `#/me/task` | |
-| | 我的Bug | `#/me/bug` | |
+| | 我的Bug | `#/me/bug` | 编辑同 `#/me/bug/<id>/edit`，与研发页共用同一套表单 |
 | | 我的反馈 | `#/me/problem` | 接口是 `/Feedback/`，页面名不叫「问题反馈」 |
 
 ## 运行方式
@@ -128,6 +128,27 @@ http://192.168.0.62:8000/zl-cms-h5.html
 - 优先级只在「紧急 / 高」两档上色（`#c4342b` / `#8a5c07`，字重 600）；**红框（1px `#f56c6c`）只加在「紧急且未收尾」的卡片上**，判据是 `mineOpen()`——状态 tone 落在 `wait` / `run` 才算未收尾，状态缺失一律不催（反馈页的 `priority` 是处理级别，本就不该套这个框）。三个通道分工不重叠：**边框 = 现在该动手，标签字色 = 重要程度，状态胶囊 = 收尾与否**。改前红框有 77%–96% 落在已完成/已关闭的卡上（需求 22 条中 17 条、任务 22 条中 21 条、Bug 54 条中 53 条），等于在催已经做完的事；改后覆盖率 25.3%→5.7%、10.7%→0.5%、25.4%→0.5%。四档全染会让多数卡片带色，等于没有对比；PC 那套标签色当白底文字时对比度只有 2.19–2.90，读不清；
 - 档位 class 用**映射后的中文值**（`MINE_PRIO_CLASS`）生成，不能用原始枚举——后端 `priority` 有字符串也有数字两种形态；
 - **筛选的生命周期**：只在「列表 → 详情 → 返回」之间保留（同一次浏览没走完）；**回到首页即重置**——`switchTab()` 在 `isHome` 命中时清掉 `state.mine.filter` 与结果行，下次从首页点进来是未筛选全量。换 `kind`（我的任务 → 我的Bug）由 `enterMine` 自己清，刷新本就不持久化筛选，四处口径一致。理由：从首页点进来是「我要看某个东西」，带着上次条件进来会少看到记录，容易误以为数据变少了；详情返回则是同一次浏览，清掉反而打断。
+
+## Bug 写能力（新增 / 编辑 / 删除 / 添加备注）
+
+Bug 是手机端唯一可写的研发对象，能力面按 PC `BugManagement` 对齐，入口在列表页头部右上角的 `＋`（`#mineCreateBtn`，只给「Bug 管理」，「我的Bug」不显示）与详情页操作条（添加备注 / 删除 / 编辑）。新增入口原来占列表上方一行，移到 sticky 头部后既省一行、滑到列表深处也点得到；空态补「还没有 Bug，点右上角 ＋ 新增」引导。
+
+- **路由**：`#/rd/bug/new`、`#/rd/bug/<id>/edit`；「我的Bug」同一套表单，路径换成 `#/me/bug/...`。表单页与列表页、详情页三者在 `switchTab()` 里互斥（`isForm` 命中时列表与详情都隐藏），离开表单会把 `state.mine.form.phase` 复位。
+- **接口**：读 `/ProjectBug/GetBugById`；写 `/ProjectBug/CreateBug`、`/ProjectBug/UpdateBug`（均 POST 整体对象）、`/ProjectBug/DeleteBug`（**POST + query `id`**，不是 body）；备选 `/Remark/add`、`/Remark/lists`、`/Attachments/lists|file|image|delete`。
+- **提交口径必须照 PC 抄**：先把整条记录克隆一份（不是从零拼字段，否则 `createTime`/`creatorId`/`testStatus` 这类只读字段会被整体覆盖冲空），改可编辑项，`delete` 掉 `resolveEstimatedHours`、`essentialHours`、`testEstimatedHours`、`testEssentialHours` 四个工时字段，再把 `''`/`null`/空数组的键删掉；附件只在选了文件时覆盖 `attachmentIds`（PC 原逻辑），未选保持原值。
+- **字段可见性**：新建（`id` 为空）只显示标题/描述/附件、归属、属性三张卡；「流转」「测试」两张卡只在编辑态出现，默认折叠，标题右侧一行摘要（`激活 · 解决人` / `测试人`）。三张主卡**不写「必填/归属/属性」小标题**（必填只靠字段后的 `*` 表达），编号与标题字数收进「Bug 标题」同一行右侧，描述紧贴标题输入框——一屏尽量多显示字段。
+- **校验**：标题 2–100 字、描述 ≤10 万字、产品必选；严重程度固定四档「轻微/一般/严重/致命」，与筛选器和 PC 规格一致——早前只在当前值为 `critical` 时补「致命」会导致切档后选不回来。
+- **富文本**：`contenteditable` + 6 个动作（加粗 / 标题 / 行内代码 / 列表 / 链接 / 图片）。「标题」按钮对齐 PC 的 `正文/H1–H5` 下拉：点开是底部抽屉（`#headMask`），选完把当前块级别回显在按钮上（正文时显示「标题」），靠 `selectionchange` 里读 `queryCommandValue('formatBlock')` 维持；工具栏 `mousedown` 要 `preventDefault()`，否则一点就把编辑区焦点抢走；插入前用 `selectionchange` 记住的 Range 复位，没落过光标则追加到末尾。图片走 `/Attachments/image`（`fieldName=file`、≤10MB、`image/*`），插入的是 `https` 绝对地址。
+- **详情渲染同步放开白名单**：`richText()` 不再拍平，改为 `sanitizeRich()` 白名单（`p/br/b/strong/i/em/u/s/h2/h3/h4/ul/ol/li/blockquote/code/pre/a/img/span/div`，属性只留 `href`/`src` 且过 `safeUrl`）。否则手机上加粗、加标题、插的截图在详情里全部消失——这是编辑功能上线的前置条件。
+- **本地草稿**：`lw_h5_bug_draft_v1` 按「用户 + 记录」隔离，key 为 `u<userId>:id:<bugId>`，新建共用 `u<userId>:new` 一槽（新建表单天然只有一个，不生成随机 ID）；登出 `purgeAuth()` 直接删整份草稿，避免换账号看到上一个人的未保存正文。只存 `title/desc/descDirty/fields/baseModifyTime/updatedAt`（`fields` 含产品/模块/焦点/任务/严重程度/优先级/提出人/指派人/测试人/日期/流转测试标量**及对应展示名**），附件不入草稿；输入/工具栏改格式后 600ms 防抖写入，7 天过期。进页时 `bugDraftFind()` 只比较「`baseModifyTime` 是否等于当前服务端 `modifyTime`」——服务端真被改过才静默清掉，**不拿客户端时钟去比服务端字符串**（手机时钟慢或跨时区会误删有效草稿）；内容与当前一致也清掉。判定有效则在表单顶部出提示条 `#bfDraft`「检测到 MM-DD HH:mm 的未保存草稿 · 恢复/丢弃」。恢复要把 `descDirty/dirty` 置 true（否则保存时被服务端值覆盖），并按 `fields` 回填全部可编辑项与名称；丢弃用站内 `showConfirm` 弹层，超过 60 字二次确认。保存成功 `bugDraftClear()`、删 Bug 时 `bugDraftDrop(id)`；提示条没处理前继续输入不覆盖旧草稿，但 `bugDraftPut()` 会以 `baseFields` 为基线合并：本次没动过的字段保留旧草稿值，动过的才用当前值，避免「改个标题就把旧草稿的严重程度冲掉」。
+- **返回与草稿的分工**：点「返回 / 取消」先同步 flush 一次草稿（`bugDraftPut()`，会合并尚未处理的旧草稿），写成功且 `attDirty` 为 false 时不再弹「返回后将丢失」，只 toast「已存本地草稿，返回后可恢复」；只有 localStorage 写失败（配额满）或本次动过附件（附件不入草稿）才弹确认，文案分别说清是「存储写入失败」和「附件未随 Bug 保存」。系统返回 / 滑动手势这类不经过按钮的离开，在 `route()` 切走表单前也补落一次草稿；`leaveFlushed` 标记保证按钮路径不会重复写第二遍。
+- **描述全屏编辑**：对齐「我的日志」的编辑体验，工具栏右端一个展开按钮（`#bfFsOpen`，`margin-left:auto` 顶到最右，不压在正文上，编辑区底部 padding 因此从 40px 收回 10px，多出约一行半的可视文字），点开给 `.mrt` 加 `is-fs` 把**同一个** DOM 拉满整屏（不复制节点，选中态和内容都还在）：顶部 `#bfFsCancel 取消 / #bfFsDone 完成`、底部「描述随表单保存」+ `#bfFsCount` 字数。打开时快照 `html/descDirty/dirty/descLive/scroll` 并锁 `body.overflow`，取消按快照回滚（半成品不写回表单），完成才写 `f.descLive`；ESC、路由切换（`closeAllOverlays`）都按「完成」收口。全屏层 z-index 55，低于底部抽屉（60），保证「标题」抽屉还能盖在上面；`loadMinePeople()` 的补绘加了全屏守卫，避免人员到齐时把正在编辑的 DOM 重画掉。
+- **ID 与展示名同步**：`bugSyncField()` 在选产品/模块/焦点/任务/人员时，把 option 文本一并回填到 `projectName/moduleName/focusName/taskTitle/*Name`；切产品会清空模块/任务名称。原因是 `bugPayload()` 整条克隆，只改 ID 会提交「新 ID + 旧名称」。
+- **附件**：`/Attachments/file?entityType=Bug[&objectId=]`，`fieldName=file`，单个 ≤50MB、最多 10 个，危险 MIME（可执行 / 脚本 / 压缩包里的 `x-msdownload` 等 29 项）前端先拦；`uploadForm()` 单独用 `FormData`，**不要手写 `Content-Type`**，超时 60 秒（移动网络上传比读接口慢）。
+- **备注**：详情页底部抽屉，正文按纯文本落库（`<p>` 逐行包），提交后只刷新流转记录，不重拉整条详情。
+- **删除**：走二次确认弹窗；成功后清列表缓存键、本地行与详情缓存，回到列表。
+- **详情刷新**：详情页头部右侧 `#mdRefresh`（旋转箭头图标，与返回按钮同列宽保证标题居中），点击以 `keep` 模式重读当前 `GetBugById`——旧内容保留、只禁用按钮（`phase='refreshing'`），新数据回来才替换，失败保留旧内容并 toast「刷新失败，仍显示上次内容」，不会把眼前详情清成「正在读取…」；成功后清 `state.mine.lastKey`，退回列表会重查而不是继续显示旧标题/状态。不重置列表筛选与分页缓存。编辑页**不放刷新**——跟未保存改动/草稿冲突，读取失败已有 `#bfRetry` 兜底。
+- **未做（PC 有）**：评分（`ScoreBug`/`ScoreTestBug`，需 `project:bug:score` 权限）、批量删除、`remark` 字段入口（PC 表单同样隐藏，实测 20 条全空）。
 
 ## 登录态与有效期
 
