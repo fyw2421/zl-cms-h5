@@ -655,6 +655,23 @@ body.login-mode main{
 .md-rich p{margin:0 0 6px}
 .md-rich p:last-child{margin-bottom:0}
 .md-rich strong{font-weight:600;color:var(--ink)}
+.md-rich h2,.md-rich h3,.md-rich h4{font-weight:600;color:var(--ink);
+  margin:10px 0 4px;line-height:1.5}
+.md-rich h2{font-size:16px}
+.md-rich h3{font-size:15px}
+.md-rich h4{font-size:14px}
+.md-rich h1{font-size:17px;margin:12px 0 5px}
+.md-rich h5{font-size:13.5px}
+.md-rich h2:first-child,.md-rich h3:first-child,.md-rich h4:first-child{margin-top:0}
+.md-rich code{font-family:var(--mono);font-size:12.5px;background:var(--fill);
+  border-radius:4px;padding:1px 4px;color:var(--ink)}
+.md-rich pre{background:var(--fill);border-radius:6px;padding:8px 10px;overflow:auto;
+  font-family:var(--mono);font-size:12.5px;margin:6px 0}
+.md-rich pre code{background:transparent;padding:0}
+.md-rich ul,.md-rich ol{margin:4px 0 6px;padding-left:18px}
+.md-rich li{margin:2px 0}
+.md-rich a{color:var(--brand);text-decoration:none;word-break:break-all}
+.md-rich blockquote{border-left:2px solid var(--line-2);padding-left:8px;color:var(--ink-3);margin:6px 0}
 .md-rich img{display:block;max-width:100%;max-height:340px;width:auto;height:auto;
   margin:6px 0;border-radius:8px;background:var(--fill-2);object-fit:contain}
 .md-rich .md-img a{display:block}
@@ -699,6 +716,12 @@ body.login-mode main{
   font-size:15px;font-family:inherit;cursor:pointer}
 .sub-back:active{background:#e3edf0}
 .sub-back svg{width:17px;height:17px}
+.sub-act{justify-self:end;display:flex;align-items:center;justify-content:center;width:44px;min-height:38px;padding:0;
+  border:0;border-radius:8px;background:transparent;color:var(--ink-3);font-family:inherit;cursor:pointer}
+.sub-act:active{background:#e3edf0;color:var(--brand)}
+.sub-act:disabled{opacity:.45}
+.sub-act[hidden]{display:none}
+.sub-act svg{width:17px;height:17px}
 .sub-title{min-width:0;text-align:center;font-size:16px;font-weight:600;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 左右两列等宽由 grid 保证，标题自然居中，不再需要占位块 */
@@ -845,7 +868,7 @@ body.login-mode main{
 .ws-sheet-list button{display:flex;align-items:center;justify-content:center;gap:6px;
   width:100%;min-height:46px;border:0;border-bottom:1px solid var(--line);background:#fff;
   font-size:15px;color:var(--ink);font-family:inherit;cursor:pointer}
-.ws-sheet-list button.on{color:var(--brand);font-weight:600}
+.ws-sheet-list button.on{background:var(--fill-2);color:var(--brand);font-weight:600}
 .ws-sheet-list button em{font-style:normal;font-size:12px;color:var(--ink-4)}
 .ws-sheet-list button.on em{color:var(--brand)}
 .ws-sheet-list button:last-child{border-bottom:0}
@@ -880,6 +903,144 @@ body.login-mode main{
   max-width:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;will-change:transform}
 .report-lb-hint{flex:none;text-align:center;font-size:11.5px;line-height:1.4;
   color:rgba(255,255,255,.6);padding:6px 12px calc(8px + env(safe-area-inset-bottom))}
+
+/* ---------- Bug 编辑页（#/rd/bug/new、#/rd/bug/12/edit） ----------
+   与日志页同一套色相：中性面 #eef1f3 只给输入域，深青只给动作按钮 */
+#mineForm{display:flex;flex-direction:column;gap:4px}
+#mineForm[hidden]{display:none}
+.mf-sec{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.mf-h{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.mf-h h2{font-size:13px;font-weight:600;letter-spacing:.4px;color:var(--ink);margin:0;flex:none}
+.mf-h .sum{flex:1;min-width:0;text-align:right;font-size:11.5px;color:var(--ink-4);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mf-h .chev{flex:none;width:20px;height:20px;display:flex;align-items:center;justify-content:center;color:var(--ink-4)}
+.mf-h .chev svg{width:13px;height:13px;transition:transform .15s}
+.mf-sec.open .mf-h .chev svg{transform:rotate(180deg)}
+.mf-fold{display:none}
+.mf-sec.open .mf-fold{display:block}
+.mf-foldsec:not(.open) .mf-h{margin-bottom:0}
+.mf-f{margin-bottom:12px}
+.mf-f:last-child{margin-bottom:0}
+.mf-l{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:500;color:var(--ink-3);margin-bottom:5px}
+.mf-lline{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.mf-lline .mf-l{margin-bottom:0;min-width:0}
+.mf-meta{display:flex;align-items:center;gap:8px;flex:none;font-size:11px;color:var(--ink-4)}
+.mf-meta .code{font-size:11px;color:var(--ink-4);letter-spacing:.2px}
+.mf-l .req{color:#c4342b;font-size:12px;line-height:1}
+.mf-input{width:100%;min-height:38px;padding:0 12px;background:#fff;border:1px solid #dfe6ea;
+  border-radius:8px;font:inherit;font-size:14px;color:var(--ink);outline:none}
+.mf-input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(14,116,144,.10)}
+.mf-input::placeholder{color:var(--ink-4)}
+.mf-cnt{text-align:right;font-size:11px;color:var(--ink-4);margin-top:5px}
+.mf-lline .mf-cnt{margin:0}
+.mf-numwrap{position:relative;display:block}
+.mf-numwrap .mf-input{padding-right:24px}
+.mf-numwrap em{position:absolute;right:11px;top:50%;transform:translateY(-50%);
+  font-style:normal;font-size:12px;color:var(--ink-4);pointer-events:none}
+.mf-row{display:flex;gap:8px}
+.mf-row > *{flex:1;min-width:0}
+.mf-err{border-color:#d98b84 !important;background:#fff5f4 !important}
+/* 未保存草稿提示条 */
+.mf-draft{display:flex;align-items:center;gap:6px;padding:9px 10px 9px 12px;background:#f1fafc;
+  border:1px solid #cfe6ec;border-radius:10px;font-size:12px;line-height:1.4;color:#0d5b6d}
+.mf-draft .txt{flex:1;min-width:0}
+.mf-draft b{font-weight:600;white-space:nowrap}
+.mf-draft button{flex:none;min-height:28px;padding:0 7px;border:0;background:transparent;
+  font:inherit;font-size:12px;color:var(--ink-3);border-radius:6px}
+.mf-draft button:active{background:#e2f2f6}
+.mf-draft button[data-draft="restore"]{color:var(--brand);font-weight:600}
+
+/* 富文本：6 个动作（加粗/H2/行内代码/列表/链接/图片） */
+.mrt{position:relative;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+.mrt-bar{display:flex;align-items:center;gap:2px;padding:4px 5px;border-bottom:1px solid var(--line);
+  background:var(--fill-2);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.mrt-bar button{flex:none;min-width:32px;height:28px;padding:0 8px;border:0;background:transparent;
+  border-radius:6px;font:inherit;font-size:12.5px;color:var(--ink-3);
+  display:flex;align-items:center;justify-content:center}
+.mrt-bar button:active,.mrt-bar button.on{background:var(--fill);color:var(--brand)}
+.mrt-bar .b{font-weight:700;color:var(--ink-2)}
+.mrt-body{min-height:132px;max-height:300px;overflow:auto;padding:10px 12px 10px;font-size:13.5px;line-height:1.72;
+  color:var(--ink-2);outline:none;overflow-wrap:break-word}
+.mrt-body:empty::before{content:attr(data-ph);color:var(--ink-4)}
+.mrt-body img{max-width:100%;max-height:260px;height:auto;border-radius:6px;display:block;margin:8px 0;
+  object-fit:contain;background:var(--fill-2)}
+.mrt-body h1{font-size:18px;line-height:1.45;color:var(--ink);margin:12px 0 6px}
+.mrt-body h2{font-size:16px;line-height:1.5;color:var(--ink);margin:10px 0 5px}
+.mrt-body h3{font-size:15px;line-height:1.5;color:var(--ink);margin:9px 0 4px}
+.mrt-body h4{font-size:14px;line-height:1.55;color:var(--ink);margin:8px 0 4px}
+.mrt-body h5{font-size:13.5px;line-height:1.6;color:var(--ink-2);margin:8px 0 3px}
+.mrt-body code{padding:1px 5px;border-radius:4px;background:#eef1f3;font-size:12.5px}
+.mrt-body ul,.mrt-body ol{padding-left:20px;margin:6px 0}
+.mrt-body a{color:var(--brand);text-decoration:none;word-break:break-all}
+
+/* 全屏编辑：入口在工具栏右端（不压正文），点开把同一个 .mrt 拉满整屏（不复制 DOM，选中态与内容都还在） */
+.mrt-fs-btn{flex:none;margin-left:auto;width:30px;height:28px;padding:0;border:0;background:transparent;
+  border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--ink-4)}
+.mrt-fs-btn:active{background:var(--fill);color:var(--brand)}
+.mrt-fs-btn svg{width:14px;height:14px}
+.mrt-fs-head{display:none;height:50px;align-items:center;justify-content:space-between;
+  padding:0 8px 0 4px;border-bottom:1px solid var(--line);background:#fff}
+.mrt-fs-head span{font-size:14px;font-weight:600;color:var(--ink)}
+.mrt-fs-head button{min-height:36px;padding:0 10px;border:0;background:transparent;
+  color:var(--ink-3);font:inherit;font-size:14px}
+.mrt-fs-head button.ok{color:var(--brand);font-weight:600}
+.mrt-fs-foot{display:none;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 14px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);
+  background:#fff;font-size:11.5px;color:var(--ink-4)}
+.mrt-fs-foot #bfFsCount{flex:none;color:var(--ink-3)}
+.mrt.is-fs{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;
+  border:0;border-radius:0;background:#fff;padding-top:env(safe-area-inset-top)}
+.mrt.is-fs .mrt-fs-head,.mrt.is-fs .mrt-fs-foot{display:flex}
+.mrt.is-fs .mrt-bar{flex:none;border-bottom:1px solid var(--line);background:#fff;padding:6px 8px}
+.mrt.is-fs .mrt-body{flex:1;min-height:0;max-height:none;overflow:auto;padding:14px 16px 24px;
+  font-size:15px;line-height:1.75}
+.mrt.is-fs .mrt-fs-btn{display:none}
+
+/* 附件 */
+.mf-att{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.mf-att-i{display:flex;align-items:center;gap:8px;background:var(--fill-2);
+  border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.mf-att-i .nm{flex:1;min-width:0;font-size:12.5px;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mf-att-i .sz{flex:none;font-size:11px;color:var(--ink-4)}
+.mf-att-i .ops{flex:none;display:flex;align-items:center;gap:12px;font-size:12px}
+.mf-att-i .ops a{color:var(--brand);text-decoration:none}
+.mf-att-i .ops button{border:0;background:transparent;padding:0;font:inherit;font-size:12px;color:#b4413a}
+.mf-att-add{width:100%;min-height:38px;border:1px dashed #c8d5db;border-radius:8px;background:#fff;
+  color:var(--brand);font:inherit;font-size:13.5px;display:flex;align-items:center;justify-content:center;gap:6px}
+.mf-att-tip{font-size:11px;line-height:1.5;color:var(--ink-4);margin-top:8px}
+
+/* 底部操作条：粘在视口底部，跟内容一起滚 */
+.mf-foot{position:sticky;bottom:0;z-index:9;display:flex;gap:10px;
+  margin:8px -14px 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom));
+  background:#fff;border-top:1px solid var(--line);box-shadow:0 -2px 8px rgba(16,36,48,.05)}
+.mf-cancel{flex:none;width:104px;min-height:42px;border-radius:10px;border:1px solid #d5dbe0;
+  background:#fff;color:var(--ink-2);font:inherit;font-size:15px}
+.mf-save{flex:1;min-height:42px;border:0;border-radius:10px;background:var(--brand);color:#fff;
+  font:inherit;font-size:15px;font-weight:600;letter-spacing:.5px}
+.mf-save:disabled{background:#9fb9c1}
+
+/* 列表页「新增Bug」入口：放头部右上角，滑到列表深处也能点到；只留一个 ＋，省掉列表上方一整行 */
+.mf-new{color:var(--brand);font-size:20px;font-weight:600;line-height:1}
+.mf-new:active{background:var(--fill);color:var(--brand)}
+
+/* 详情页操作条 */
+.md-acts{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.md-acts button{flex:1;min-height:38px;border-radius:9px;border:1px solid var(--line);
+  background:#fff;color:var(--ink-2);font:inherit;font-size:14px}
+.md-acts .primary{border-color:transparent;background:var(--brand);color:#fff;font-weight:600}
+.md-acts .danger{color:#b4413a;border-color:#e7c9c6}
+
+/* 添加备注抽屉 */
+.rm-ta{width:100%;min-height:132px;border:1px solid var(--line);border-radius:9px;
+  padding:10px 12px;font:inherit;font-size:14px;line-height:1.6;color:var(--ink);
+  background:#fff;outline:none;resize:vertical;margin:2px 0 4px}
+.rm-ta::placeholder{color:var(--ink-4)}
+.rm-acts{display:flex;gap:8px;margin-top:6px}
+.rm-acts .ws-sheet-cancel{flex:none;width:104px;margin:0}
+.rm-acts .rm-ok{flex:1;min-height:46px;border:0;border-radius:10px;background:var(--brand);
+  color:#fff;font:inherit;font-size:15px;font-weight:600}
+.rm-acts .rm-ok:disabled{background:#9fb9c1}
 
 /* ---------- 平板 / 桌面 ---------- */
 @media (min-width:768px){
@@ -1214,7 +1375,7 @@ body.login-mode main{
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <div class="sub-title" id="mineTitle">我的地盘</div>
-          <span class="sub-pad" aria-hidden="true"></span>
+          <button class="sub-act mf-new" id="mineCreateBtn" type="button" aria-label="新增Bug" hidden>＋</button>
         </div>
         <!-- 视图切换（queryType）：放进搜索卡第一行，「我的任务」是标题、「指派给我」是当前视图，
              与下面真正的筛选条件形成层级；7 个四字选项塞一排等宽胶囊在 375 以下必被裁字 -->
@@ -1340,11 +1501,31 @@ body.login-mode main{
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <div class="sub-title" id="mdTitle">任务详情</div>
-          <span class="sub-pad" aria-hidden="true"></span>
+          <button class="sub-act" id="mdRefresh" type="button" aria-label="刷新详情">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="21 4 21 10 15 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.5 15a7.5 7.5 0 1 1-1.7-7.9L21 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
         </div>
         <div class="card md-card" id="mdBody"></div>
         <p class="md-tip" id="mdTip" hidden>完成、关闭、转交等操作请在电脑端办理</p>
       </div>
+
+      <!-- ===== 视图：Bug 新增 / 编辑（#/rd/bug/new、#/rd/bug/12/edit）===== -->
+      <div id="mineForm" hidden>
+        <div class="sub-head">
+          <button class="sub-back" id="bfBack" type="button" aria-label="返回">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="sub-title" id="bfTitle">编辑Bug</div>
+          <span class="sub-pad" aria-hidden="true"></span>
+        </div>
+        <div id="bfBody"></div>
+        <div class="mf-foot">
+          <button class="mf-cancel" id="bfCancel" type="button">取消</button>
+          <button class="mf-save" id="bfSave" type="button">保存</button>
+        </div>
+      </div>
+      <input type="file" id="bfAttPick" multiple hidden>
+      <input type="file" id="bfImgPick" accept="image/*" hidden>
 
     </section>
 
@@ -1361,7 +1542,7 @@ body.login-mode main{
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tipsTitle">
     <h3 id="tipsTitle">关于本系统</h3>
     <div class="tip-row"><span class="tip-no">1</span><span>非官网出品，仅供内部交流使用</span></div>
-    <div class="tip-row"><span class="tip-no">2</span><span>登录成功后凭证仅保存在本机浏览器，不会上传到其他位置；连续 4 天未使用将自动清除，需重新登录。</span></div>
+    <div class="tip-row"><span class="tip-no">2</span><span>登录成功后凭证仅保存在本机浏览器，不会上传到其他位置；有效期从登录时刻起算 12 小时，到期需重新登录。</span></div>
     <div class="modal-btns" style="margin-top:18px"><button class="ok" id="tipsClose" type="button">我知道了</button></div>
   </div>
 </div>
@@ -1402,6 +1583,33 @@ body.login-mode main{
     <input class="ps-kw" id="psKw" type="search" placeholder="输入姓名搜索" autocomplete="off">
     <div class="ws-sheet-list" id="psList"></div>
     <button class="ws-sheet-cancel" id="psCancel" type="button">取消</button>
+  </div>
+</div>
+
+<!-- Bug 详情「添加备注」：与 PC 同走 /Remark/add，正文按纯文本落库 -->
+<div class="ws-sheet-mask" id="remarkMask" hidden>
+  <div class="ws-sheet" role="dialog" aria-modal="true" aria-labelledby="remarkTitle">
+    <h4 id="remarkTitle">添加备注</h4>
+    <textarea class="rm-ta" id="remarkTa" placeholder="补充说明、处理过程或与测试的约定…"></textarea>
+    <div class="rm-acts">
+      <button class="ws-sheet-cancel" id="remarkCancel" type="button">取消</button>
+      <button class="rm-ok" id="remarkOk" type="button">提交</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bug 描述「标题」：PC 是 正文/H1–H5 的下拉，手机换成底部抽屉，选项与 PC 一致 -->
+<div class="ws-sheet-mask" id="headMask" hidden>
+  <div class="ws-sheet" role="dialog" aria-modal="true" aria-labelledby="headTitle">
+    <h4 id="headTitle">段落样式</h4>
+    <div class="ws-sheet-list" id="headList">
+      <button type="button" data-head="P">正文<em>普通段落</em></button>
+      <button type="button" data-head="H1">H1<em>一级标题</em></button>
+      <button type="button" data-head="H2">H2<em>二级标题</em></button>
+      <button type="button" data-head="H3">H3<em>三级标题</em></button>
+      <button type="button" data-head="H4">H4<em>四级标题</em></button>
+      <button type="button" data-head="H5">H5<em>五级标题</em></button>
+    </div>
   </div>
 </div>
 
@@ -2086,6 +2294,7 @@ function purgeAuth() {
   safeDel(STORE_AUTH);
   safeDel(STORE_LAST_SEEN);
   safeDel(STORE_VIEW);   // 视图状态跟着登录态作废，避免过期后重新登录停在旧日期/旧部门
+  safeDel(BUG_DRAFT_KEY); // Bug 草稿含未保存正文，登出即清，别留给下一个账号
 }
 
 function loadAuth() {
@@ -4319,7 +4528,7 @@ function loadMinePeople() {
   var s = state.mine;
   if (s.peopleLoaded || s.peoplePhase === 'loading') return;
   s.peoplePhase = 'loading';
-  api('get', '/User/GetUsers', { params: { page: 1, pageSize: 1000 } }).then(function (r) {
+  return api('get', '/User/GetUsers', { params: { page: 1, pageSize: 1000 } }).then(function (r) {
     if (r && r.code === 0 && Array.isArray(r.data)) {
       s.people = r.data.map(function (u) {
         return { id: String(u.id), name: u.realName || u.userName || ('用户 ' + u.id) };
@@ -4329,6 +4538,12 @@ function loadMinePeople() {
     s.peoplePhase = '';
     if (!$('psSheet').hidden) renderPsList(($('psKw').value || '').trim());
     if (MF_SCOPE[state.mine.kind]) renderMineFilter();
+    // 人员是懒加载：表单先打开、人员后到时要补一次重绘，否则人 select 是空的
+    if (!$('mineForm').hidden && state.mine.form && state.mine.form.data
+        && !($('bfBody') && $('bfBody').querySelector('.mrt.is-fs'))) {
+      bugCaptureEditor();
+      renderBugForm();
+    }
   }, function () {
     s.peoplePhase = '';
     if (!$('psSheet').hidden) renderPsList(($('psKw').value || '').trim());
@@ -4495,7 +4710,7 @@ var MINE_DETAIL_CFG = {
       ['所属产品', 'projectName'],
       ['所属模块', 'moduleName'],
       ['关联任务', 'taskTitle'],
-      ['严重程度', 'severity', 'prio'],
+      ['严重程度', 'severity', 'sev'],
       ['优先级', 'priority', 'prio'],
       ['提出人', 'proposerName'],
       ['创建人', 'creatorName', 'same:proposerName'],
@@ -4735,13 +4950,37 @@ function route() {
   }
   var det = parseDetail(raw);
   var r = ROUTES[raw] || null;
-  var key = (r || det) ? raw : '#/';
-  if (!state.auth) { key = '#/'; det = null; r = ROUTES[key]; }   // 未登录先落登录页
+  var bf = parseBugForm(raw);   // Bug 新增/编辑：不是 ROUTES 精确项，单独解析
+  var key = (r || det || bf) ? raw : '#/';
+  if (!state.auth) { key = '#/'; det = null; r = ROUTES[key]; bf = null; }   // 未登录先落登录页
   if (key !== raw) {
     try { history.replaceState(null, '', key); } catch (e) { location.hash = key; }
   }
+  var prevRaw = state.route;
   if (state.route === key) return;    // 幂等：关灯箱后的 popstate 不再重跑
   state.route = key;
+  if (bf) {
+    // 来源按「上一跳地址」判定，不靠表单对象残留的 from：
+    // 上一次停在同一条 Bug 的详情 → 返回跳详情；其余（列表、直链、刷新）→ 返回跳列表
+    var prevDet = parseDetail(prevRaw);
+    state.mine.formFrom = (bf.mode === 'edit' && prevDet && prevDet.kind === bf.kind && String(prevDet.id) === String(bf.id))
+      ? 'detail' : 'list';
+    state.mine.formMode = bf.mode;
+    state.mine.formId = bf.id;
+    state.mine.detailId = 0;
+    state.mine.detailSrc = '';
+    switchTab({ dom: bf.dom, view: 'bug', kind: bf.kind, form: true });
+    return;
+  }
+  state.mine.formMode = '';
+  state.mine.formId = 0;
+  // 系统返回 / 滑动手势等不是点「返回」的离开：路由切换前补落一次草稿
+  var lf = state.mine.form;
+  if (lf && lf.phase === 'ok' && lf.dirty && !lf.leaveFlushed && $('bfDescEd')) {
+    clearTimeout(bugDraftTimer); bugDraftTimer = null;
+    bugCaptureEditor();
+    lf.leaveFlushed = !!bugDraftPut();
+  }
   if (det) {
     state.mine.detailId = det.id;
     state.mine.detailSrc = det.src;
@@ -4769,7 +5008,7 @@ var WORK_TILES = [
   { hash: '#/work/msum', label: '月度报表', icon: HOME_ICO.msum }
 ];
 /* 三组的副标题：工作管理不写（卡片标题已说明），另两组各一句 */
-var HOME_HINT = { rd: '全量只读，改在电脑端', me: '指派给我的与我跟进的' };
+var HOME_HINT = { rd: 'Bug 可在手机上新增与编辑', me: '指派给我的与我跟进的' };
 
 function domainTiles(dom) {
   if (dom === 'work') return WORK_TILES;
@@ -4840,15 +5079,13 @@ function mineItemHtml(f, r) {
   var biz = r.businessName || r.projectName || r.sourceName || '';
   var type = r.typeName || r.moduleName || '';
   var tags = [];
-  // 优先级只留值（「优先级」三字不显示）；严重度保留前缀，
-  // 否则同一行里「中 低」两个值无从分辨哪个是哪个
+  // 列表只留优先级标签；严重程度不占列表版面，进详情看「严重程度」行。
   // 后端 priority 有字符串也有数字两种形态。已知档位只覆盖 low/medium/high/critical，
   // 数字没有可核对的档位语义，不擅自编造映射；保底显示原始值（与详情 mdFmt 口径一致），
   // 让数字不再静默丢失。此时无中文档位，自然也不生成色阶与红框——未知不催。
   var prioText = MINE_PRIO[r.priority] || ((r.priority !== '' && r.priority != null) ? String(r.priority) : '');
   var prioCls = MINE_PRIO_CLASS[prioText] || '';
   if (prioText) tags.push(prioText);
-  if (MINE_PRIO[r.severity]) tags.push('严重度 ' + MINE_PRIO[r.severity]);
   // 优先级/严重度挪到编号那一行（紧跟编号），副行只留项目与模块。
   // 原先四个标签全挤在副行，字放大后 390 宽都放不下 Bug 的「项目·模块·优先级·严重度」
   var segs = [biz, type].filter(Boolean);
@@ -4918,6 +5155,8 @@ function renderMine() {
   $('mineCount').innerHTML = s.phase === 'loading' && !s.rows.length
     ? '读取中…'
     : (s.phase === 'error' ? '' : '共 <em>' + s.total + '</em> 条');
+  // 新增入口只给「Bug 管理」：PC 的「我的Bug」页也没有新增（按钮在头部右上角）
+  $('mineCreateBtn').hidden = s.kind !== 'rd-bug';
   $('mineList').innerHTML = s.rows.map(function (r) { return mineItemHtml(f, r); }).join('');
 
   var st = '';
@@ -4931,7 +5170,8 @@ function renderMine() {
     var curTabLabel = tabs.filter(function (t) { return t[0] === s.tab; })[0];
     st = '<div class="ms-ico">' + MINE_ICO.empty + '</div>这一栏暂时是空的'
       + '<span class="ms-ib">' + (hasCond ? '放宽上面的条件再查一次'
-        : (curTabLabel ? '「' + esc(curTabLabel[1]) + '」下没有内容' : '换个视图看看')) + '</span>';
+        : (s.kind === 'rd-bug' ? '还没有 Bug，点右上角 ＋ 新增'
+          : (curTabLabel ? '「' + esc(curTabLabel[1]) + '」下没有内容' : '换个视图看看'))) + '</span>';
   }
   $('mineState').innerHTML = st;
   $('mineState').hidden = !st;
@@ -5027,6 +5267,7 @@ function mdPick(r, expr) {
 }
 function mdFmt(v, fmt) {
   if (fmt === 'prio') return MINE_PRIO[v] || v;
+  if (fmt === 'sev') return BUG_SEV_LABEL[v] || MINE_PRIO[v] || v;
   if (fmt === 'day') return mineDay(v);
   if (fmt === 'status') return MINE_STATUS[v] || v;
   if (fmt === 'hour') {
@@ -5035,25 +5276,21 @@ function mdFmt(v, fmt) {
   }
   return v;
 }
-/* 富文本：只留段落/加粗/换行和图片，其余标签剥掉。
-   项目里的描述普遍是 <h3>+<p>，偶尔整段只有一张截图，不能简单 stripTags */
+/* 富文本：白名单保留段落/标题/加粗/代码/列表/链接/图片，其余剥掉。
+   编辑功能上线后用户会在手机上加粗、加标题、插截图，拍平会把这些痕迹全部丢掉，
+   所以这里不再 flatten，而是按原结构渲染；安全由 sanitizeRich 统一兜底 */
 function richText(html) {
-  var s = String(html || '');
+  var s = sanitizeRich(html);
+  if (!stripTags(s) && !/<img\b/i.test(s)) return '';
+  // 截图单独成块并链到原图：长截图被限高后只有几十像素宽，必须能点开看全图
   s = s.replace(/<img\b[^>]*>/gi, function (m) {
-    var src = /\bsrc\s*=\s*"([^"]+)"/i.exec(m) || /\bsrc\s*=\s*'([^']+)'/i.exec(m);
-    var u = src ? safeUrl(src[1]) : '';
-    return u ? '\u0001' + esc(u) + '\u0002' : '';   // 危险 scheme 的图整个丢弃，不留空 href
+    var src = /\bsrc\s*=\s*"([^"]*)"/i.exec(m) || /\bsrc\s*=\s*'([^']*)'/i.exec(m);
+    var u = src ? src[1] : '';
+    if (!u) return '';
+    return '<div class="md-img"><a href="' + u + '" target="_blank" rel="noopener" title="点开查看原图">'
+      + '<img src="' + u + '" alt="描述图片" loading="lazy"></a></div>';
   });
-  s = s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-  s = s.replace(/\u0001([^\u0002]*)\u0002/g, function (m, u) {
-    // 占位符也可能来自后端富文本本身（\u0001javascript:...\u0002），还原前必须再过一次白名单；
-    // u 在图片分支已 esc 过，这里 safeUrl 只判 scheme，不会二次转义。
-    var safe = safeUrl(u);
-    if (!safe) return '';
-    return '</p><p class="md-img"><a href="' + safe + '" target="_blank" rel="noopener">'
-      + '<img src="' + safe + '" alt="描述图片" loading="lazy"></a></p><p>';
-  });
-  return '<p>' + s + '</p>';
+  return s;
 }
 function mdEmpty(text) {
   return '<div class="md-text mute">' + esc(text || '未填写') + '</div>';
@@ -5084,6 +5321,8 @@ function renderMineDetail() {
   var body = $('mdBody');
   var tip = $('mdTip');
   var cfg = detailCfg(s.kind, d.src);
+  var rb = $('mdRefresh');
+  if (rb) { rb.hidden = !cfg; rb.disabled = d.phase === 'loading' || d.phase === 'refreshing'; }
 
   if (!cfg) {
     body.innerHTML = '<div class="mine-state"><div class="ms-ico">' + MINE_ICO.empty + '</div>'
@@ -5096,7 +5335,7 @@ function renderMineDetail() {
     tip.hidden = true;
     return;
   }
-  if (d.phase !== 'ok' || !d.data) {
+  if ((d.phase !== 'ok' && d.phase !== 'refreshing') || !d.data) {
     body.innerHTML = '<div class="mine-state"><div class="ms-ico">' + MINE_ICO.warn + '</div>'
       + esc(d.err || '详情读取失败') + '</div>';
     tip.hidden = true;
@@ -5155,36 +5394,47 @@ function renderMineDetail() {
     }).join('') + '</div>'
     : '';
 
+  // Bug 可写：编辑 / 删除 / 添加备注（与 PC 的按钮集一致，评分不在此列）
+  var bugKind = (s.kind === 'rd-bug' || s.kind === 'mine-bug');
+  var acts = bugKind
+    ? '<div class="md-acts">'
+      + '<button type="button" data-md="remark">添加备注</button>'
+      + '<button type="button" class="danger" data-md="del">删除</button>'
+      + '<button type="button" class="primary" data-md="edit">编辑</button>'
+      + '</div>'
+    : '';
+
   body.innerHTML = head
     + mdSec('基本信息', info, true)
     + secs
     + (flow ? mdSec('流转', flow) : '')
     + (att ? mdSec('附件', att) : '')
-    + (rem ? mdSec('流转记录', rem) : '');
+    + (rem ? mdSec('流转记录', rem) : '')
+    + acts;
 
-  // 纯只读：没有承接/完成按钮。终态之外给一行指路，免得用户以为页面没加载完
+  // 纯只读时才提示去电脑端；Bug 已有操作，不再写这句
   var fin = /^(completed|closed|cancelled|canceled|resolved|answered|rejected)$/
     .test(String(r.statusKey || r.status || ''))
     || /已完成|已关闭|已取消|已解决|已解答|已驳回/.test(String(r.statusText || ''));
-  tip.hidden = fin;
+  tip.hidden = bugKind ? true : fin;
 }
 
-async function loadMineDetail(id, src) {
+async function loadMineDetail(id, src, keep) {
   var s = state.mine;
   var d = s.detail;
   var f = mineOf(s.kind);
   if (!f || !id) return;
   var cfg = detailCfg(s.kind, src);
   var my = ++d.seq;
+  var kept = !!(keep && d.phase === 'ok' && d.data && String(d.id) === String(id));
   d.id = id;
   d.kind = s.kind;
   d.src = src || '';
-  d.phase = 'loading';
+  d.phase = kept ? 'refreshing' : 'loading';
   d.err = '';
-  d.data = null;
-  d.extra = null;
+  if (!kept) { d.data = null; d.extra = null; }
   renderMineDetail();
-  if (!cfg) { d.phase = 'error'; d.err = '这条记录分不出类型'; return; }
+  if (!cfg) { d.phase = 'error'; d.err = '这条记录分不出类型'; return false; }
   try {
     var r = await api('get', cfg.api, { params: { id: id } });
     if (my !== d.seq) return;
@@ -5195,13 +5445,23 @@ async function loadMineDetail(id, src) {
     renderMineDetail();
     // 附件/备注拿到 objectId 才能查，晚一拍渲染，不要挡住正文
     if (d.data && d.data.objectId) loadMineExtra(d.data.objectId, cfg.entity, my);
+    return true;
   } catch (e) {
-    if (e && e.message === 'AUTH_EXPIRED') return;
-    if (my !== d.seq) return;
+    if (e && e.message === 'AUTH_EXPIRED') return false;
+    if (my !== d.seq) return false;
+    if (s.detailId !== id) return false;
+    if (kept) {
+      // 刷新失败不能把眼前这条内容清掉，退回旧数据+提示
+      d.phase = 'ok';
+      renderMineDetail();
+      toast('刷新失败，仍显示上次内容');
+      return false;
+    }
     d.phase = 'error';
     d.err = e.message;
     renderMineDetail();
     if (isNetworkError(e)) setNetNotice(e);
+    return false;
   }
 }
 
@@ -5246,6 +5506,1279 @@ function enterMineDetail(kind, id, src) {
   }
   loadMineDetail(id, src);
 }
+
+/* =========================================================
+   Bug 编辑：新增 / 编辑 / 删除 / 添加备注
+   - 接口与字段一律照 PC 端 BugManagement：GetBugById / CreateBug / UpdateBug /
+     DeleteBug / Attachments(lists,file,image,delete) / Remark(add,lists)
+   - 手机端只改排版：六张卡、后三张折叠；工具栏只留实测用得到的 6 个动作
+   ========================================================= */
+var BUG_FEAT_KINDS = { 'rd-bug': 1, 'mine-bug': 1 };
+var BUG_STATUS_ITEMS = [['active', '激活'], ['resolved', '已解决'], ['closed', '已关闭']];
+var BUG_SEV_ITEMS = [['low', '轻微'], ['medium', '一般'], ['high', '严重'], ['critical', '致命']];
+var BUG_SEV_LABEL = { low: '轻微', medium: '一般', high: '严重', critical: '致命' };
+var BUG_PRIO_ITEMS = [['low', '低'], ['medium', '中'], ['high', '高'], ['critical', '紧急']];
+var BUG_RES_ITEMS = [
+  ['design_as_is', '设计如此'], ['duplicate', '重复Bug'], ['external_cause', '外部原因'],
+  ['resolved', '已解决'], ['cannot_reproduce', '无法重现'], ['postponed', '延期处理'],
+  ['wont_fix', '不予解决']
+];
+var BUG_ATT_LIMIT = 10;
+var BUG_ATT_MAX = 50 * 1024 * 1024;
+var BUG_IMG_MAX = 10 * 1024 * 1024;
+var BUG_BAD_MIME = ['application/x-msdownload', 'application/x-ms-installer', 'application/x-dosexec',
+  'application/x-sh', 'application/x-shellscript', 'application/x-bat', 'application/x-cmd',
+  'application/x-msdos-program', 'application/x-executable', 'application/x-mach-binary',
+  'application/x-httpd-php', 'application/x-asp', 'application/x-aspx', 'application/x-jsp',
+  'application/javascript', 'application/x-javascript', 'application/x-python', 'application/x-ruby',
+  'application/x-perl', 'application/x-lua', 'text/x-php', 'text/x-python', 'text/x-shellscript',
+  'application/x-ms-shortcut', 'application/x-ms-registry', 'application/x-dll', 'application/x-so',
+  'application/java-archive'];
+var BUG_CHEV = '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* 路由：#/rd/bug/new、#/rd/bug/12/edit（我的Bug 同一套） */
+function parseBugForm(hash) {
+  var m = /^#\/(rd|me)\/bug\/(new|(\d+)\/edit)$/.exec(hash || '');
+  if (!m) return null;
+  return {
+    dom: m[1],
+    kind: m[1] === 'me' ? 'mine-bug' : 'rd-bug',
+    mode: m[2] === 'new' ? 'new' : 'edit',
+    id: m[2] === 'new' ? 0 : Number(m[3])
+  };
+}
+function bugFormHash(kind, mode, id) {
+  var base = kind === 'mine-bug' ? '#/me/bug' : '#/rd/bug';
+  return mode === 'new' ? base + '/new' : base + '/' + id + '/edit';
+}
+function bugDetailHash(kind, id) {
+  return (kind === 'mine-bug' ? '#/me/bug/' : '#/rd/bug/') + id;
+}
+function bugListHash(kind) { return kind === 'mine-bug' ? '#/me/bug' : '#/rd/bug'; }
+
+function bugBlankModel() {
+  return {
+    id: 0, code: '', objectId: '',
+    title: '', description: '', remark: '',
+    projectId: null, projectModuleId: null, focusId: null, taskId: null,
+    severity: 'medium', priority: 'medium', status: 'active',
+    proposerId: (state.auth && state.auth.userId) ? Number(state.auth.userId) : null,
+    assigneeId: null, testerId: null, startResolveDate: '',
+    resolverId: null, resolution: '', resolvedDate: '', resolveActualHours: 0,
+    closerId: null, closedDate: '',
+    testStartDate: '', testDueDate: '', testActualHours: 0
+  };
+}
+function bugFormState() {
+  var s = state.mine;
+  if (!s.form) {
+    s.form = {
+      kind: '', mode: '', id: 0, from: 'list', phase: 'idle', err: '',
+      busy: false, dirty: false, descDirty: false, descLive: '', files: [], draft: null, attDirty: false, leaveFlushed: false,
+      baseFields: null,
+      opts: { projects: [], focus: [], modules: [], tasks: [], projectsLoaded: false, focusLoaded: false, pid: '', seq: 0 }
+    };
+  }
+  return s.form;
+}
+
+/* ---------- Bug 本地草稿（按记录隔离，新建共用一槽） ----------
+   只存标题/描述/产品这类可序列化字段，附件不存；7 天过期。
+   服务端改得更晚（modifyTime 晚于草稿时间）视为草稿过时，静默丢弃。 */
+var BUG_DRAFT_KEY = 'lw_h5_bug_draft_v1';
+var BUG_DRAFT_TTL = 7 * 24 * 3600 * 1000;
+var BUG_DRAFT_FIELDS = ['projectId', 'projectModuleId', 'focusId', 'taskId', 'severity', 'priority',
+  'proposerId', 'assigneeId', 'testerId', 'startResolveDate', 'status', 'resolverId', 'resolution',
+  'resolvedDate', 'resolveActualHours', 'closerId', 'closedDate', 'testStartDate', 'testDueDate', 'testActualHours',
+  'projectName', 'moduleName', 'focusName', 'taskTitle', 'proposerName', 'assigneeName', 'testerName',
+  'resolverName', 'closerName'];
+var bugDraftTimer = null;
+function bugDraftFields(src) {
+  var o = {};
+  BUG_DRAFT_FIELDS.forEach(function (k) {
+    var v = src ? src[k] : null;
+    if (v !== null && v !== undefined && v !== '') o[k] = v;
+  });
+  return o;
+}
+function bugDraftStore() {
+  try {
+    var o = JSON.parse(safeGet(BUG_DRAFT_KEY) || '{}');
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  } catch (e) { return {}; }
+}
+function bugDraftUser() {
+  return 'u' + ((state.auth && state.auth.userId) ? String(state.auth.userId) : 'anon') + ':';
+}
+function bugDraftKey(f) {
+  return bugDraftUser() + ((f.mode === 'edit' && f.id) ? 'id:' + f.id : 'new');
+}
+function bugDraftFlush(store) {
+  return safeSet(BUG_DRAFT_KEY, JSON.stringify(store || {}));
+}
+function bugDraftTime(ts) {
+  var d = new Date(Number(ts) || 0);
+  if (isNaN(d.getTime())) return '';
+  var p = function (n) { return String(n).padStart(2, '0'); };
+  return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function bugDraftFind() {
+  var f = bugFormState();
+  if (!f.data) return null;
+  var key = bugDraftKey(f), store = bugDraftStore(), d = store[key];
+  if (!d || !d.updatedAt) return null;
+  if (Date.now() - Number(d.updatedAt) > BUG_DRAFT_TTL) {
+    delete store[key]; bugDraftFlush(store); return null;
+  }
+  if (f.mode === 'edit' && Object.prototype.hasOwnProperty.call(d, 'baseModifyTime')) {
+    // 只比「服务端修改时间是否变了」，不拿客户端时钟跟服务端字符串比——手机时钟慢/跨时区会误删草稿
+    if (String(d.baseModifyTime || '') !== String(f.data.modifyTime || '')) {
+      delete store[key]; bugDraftFlush(store); return null;
+    }
+  }
+  var sameTitle = String(d.title || '').trim() === String(f.data.title || '').trim();
+  var sameDesc = !d.descDirty || sanitizeRich(d.desc || '') === sanitizeRich(f.data.description || '');
+  var df = d.fields || {}, cf = bugDraftFields(f.data), sameFields = true;
+  Object.keys(Object.assign({}, df, cf)).forEach(function (k) {
+    if (String(df[k] === undefined ? '' : df[k]) !== String(cf[k] === undefined ? '' : cf[k])) sameFields = false;
+  });
+  if (sameTitle && sameDesc && sameFields) { delete store[key]; bugDraftFlush(store); return null; }
+  return d;
+}
+function bugDraftMergeFields(prevFields) {
+  var f = bugFormState();
+  var base = bugDraftFields(f.baseFields || {}), cur = bugDraftFields(f.data);
+  var out = Object.assign({}, prevFields || {});
+  Object.keys(Object.assign({}, base, cur)).forEach(function (k) {
+    var c = cur[k], b = base[k];
+    var cs = (c === undefined ? '' : String(c)), bs = (b === undefined ? '' : String(b));
+    if (cs === bs) return;                 // 这一项没被本次编辑动过 → 保留旧草稿的值
+    if (c === undefined) delete out[k];
+    else out[k] = c;
+  });
+  return out;
+}
+function bugDraftPut() {
+  var f = bugFormState();
+  if (!f.data || f.phase !== 'ok') return false;
+  if (!$('bfDescEd')) return false;
+  bugCaptureEditor();
+  var key = bugDraftKey(f), store = bugDraftStore();
+  var prev = f.draft;
+  var title = String(f.data.title || '');
+  var desc = f.descDirty ? String(f.descLive || '') : '';
+  // 旧草稿还没恢复/丢弃就又编辑了：合并着存，别拿空标题/旧描述互相当成覆盖
+  if (prev) {
+    if (!title.trim()) title = String(prev.title || '');
+    if (!f.descDirty && prev.descDirty) { desc = String(prev.desc || ''); }
+    if (f.dirty && !f.descDirty && !prev.descDirty) desc = '';
+  }
+  Object.keys(store).forEach(function (k) {
+    if (!store[k] || !store[k].updatedAt || Date.now() - Number(store[k].updatedAt) > BUG_DRAFT_TTL) delete store[k];
+  });
+  if (!title.trim() && !desc.trim() && !f.dirty) { delete store[key]; return bugDraftFlush(store); }
+  store[key] = {
+    title: title, desc: desc, descDirty: !!(f.descDirty || (prev && prev.descDirty)),
+    fields: bugDraftMergeFields(prev ? prev.fields : null),
+    baseModifyTime: f.mode === 'edit' ? String(f.data.modifyTime || '') : '',
+    updatedAt: Date.now()
+  };
+  var ok = bugDraftFlush(store);
+  f.draft = null;
+  var banner = $('bfDraft');
+  if (banner) banner.parentNode.removeChild(banner);
+  return !!ok;
+}
+function bugDraftQueue() {
+  // 草稿提示条还没处理（恢复/丢弃）时先不覆盖，否则用户随手改个标题就把旧草稿的描述冲掉了
+  if (bugFormState().draft) return;
+  clearTimeout(bugDraftTimer);
+  bugDraftTimer = setTimeout(bugDraftPut, 600);
+}
+function bugDraftClear() {
+  clearTimeout(bugDraftTimer); bugDraftTimer = null;
+  var f = bugFormState(), store = bugDraftStore();
+  delete store[bugDraftKey(f)];
+  bugDraftFlush(store);
+  f.draft = null;
+  var banner = $('bfDraft');
+  if (banner) banner.parentNode.removeChild(banner);
+}
+function bugDraftDrop(id) {
+  var store = bugDraftStore();
+  delete store[bugDraftUser() + 'id:' + id];
+  bugDraftFlush(store);
+}
+function bugDraftRestore() {
+  var f = bugFormState(), d = f.draft;
+  if (!d || !f.data) return;
+  f.data.title = String(d.title || '');
+  if (d.descDirty) { f.descLive = String(d.desc || ''); f.descDirty = true; }
+  var nf = d.fields || {};
+  BUG_DRAFT_FIELDS.forEach(function (k) {
+    if (Object.prototype.hasOwnProperty.call(nf, k)) f.data[k] = nf[k];
+  });
+  f.dirty = true;
+  f.draft = null;
+  var pid = d.projectId ? Number(d.projectId) : null;
+  if (pid && String(pid) !== String(f.data.projectId || '')) {
+    f.data.projectId = pid;
+    f.data.projectModuleId = null;
+    f.data.moduleName = '';
+    f.data.taskId = null;
+    f.data.taskTitle = '';
+  }
+  renderBugForm();
+  toast('已恢复草稿，记得保存');
+  var ed = $('bfDescEd');
+  if (ed) setTimeout(function () { ed.scrollIntoView({ block: 'center' }); }, 80);
+  var myRoute = state.route, mySeq = f.opts.seq;
+  bugLoadOpts(f.data.projectId).then(function () {
+    if (state.route !== myRoute || f.opts.seq !== mySeq || f.phase !== 'ok') return;
+    renderBugForm();
+  });
+}
+function bugDraftDiscardNow() {
+  var f = bugFormState();
+  bugDraftClear();
+  if (f.data) renderBugForm();
+  toast('草稿已丢弃');
+}
+function bugDraftDiscard() {
+  var f = bugFormState(), d = f.draft;
+  var len = d ? (bugTextLen(d.desc || '') + String(d.title || '').length) : 0;
+  if (len > 60) {
+    showConfirm('丢弃草稿？', '这份草稿有 ' + len + ' 字，丢弃后将无法找回。', '丢弃', true, function () {
+      hideConfirm(); bugDraftDiscardNow();
+    });
+    return;
+  }
+  bugDraftDiscardNow();
+}
+function bugDtIn(v) {
+  if (!v) return '';
+  return String(v).replace('T', ' ').slice(0, 16).replace(' ', 'T');
+}
+function bugDtOut(v) {
+  if (!v) return '';
+  var s = String(v).replace('T', ' ');
+  return s.length === 16 ? s + ':00' : s;
+}
+function bugDtText(v) {
+  if (!v) return '';
+  return String(v).replace('T', ' ').slice(0, 16);
+}
+function bugSize(n) {
+  var v = Number(n) || 0;
+  if (!v) return '';
+  if (v < 1024) return v + ' B';
+  if (v < 1024 * 1024) return Math.round(v / 1024) + ' KB';
+  return (Math.round(v / 1024 / 102.4) / 10) + ' MB';
+}
+
+/* 富文本白名单：只留实测出现过的标签，属性只放 href/src，其余一律剥掉 */
+var BUG_RICH_TAGS = ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'h1', 'h2', 'h3', 'h4', 'h5',
+  'ul', 'ol', 'li', 'blockquote', 'code', 'pre', 'a', 'img', 'span', 'div'];
+function sanitizeRich(html) {
+  var t = String(html || '');
+  t = t.replace(/<!--[\s\S]*?-->/g, '');
+  t = t.replace(/<(script|style|iframe|object|embed|form|input|textarea|select)[\s\S]*?<\/\1>/gi, '')
+       .replace(/<(script|style|iframe|object|embed|form|input|textarea|select)[^>]*>/gi, '');
+  t = t.replace(/<\/?([a-zA-Z0-9]+)((?:\s+[^>]*)?)>/g, function (m, tag, attrs) {
+    tag = tag.toLowerCase();
+    if (BUG_RICH_TAGS.indexOf(tag) < 0) return '';
+    if (m.charAt(1) === '/') return '</' + tag + '>';
+    var keep = '';
+    if (tag === 'a') {
+      var h = /\shref\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs || '');
+      var u = h ? (h[2] || h[3] || h[4] || '') : '';
+      u = safeUrl(u);
+      if (!u) return '';
+      keep = ' href="' + esc(u) + '" target="_blank" rel="noopener"';
+    }
+    if (tag === 'img') {
+      var s = /\ssrc\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs || '');
+      var src = s ? (s[2] || s[3] || s[4] || '') : '';
+      src = safeUrl(src);
+      if (!src) return '';
+      keep = ' src="' + esc(src) + '" alt="描述图片"';
+    }
+    return '<' + tag + keep + '>';
+  });
+  return t;
+}
+
+/* 上传：api() 只发 JSON，multipart 必须单独走一条 */
+async function uploadForm(path, file, timeoutMs) {
+  var headers = {};
+  if (state.auth && state.auth.token) headers.Authorization = 'Bearer ' + state.auth.token;
+  var fd = new FormData();
+  fd.append('file', file, file.name || 'file');
+  var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  var timedOut = false;
+  var timer = setTimeout(function () { timedOut = true; if (ctrl) ctrl.abort(); }, timeoutMs || 60000);
+  var resp;
+  try {
+    resp = await fetch(API_BASE + path, {
+      method: 'POST', headers: headers, body: fd, cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    });
+  } catch (e) {
+    clearTimeout(timer);
+    if (timedOut) throw netError('timeout');
+    throw netError(navigator.onLine === false ? 'offline' : 'unreachable');
+  }
+  clearTimeout(timer);
+  var data = null;
+  try { data = await resp.json(); } catch (e) {
+    throw new Error('上传返回无法解析（HTTP ' + resp.status + '）');
+  }
+  if (resp.status === 401 || (data && data.code === -2)) {
+    handleExpired((data && data.msg) || '登录已过期，请重新登录');
+    throw new Error('AUTH_EXPIRED');
+  }
+  if (resp.status === 413) throw new Error('文件太大');
+  if (resp.status === 415) throw new Error('不支持的文件类型');
+  return (data && data.code === 0) ? data : (function () {
+    throw new Error((data && data.msg) || ('上传失败（HTTP ' + resp.status + '）'));
+  })();
+}
+
+function bugSelHtml(id, field, items, cur, emptyLabel, num) {
+  var list = (items || []).slice();
+  var has = cur !== '' && cur !== null && cur !== undefined;
+  var known = false;
+  for (var i = 0; i < list.length; i++) if (String(list[i][0]) === String(cur)) known = true;
+  if (has && !known) list.unshift([String(cur), String(cur) + '（不在候选）']);
+  var text = emptyLabel;
+  for (var j = 0; j < list.length; j++) if (String(list[j][0]) === String(cur)) text = list[j][1];
+  return '<label class="ws-pick">'
+    + '<span class="picker-val' + (has ? '' : ' is-empty') + '">' + esc(has ? text : emptyLabel) + '</span>'
+    + '<span class="picker-arrow" aria-hidden="true">' + BUG_CHEV + '</span>'
+    + '<select class="picker-native" id="' + id + '" data-f="' + field + '" data-empty="' + esc(emptyLabel) + '"' + (num ? ' data-num="1"' : '')
+    + ' aria-label="' + esc(emptyLabel) + '">'
+    + '<option value="">' + esc(emptyLabel) + '</option>'
+    + list.map(function (x) {
+      return '<option value="' + esc(x[0]) + '"' + (String(x[0]) === String(cur) ? ' selected' : '') + '>'
+        + esc(x[1]) + '</option>';
+    }).join('')
+    + '</select></label>';
+}
+function bugDtHtml(id, field, cur, emptyLabel) {
+  var has = !!cur;
+  return '<label class="ws-pick">'
+    + '<span class="picker-val' + (has ? '' : ' is-empty') + '">' + esc(has ? bugDtText(cur) : emptyLabel) + '</span>'
+    + '<span class="picker-arrow" aria-hidden="true">' + BUG_CHEV + '</span>'
+    + '<input class="picker-native" id="' + id + '" data-f="' + field + '" data-dt="1" type="datetime-local"'
+    + ' value="' + esc(bugDtIn(cur)) + '" aria-label="' + esc(emptyLabel) + '">'
+    + '</label>';
+}
+function bugNumHtml(id, field, cur) {
+  return '<label class="mf-numwrap"><input class="mf-input" id="' + id + '" data-f="' + field + '" data-num="1"'
+    + ' type="number" step="0.5" min="0" max="1000" inputmode="decimal" placeholder="0"'
+    + ' value="' + esc(cur == null || cur === 0 ? '' : cur) + '"><em>h</em></label>';
+}
+function bugEditorHtml(html) {
+  return '<div class="mrt">'
+    + '<div class="mrt-fs-head">'
+    + '<button type="button" id="bfFsCancel">取消</button>'
+    + '<span>编辑 Bug 描述</span>'
+    + '<button type="button" class="ok" id="bfFsDone">完成</button>'
+    + '</div>'
+    + '<div class="mrt-bar" id="bfRtBar">'
+    + '<button type="button" class="b" data-rt="bold" aria-label="加粗">B</button>'
+    + '<button type="button" data-rt="head" id="bfRtHead" aria-label="段落样式，当前正文">标题</button>'
+    + '<button type="button" data-rt="code" aria-label="行内代码">&lt;/&gt;</button>'
+    + '<button type="button" data-rt="list" aria-label="列表">≡</button>'
+    + '<button type="button" data-rt="link" aria-label="插入链接">链</button>'
+    + '<button type="button" data-rt="img" aria-label="插入图片">图</button>'
+    + '<button class="mrt-fs-btn" id="bfFsOpen" type="button" aria-label="全屏编辑描述">'
+    + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"'
+    + ' fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>'
+    + '</div><div class="mrt-body" id="bfDescEd" contenteditable="true"'
+    + ' data-ph="描述现象、复现步骤与期望结果">' + sanitizeRich(html) + '</div>'
+    + '<div class="mrt-fs-foot"><span>描述随表单保存，完成后别忘点底部「保存」</span>'
+    + '<span id="bfFsCount"></span></div>'
+    + '</div>';
+}
+function bugAttHtml() {
+  var f = bugFormState();
+  if (!f.files.length) return '';
+  return '<div class="mf-att">' + f.files.map(function (x, i) {
+    var viewable = /^(image|video)\//.test(x.mime || '') || /\.(png|jpe?g|gif|webp|bmp|mp4|mov|m4v|webm)$/i.test(x.name || '');
+    return '<div class="mf-att-i"><span class="nm">' + esc(x.name)
+      + '</span><span class="sz">' + esc(bugSize(x.size)) + '</span><span class="ops">'
+      + (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + (viewable ? '预览' : '下载') + '</a>' : '')
+      + '<button type="button" data-att-del="' + i + '">删除</button></span></div>';
+  }).join('') + '</div>';
+}
+
+function renderBugForm() {
+  var f = bugFormState();
+  var body = $('bfBody');
+  if (!body) return;
+  if (f.phase === 'loading') {
+    body.innerHTML = '<div class="mf-sec"><div class="mine-state" style="padding:6px 0">正在读取…</div></div>';
+    return;
+  }
+  if (f.phase === 'error' || !f.data) {
+    body.innerHTML = '<div class="mf-sec"><div class="mine-state"><div class="ms-ico">' + MINE_ICO.warn + '</div>'
+      + esc(f.err || '读取失败') + '</div><div class="ws-acts"><button class="ws-reset" id="bfRetry" type="button">重试</button></div></div>';
+    return;
+  }
+  var edOld = $('bfDescEd');
+  var edScroll = edOld ? edOld.scrollTop : 0;
+  var m = f.data, o = f.opts, isNew = f.mode === 'new';
+  var ppl = state.mine.people.map(function (u) { return [u.id, u.name]; });
+  var stText = MINE_STATUS[m.status] || '激活';
+  var testText = m.testerName ? ('测试人 ' + m.testerName) : (m.testerId ? '已指定测试人' : '未指定测试人');
+  var resName = m.resolverName || '';
+  var flowSum = stText + (resName ? ' · ' + resName : '');
+
+  var h = '';
+
+  /* 草稿提示条：进来就看得见，恢复/丢弃都不打断整页表单 */
+  if (f.draft) {
+    h += '<div class="mf-draft" id="bfDraft"><span class="txt">检测到 <b>' + esc(bugDraftTime(f.draft.updatedAt))
+      + '</b> 的未保存草稿</span><button type="button" data-draft="restore">恢复</button>'
+      + '<button type="button" data-draft="discard">丢弃</button></div>';
+  }
+
+  /* 卡1 必填（不写「必填」标题，字段自带 *；编号与字数合并到标题行右侧省一行） */
+  h += '<div class="mf-sec">'
+    + '<div class="mf-f"><div class="mf-lline"><div class="mf-l">Bug 标题<span class="req">*</span></div>'
+    + '<div class="mf-meta">' + (m.code ? '<span class="code">' + esc(m.code) + '</span>' : '')
+    + '<span class="mf-cnt" id="bfTitleCnt">' + String(m.title || '').length + ' / 100</span></div></div>'
+    + '<input class="mf-input" id="bfTitleInput" data-f="title" maxlength="100" placeholder="一句话说清问题" value="' + esc(m.title || '') + '">'
+    + '</div>'
+    + '<div class="mf-f"><div class="mf-l">Bug 描述</div>'
+    + bugEditorHtml(f.descDirty ? f.descLive : (m.description || '')) + '</div>'
+    + '<div class="mf-f"><div class="mf-l">附件 <span style="font-weight:400;color:var(--ink-4)">'
+    + f.files.length + ' / ' + BUG_ATT_LIMIT + '</span></div>'
+    + bugAttHtml()
+    + '<button class="mf-att-add" id="bfAttAdd" type="button">＋ 选择文件</button>'
+    + '<div class="mf-att-tip">单个 ≤50MB，最多 10 个；可执行与脚本类文件不允许上传。</div></div>'
+    + '</div>';
+
+  /* 卡2 归属 */
+  h += '<div class="mf-sec">'
+    + '<div class="mf-f"><div class="mf-l">所属产品<span class="req">*</span> / 所属模块</div><div class="mf-row">'
+    + bugSelHtml('bfProject', 'projectId', o.projects, m.projectId, o.projectsLoaded ? '请选择产品' : '产品读取中…', 1)
+    + bugSelHtml('bfModule', 'projectModuleId', o.modules, m.projectModuleId, m.projectId ? '请选择模块' : '先选产品', 1)
+    + '</div></div>'
+    + '<div class="mf-f"><div class="mf-l">焦点 / 关联任务</div><div class="mf-row">'
+    + bugSelHtml('bfFocus', 'focusId', o.focus, m.focusId, o.focusLoaded ? '请选择焦点' : '焦点读取中…', 1)
+    + bugSelHtml('bfTask', 'taskId', o.tasks, m.taskId, m.projectId ? '请选择任务' : '先选产品', 1)
+    + '</div></div>'
+    + '</div>';
+
+  /* 卡3 属性 */
+  h += '<div class="mf-sec">'
+    + '<div class="mf-f"><div class="mf-l">严重程度 / 优先级</div><div class="mf-row">'
+    + bugSelHtml('bfSev', 'severity', BUG_SEV_ITEMS, m.severity, '请选择严重程度')
+    + bugSelHtml('bfPrio', 'priority', BUG_PRIO_ITEMS, m.priority, '请选择优先级')
+    + '</div></div>'
+    + '<div class="mf-f"><div class="mf-l">提出人 / 指派人</div><div class="mf-row">'
+    + bugSelHtml('bfProposer', 'proposerId', ppl, m.proposerId, '请选择提出人', 1)
+    + bugSelHtml('bfAssignee', 'assigneeId', ppl, m.assigneeId, '请选择指派人', 1)
+    + '</div></div>'
+    + '<div class="mf-f"><div class="mf-l">测试人 / 开始解决日期</div><div class="mf-row">'
+    + bugSelHtml('bfTester', 'testerId', ppl, m.testerId, '请选择测试人', 1)
+    + bugDtHtml('bfStart', 'startResolveDate', m.startResolveDate, '选择开始解决')
+    + '</div></div>'
+    + '</div>';
+
+  if (!isNew) {
+    /* 卡4 流转（折叠） */
+    h += '<div class="mf-sec mf-foldsec">'
+      + '<div class="mf-h" data-fold="1"><h2>流转</h2><span class="sum">' + esc(flowSum) + '</span>'
+      + '<span class="chev">' + BUG_CHEV + '</span></div>'
+      + '<div class="mf-fold">'
+      + '<div class="mf-f"><div class="mf-l">状态 / 解决人</div><div class="mf-row">'
+      + bugSelHtml('bfStatus', 'status', BUG_STATUS_ITEMS, m.status, '请选择状态')
+      + bugSelHtml('bfResolver', 'resolverId', ppl, m.resolverId, '请选择解决人', 1)
+      + '</div></div>'
+      + '<div class="mf-f"><div class="mf-l">解决方案</div>'
+      + bugSelHtml('bfResolution', 'resolution', BUG_RES_ITEMS, m.resolution, '请选择解决方案')
+      + '</div>'
+      + '<div class="mf-f"><div class="mf-l">解决日期 / 解决实际工时</div><div class="mf-row">'
+      + bugDtHtml('bfResolved', 'resolvedDate', m.resolvedDate, '选择解决日期')
+      + bugNumHtml('bfResolveHours', 'resolveActualHours', m.resolveActualHours)
+      + '</div></div>'
+      + '<div class="mf-f"><div class="mf-l">关闭人 / 关闭日期</div><div class="mf-row">'
+      + bugSelHtml('bfCloser', 'closerId', ppl, m.closerId, '请选择关闭人', 1)
+      + bugDtHtml('bfClosed', 'closedDate', m.closedDate, '选择关闭日期')
+      + '</div></div>'
+      + '</div></div>';
+
+    /* 卡5 测试（折叠） */
+    h += '<div class="mf-sec mf-foldsec">'
+      + '<div class="mf-h" data-fold="1"><h2>测试</h2><span class="sum">' + esc(testText) + '</span>'
+      + '<span class="chev">' + BUG_CHEV + '</span></div>'
+      + '<div class="mf-fold">'
+      + '<div class="mf-f"><div class="mf-l">测试开始 / 测试截止</div><div class="mf-row">'
+      + bugDtHtml('bfTestStart', 'testStartDate', m.testStartDate, '选择测试开始')
+      + bugDtHtml('bfTestDue', 'testDueDate', m.testDueDate, '选择测试截止')
+      + '</div></div>'
+      + '<div class="mf-f"><div class="mf-l">测试实际工时</div>'
+      + bugNumHtml('bfTestHours', 'testActualHours', m.testActualHours)
+      + '</div></div></div>';
+  }
+
+  body.innerHTML = h;
+  var edNew = $('bfDescEd');
+  if (edNew && edScroll) edNew.scrollTop = edScroll;   // 传附件/换产品重绘时别把编辑区滚回顶部
+  var hb = $('bfRtHead');
+  if (hb) { hb.textContent = '标题'; hb.classList.remove('on'); }
+  bugSyncFsCount();
+  $('bfSave').disabled = !!f.busy;
+  $('bfSave').textContent = f.busy ? '保存中…' : '保存';
+}
+
+/* 表单 → 数据：输入即同步，重绘前不会再丢值 */
+var BUG_ID_NAME = {
+  projectId: 'projectName', projectModuleId: 'moduleName', focusId: 'focusName', taskId: 'taskTitle',
+  proposerId: 'proposerName', assigneeId: 'assigneeName', testerId: 'testerName'
+};
+function bugSyncField(el) {
+  var f = bugFormState();
+  if (!f.data) return;
+  var k = el.getAttribute('data-f');
+  if (!k) return;
+  var v = el.value;
+  if (el.getAttribute('data-num') === '1') v = (v === '' || v == null) ? null : Number(v);
+  if (el.getAttribute('data-dt') === '1') v = bugDtOut(v);
+  f.data[k] = v;
+  var nm = BUG_ID_NAME[k];
+  if (nm) {
+    var hasVal = !(v === null || v === undefined || v === '');
+    if (hasVal && el.options && el.selectedIndex >= 0) {
+      // ID 改了名字也要跟着换，否则整条克隆提交时会出现「新 ID + 旧名称」
+      var txt = String(el.options[el.selectedIndex].textContent || '');
+      if (nm === 'taskTitle') { var cut = txt.indexOf(' - '); if (cut > 0) txt = txt.slice(cut + 3); }
+      f.data[nm] = txt.replace(/^[\s\u3000]+/, '').trim();
+    } else {
+      f.data[nm] = '';
+    }
+  }
+  f.dirty = true;
+}
+function bugCaptureEditor() {
+  var f = bugFormState();
+  var ed = $('bfDescEd');
+  if (!ed) return;
+  f.descLive = ed.innerHTML;
+}
+
+function bugLoadOpts(projectId) {
+  var f = bugFormState(), o = f.opts;
+  var jobs = [];
+  if (!o.projectsLoaded) {
+    jobs.push(api('get', '/Project/GetProjects', { params: { page: 1, pageSize: 100 } }).then(function (r) {
+      o.projects = ((r && r.code === 0 && Array.isArray(r.data)) ? r.data : []).map(function (p) {
+        return [String(p.id), p.projectName || p.name || ('产品 ' + p.id)];
+      });
+      o.projectsLoaded = true;
+    }).catch(function () {}));
+  }
+  if (!o.focusLoaded) {
+    jobs.push(api('get', '/Focus/GetFocusTree').then(function (r) {
+      var flat = [];
+      (function walk(nodes, depth) {
+        (nodes || []).forEach(function (n) {
+          flat.push([String(n.id), new Array(depth + 1).join('\u3000') + (n.name || ('焦点 ' + n.id))]);
+          walk(n.children, depth + 1);
+        });
+      })((r && r.code === 0 && Array.isArray(r.data)) ? r.data : [], 0);
+      o.focus = flat;
+      o.focusLoaded = true;
+    }).catch(function () {}));
+  }
+  if (!state.mine.peopleLoaded) {
+    // 复用列表页那份「全量人员」加载，避免同一个接口被两处各拉一次
+    jobs.push(loadMinePeople() || Promise.resolve());
+  }
+  if (projectId) {
+    var pid = String(projectId);
+    if (o.pid !== pid) {
+      o.pid = pid; o.modules = []; o.tasks = [];
+      jobs.push(api('get', '/ProjectModule/GetModuleTree', { params: { projectId: pid } }).then(function (r) {
+        var flat = [];
+        (function walk(nodes, depth) {
+          (nodes || []).forEach(function (n) {
+            flat.push([String(n.id), new Array(depth + 1).join('\u3000') + (n.name || ('模块 ' + n.id))]);
+            walk(n.children, depth + 1);
+          });
+        })((r && r.code === 0 && Array.isArray(r.data)) ? r.data : [], 0);
+        o.modules = flat;
+      }).catch(function () {}));
+      jobs.push(api('get', '/ProjectTask/GetTasks', { params: { projectId: pid, page: 1, pageSize: 200 } }).then(function (r) {
+        var list = (r && r.code === 0) ? (Array.isArray(r.data) ? r.data
+          : ((r.data && (r.data.list || r.data.rows || r.data.items)) || [])) : [];
+        o.tasks = list.map(function (t) {
+          return [String(t.id), (t.code ? t.code + ' - ' : '') + (t.title || t.name || ('任务 ' + t.id))];
+        });
+      }).catch(function () {}));
+    }
+  }
+  return Promise.all(jobs);
+}
+
+async function loadBugForm() {
+  var f = bugFormState();
+  var my = ++f.opts.seq;
+  try {
+    var model;
+    if (f.mode === 'edit') {
+      var r = await api('get', '/ProjectBug/GetBugById', { params: { id: f.id } });
+      if (!r || r.code !== 0) throw new Error((r && r.msg) || 'Bug读取失败');
+      model = r.data || null;
+      if (!model) throw new Error('Bug 不存在或已删除');
+    } else {
+      model = bugBlankModel();
+    }
+    await bugLoadOpts(model.projectId);
+    if (my !== f.opts.seq) return;
+    f.data = model;
+    f.files = [];
+    if (model.objectId) {
+      try {
+        var a = await api('get', '/Attachments/lists', { params: { entityType: 'Bug', entityId: model.objectId } });
+        f.files = (a && a.code === 0 && Array.isArray(a.data)) ? a.data.map(function (x) {
+          return {
+            id: x.id,
+            name: x.fileName || x.name || x.originalName || '附件',
+            size: x.fileSize || x.size || 0,
+            mime: x.contentType || x.mimeType || '',
+            url: safeUrl(x.url || x.fileUrl || x.path || x.downloadUrl || '')
+          };
+        }) : [];
+      } catch (e) { f.files = []; }
+    }
+    if (my !== f.opts.seq) return;
+    f.phase = 'ok';
+    f.dirty = false;
+    f.descDirty = false;
+    f.descLive = '';
+    f.baseFields = bugDraftFields(model);
+    f.draft = bugDraftFind();
+    renderBugForm();
+    if (f.mode === 'new' && model.title === '') {
+      // 新建：光标直接落在标题上，少一次点击
+      setTimeout(function () { var t = $('bfTitleInput'); if (t) t.focus(); }, 60);
+    }
+  } catch (e) {
+    if (e && e.message === 'AUTH_EXPIRED') return;
+    f.phase = 'error';
+    f.err = e.message;
+    renderBugForm();
+    if (isNetworkError(e)) setNetNotice(e);
+  }
+}
+
+function enterBugForm(kind) {
+  var f = bugFormState();
+  var mode = state.mine.formMode === 'edit' ? 'edit' : 'new';
+  var id = mode === 'edit' ? state.mine.formId : 0;
+  // 路由带了来源就无条件覆盖（同一条记录再次进入也不会沿用上一次的 from）；
+  // 没带（如失败重试、内部重进）则保留原来源，首次进入落到列表
+  if (state.mine.formFrom) {
+    f.from = state.mine.formFrom;
+    state.mine.formFrom = '';
+  } else if (!f.from || f.mode !== mode || f.id !== id || f.kind !== kind) {
+    f.from = 'list';
+  }
+  f.kind = kind; f.mode = mode; f.id = id;
+  f.phase = 'loading'; f.err = ''; f.busy = false; f.dirty = false;
+  f.descDirty = false; f.descLive = ''; f.files = []; f.draft = null; f.attDirty = false; f.leaveFlushed = false; f.baseFields = null;
+  bugRange = null;
+  $('bfTitle').textContent = mode === 'new' ? '新增Bug' : '编辑Bug';
+  $('bfSave').disabled = false;
+  $('bfSave').textContent = '保存';
+  renderBugForm();
+  window.scrollTo(0, 0);
+  loadBugForm();
+}
+
+/* 保存：照 PC 端 submit 的做法——整条记录克隆一份，改可编辑字段，
+   删掉四个预计/本质工时，再删空值；不重建对象，避免把 createTime 之类的
+   只读字段丢掉，UpdateBug 是整体覆盖，少传就会把原值冲空 */
+function bugPayload(m) {
+  var f = bugFormState();
+  var o = {};
+  Object.keys(m).forEach(function (k) { o[k] = m[k]; });
+  o.id = m.id || 0;
+  o.title = String(m.title || '').trim();
+  o.description = f.descDirty ? sanitizeRich(f.descLive) : String(m.description || '');
+  o.remark = String(m.remark || '');
+  o.projectId = m.projectId ? Number(m.projectId) : null;
+  o.projectModuleId = m.projectModuleId ? Number(m.projectModuleId) : null;
+  o.focusId = m.focusId ? Number(m.focusId) : null;
+  o.taskId = m.taskId ? Number(m.taskId) : null;
+  o.severity = m.severity || 'medium';
+  o.priority = m.priority || 'medium';
+  o.status = m.status || 'active';
+  o.proposerId = m.proposerId ? Number(m.proposerId) : null;
+  o.assigneeId = m.assigneeId ? Number(m.assigneeId) : null;
+  o.testerId = m.testerId ? Number(m.testerId) : null;
+  o.startResolveDate = m.startResolveDate || '';
+  o.resolverId = m.resolverId ? Number(m.resolverId) : null;
+  o.resolution = m.resolution || '';
+  o.resolvedDate = m.resolvedDate || '';
+  o.resolveActualHours = Number(m.resolveActualHours) || 0;
+  o.closerId = m.closerId ? Number(m.closerId) : null;
+  o.closedDate = m.closedDate || '';
+  o.testStartDate = m.testStartDate || '';
+  o.testDueDate = m.testDueDate || '';
+  o.testActualHours = Number(m.testActualHours) || 0;
+  delete o.resolveEstimatedHours;
+  delete o.essentialHours;
+  delete o.testEstimatedHours;
+  delete o.testEssentialHours;
+  // 附件：PC 只在选了附件时覆盖 attachmentIds，未选时保留原值
+  if (f.files.length) o.attachmentIds = f.files.map(function (x) { return x.id; }).filter(Boolean);
+  if (!o.id) delete o.id;
+  Object.keys(o).forEach(function (k) {
+    var v = o[k];
+    if (v === '' || v === null || (Array.isArray(v) && !v.length)) delete o[k];
+  });
+  return o;
+}
+function bugValidate(m) {
+  var t = String(m.title || '').trim();
+  if (t.length < 2) return '标题至少 2 个字';
+  if (t.length > 100) return '标题最多 100 个字';
+  if (!m.projectId) return '请选择所属产品';
+  var f = bugFormState();
+  var desc = f.descDirty ? f.descLive : String(m.description || '');
+  if (stripTags(sanitizeRich(desc)).length > 100000) return '描述超过 10 万字';
+  return '';
+}
+
+async function bugSave() {
+  var f = bugFormState();
+  if (!f.data || f.busy) return;
+  bugCaptureEditor();
+  var err = bugValidate(f.data);
+  if (err) {
+    toast(err);
+    var t = $('bfTitleInput');
+    if (t && t.value.trim().length < 2) t.classList.add('mf-err');
+    return;
+  }
+  var body = bugPayload(f.data);
+  f.busy = true;
+  $('bfSave').disabled = true;
+  $('bfSave').textContent = '保存中…';
+  try {
+    var url = f.data.id ? '/ProjectBug/UpdateBug' : '/ProjectBug/CreateBug';
+    var r = await api('post', url, { body: body });
+    if (!r || r.code !== 0) throw new Error((r && r.msg) || '保存失败');
+    var newId = f.data.id || (r.data && (r.data.id || r.data.Id)) || 0;
+    f.dirty = false;
+    f.attDirty = false;
+    bugDraftClear();                               // 存进服务端了，本地草稿作废
+    state.mine.lastKey = '';                       // 列表下次进入重查
+    state.mine.detail.id = 0; state.mine.detail.phase = 'idle';
+    toast('已保存');
+    if (newId) navigate(bugDetailHash(f.kind, newId), 'replace');
+    else navigate(bugListHash(f.kind), 'replace');
+  } catch (e) {
+    if (e && e.message === 'AUTH_EXPIRED') return;
+    toast(e.message || '保存失败');
+    if (isNetworkError(e)) setNetNotice(e);
+  } finally {
+    f.busy = false;
+    $('bfSave').disabled = false;
+    $('bfSave').textContent = '保存';
+  }
+}
+
+/* 删除：PC 走 POST + query 参数 */
+function bugDelete(id, title) {
+  showConfirm('删除Bug', '确定要删除Bug "' + (title || '') + '" 吗？', '删除', true, async function () {
+    hideConfirm();
+    try {
+      var r = await api('post', '/ProjectBug/DeleteBug', { params: { id: id } });
+      if (!r || r.code !== 0) throw new Error((r && r.msg) || '删除失败');
+      toast('已删除');
+      bugDraftDrop(id);
+      state.mine.lastKey = '';
+      state.mine.rows = state.mine.rows.filter(function (x) { return String(x.id) !== String(id); });
+      state.mine.total = Math.max(0, state.mine.total - 1);
+      state.mine.detail.id = 0; state.mine.detail.phase = 'idle';
+      var k = state.mine.kind;
+      navigate(bugListHash(k), 'replace');
+    } catch (e) {
+      if (e && e.message === 'AUTH_EXPIRED') return;
+      toast(e.message || '删除失败');
+      if (isNetworkError(e)) setNetNotice(e);
+    }
+  });
+}
+
+/* 添加备注：/Remark/add body {entityType, entityId, content} */
+function bugOpenRemark() {
+  var d = state.mine.detail;
+  if (!d.data || !d.data.objectId) { toast('缺少 objectId，无法添加备注'); return; }
+  state.mine.remarkFor = d.data.objectId;
+  $('remarkTa').value = '';
+  $('remarkMask').hidden = false;
+  $('remarkOk').disabled = false;
+  $('remarkOk').textContent = '提交';
+  setTimeout(function () { try { $('remarkTa').focus(); } catch (e) {} }, 60);
+}
+async function bugSubmitRemark() {
+  var txt = $('remarkTa').value.trim();
+  if (!txt) { toast('请输入备注内容'); return; }
+  var id = state.mine.remarkFor;
+  var btn = $('remarkOk');
+  btn.disabled = true; btn.textContent = '提交中…';
+  try {
+    var content = txt.split(/\n+/).map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('');
+    var r = await api('post', '/Remark/add', { body: { entityType: 'Bug', entityId: id, content: content } });
+    if (!r || r.code !== 0) throw new Error((r && r.msg) || '备注提交失败');
+    $('remarkMask').hidden = true;
+    toast('备注已添加');
+    var d = state.mine.detail;
+    d.extra = null;
+    renderMineDetail();
+    loadMineExtra(id, 'Bug', d.seq);
+  } catch (e) {
+    if (e && e.message === 'AUTH_EXPIRED') return;
+    toast(e.message || '备注提交失败');
+    if (isNetworkError(e)) setNetNotice(e);
+  } finally {
+    btn.disabled = false; btn.textContent = '提交';
+  }
+}
+
+/* 富文本光标：工具栏会抢焦点，插入前要回到上次的选区 */
+var bugRange = null;
+document.addEventListener('selectionchange', function () {
+  var ed = $('bfDescEd');
+  if (!ed) return;
+  var sel = document.getSelection();
+  if (sel && sel.rangeCount && ed.contains(sel.anchorNode)) {
+    bugRange = sel.getRangeAt(0).cloneRange();
+    bugSyncHead();   // 光标落在哪个块，「标题」按钮就回显哪一级
+  }
+});
+function bugRestoreRange() {
+  var ed = $('bfDescEd');
+  if (!ed) return false;
+  ed.focus();
+  var sel = document.getSelection();
+  if (bugRange && ed.contains(bugRange.startContainer)) {
+    sel.removeAllRanges();
+    sel.addRange(bugRange);
+    return true;
+  }
+  return false;
+}
+function bugMarkDirty() {
+  var f = bugFormState();
+  f.descDirty = true;
+  f.dirty = true;
+  f.leaveFlushed = false;
+  bugCaptureEditor();
+  bugDraftQueue();   // 工具栏改格式不会触发 input，这里补一次排草稿
+}
+function bugInsertHtml(html) {
+  var ed = $('bfDescEd');
+  if (!bugRestoreRange() && ed) {
+    // 从没在编辑区落过光标：插到末尾，而不是默认的文档开头
+    ed.focus();
+    var r = document.createRange();
+    r.selectNodeContents(ed);
+    r.collapse(false);
+    var sel = document.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+  document.execCommand('insertHTML', false, html);
+  bugMarkDirty();
+}
+function bugCmd(cmd, val) {
+  bugRestoreRange();
+  document.execCommand(cmd, false, val || null);
+  bugMarkDirty();
+}
+/* 段落样式：PC 是 正文/H1–H5 下拉，手机用底部抽屉；按钮回显当前块的级别 */
+function bugHeadTag() {
+  var v = '';
+  try { v = String(document.queryCommandValue('formatBlock') || '').toLowerCase(); } catch (e) {}
+  v = v.replace(/[<>/]/g, '');
+  var m = /^h([1-5])$/.exec(v);
+  return m ? 'H' + m[1] : 'P';
+}
+function bugSyncHead() {
+  var b = $('bfRtHead');
+  if (!b) return;
+  var t = bugHeadTag();
+  b.textContent = t === 'P' ? '标题' : t;
+  b.setAttribute('aria-label', t === 'P' ? '段落样式，当前正文' : ('段落样式，当前' + t));
+  b.classList.toggle('on', t !== 'P');
+}
+function bugOpenHead() {
+  var list = $('headList');
+  if (!list) return;
+  var ed = $('bfDescEd');
+  var sel = document.getSelection();
+  var cur = (ed && sel && sel.rangeCount && ed.contains(sel.anchorNode)) ? bugHeadTag() : 'P';
+  Array.prototype.forEach.call(list.children, function (b) {
+    b.classList.toggle('on', b.getAttribute('data-head') === cur);
+  });
+  $('headMask').hidden = false;
+}
+function bugCloseHead() {
+  if ($('headMask')) $('headMask').hidden = true;
+}
+function bugApplyHead(tag) {
+  bugCloseHead();
+  bugCmd('formatBlock', tag === 'P' ? 'P' : tag);
+  bugSyncHead();
+}
+
+/* 全屏编辑：仿「我的日志」的编辑弹层（顶部取消/完成、底部字数），但复用同一个编辑器 DOM */
+var bugFsSnap = null;
+var bugFsBodyOverflow = '';
+function bugTextLen(html) {
+  return stripTags(sanitizeRich(html || '')).replace(/\s+/g, '').length;
+}
+function bugSyncFsCount() {
+  var c = $('bfFsCount');
+  if (!c) return;
+  var ed = $('bfDescEd');
+  c.textContent = (ed ? bugTextLen(ed.innerHTML) : 0) + ' 字';
+}
+function bugFsOpen() {
+  var mrt = $('bfBody') && $('bfBody').querySelector('.mrt');
+  var ed = $('bfDescEd');
+  if (!mrt || !ed || mrt.classList.contains('is-fs')) return;
+  var f = bugFormState();
+  bugFsSnap = {
+    html: ed.innerHTML, descDirty: f.descDirty, dirty: f.dirty, live: f.descLive, scroll: ed.scrollTop
+  };
+  bugFsBodyOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+  mrt.classList.add('is-fs');
+  setTimeout(function () {
+    if (!bugFsSnap) return;
+    ed.scrollTop = bugFsSnap.scroll;
+    bugRestoreRange();
+    bugSyncFsCount();
+    bugSyncHead();
+  }, 40);
+}
+function bugFsClose(keep) {
+  var mrt = $('bfBody') && $('bfBody').querySelector('.mrt');
+  var ed = $('bfDescEd');
+  var f = bugFormState();
+  var s = bugFsSnap;
+  if (mrt && mrt.classList.contains('is-fs')) mrt.classList.remove('is-fs');
+  if (!keep && s && ed) {
+    // 取消：回到打开全屏前的内容与脏标记，别把半成品写回表单
+    ed.innerHTML = s.html;
+    f.descLive = s.live;
+    f.descDirty = s.descDirty;
+    f.dirty = s.dirty;
+    bugRange = null;
+  } else if (ed) {
+    f.descLive = ed.innerHTML;
+    bugSyncFsCount();
+  }
+  if (ed && s) ed.scrollTop = s.scroll;
+  document.body.style.overflow = bugFsBodyOverflow;
+  bugFsSnap = null;
+  bugSyncHead();
+}
+function bugRtAction(act) {
+  if (act === 'bold') return bugCmd('bold');
+  if (act === 'list') return bugCmd('insertUnorderedList');
+  if (act === 'head') { bugOpenHead(); return; }
+  if (act === 'code') {
+    var sel = document.getSelection();
+    var text = (sel && sel.rangeCount) ? String(sel.getRangeAt(0).toString()) : '';
+    if (!text) { toast('先选中要变代码的文字'); return; }
+    return bugInsertHtml('<code>' + esc(text) + '</code>');
+  }
+  if (act === 'link') {
+    var s2 = document.getSelection();
+    var t2 = (s2 && s2.rangeCount) ? String(s2.getRangeAt(0).toString()) : '';
+    if (!t2) { toast('先选中要加链接的文字'); return; }
+    var url = window.prompt('输入链接地址（http/https）', 'https://');
+    if (!url) return;
+    var safe = safeUrl(url);
+    if (!safe || !/^https?:/i.test(safe)) { toast('只支持 http/https 链接'); return; }
+    return bugInsertHtml('<a href="' + esc(safe) + '" target="_blank" rel="noopener">' + esc(t2) + '</a>');
+  }
+  if (act === 'img') { $('bfImgPick').click(); return; }
+}
+
+async function bugUploadOne(file, isImage) {
+  var f = bugFormState();
+  if (isImage) {
+    if (file.size > BUG_IMG_MAX) throw new Error('图片不能超过 10MB');
+    var d = await uploadForm('/Attachments/image', file, 60000);
+    var item = Array.isArray(d.data) ? d.data[0] : d.data;
+    var u = item ? safeUrl(item.url || item.fileUrl || item.path || '') : '';
+    if (!u) throw new Error('图片上传返回为空');
+    return u;
+  }
+  if (file.size > BUG_ATT_MAX) throw new Error('单个文件不能超过 50MB');
+  if (BUG_BAD_MIME.indexOf(file.type) >= 0) throw new Error('不支持的文件类型');
+  if (f.files.length >= BUG_ATT_LIMIT) throw new Error('最多 ' + BUG_ATT_LIMIT + ' 个附件');
+  var qs = '?entityType=Bug' + ((f.data && f.data.objectId) ? '&objectId=' + encodeURIComponent(f.data.objectId) : '');
+  var r = await uploadForm('/Attachments/file' + qs, file, 60000);
+  var d2 = Array.isArray(r.data) ? r.data[0] : r.data;
+  if (!d2) throw new Error('附件上传返回为空');
+  return {
+    id: d2.id,
+    name: d2.fileName || d2.name || file.name,
+    size: d2.fileSize || file.size,
+    mime: d2.contentType || file.type || '',
+    url: safeUrl(d2.url || d2.fileUrl || d2.path || d2.downloadUrl || '')
+  };
+}
+
+(function bindBugFormUI() {
+  // 列表 → 新增
+  $('mineCreateBtn').addEventListener('click', function () {
+    state.mine.formFrom = 'list';
+    navigate(bugFormHash('rd-bug', 'new'), 'push');
+  });
+
+  // 返回 / 取消：先把草稿同步落盘；只有附件没处理 / 草稿写不进去才拦一下
+  function leaveForm() {
+    var f = bugFormState();
+    var go = function () {
+      navigate(f.mode === 'edit' && f.from === 'detail' ? bugDetailHash(f.kind, f.id) : bugListHash(f.kind), 'replace');
+    };
+    if (!f.dirty) { go(); return; }
+    clearTimeout(bugDraftTimer); bugDraftTimer = null;
+    bugCaptureEditor();
+    var drafted = bugDraftPut();
+    if (drafted) f.leaveFlushed = true;
+    if (!drafted) {
+      showConfirm('草稿没能保存', '本机存储写入失败，返回后这次改动将丢失。', '仍然返回', true, function () {
+        hideConfirm(); go();
+      });
+      return;
+    }
+    if (f.attDirty) {
+      showConfirm('附件还没提交', '附件已上传但未随 Bug 保存，返回后可能不再显示。文字改动已存本地草稿。', '仍然返回', true, function () {
+        hideConfirm(); go();
+      });
+      return;
+    }
+    toast('已存本地草稿，返回后可恢复');
+    go();
+  }
+  $('bfBack').addEventListener('click', leaveForm);
+  $('bfCancel').addEventListener('click', leaveForm);
+  $('bfSave').addEventListener('click', bugSave);
+
+  // 表单输入
+  $('bfBody').addEventListener('input', function (e) {
+    var el = e.target;
+    if (!el) return;
+    if (el.id === 'bfDescEd') {
+      bugFormState().descLive = el.innerHTML;
+      bugMarkDirty();
+      bugSyncFsCount();
+      bugDraftQueue();
+      return;
+    }
+    if (el.getAttribute('data-f')) {
+      bugSyncField(el);
+      if (el.id === 'bfTitleInput') {
+        var c = $('bfTitleCnt');
+        if (c) c.textContent = String(el.value || '').length + ' / 100';
+        el.classList.remove('mf-err');
+      }
+      bugDraftQueue();
+    }
+  });
+  $('bfBody').addEventListener('change', function (e) {
+    var el = e.target;
+    if (!el || !el.getAttribute('data-f')) return;
+    bugSyncField(el);
+    var lab = el.parentNode && el.parentNode.querySelector ? el.parentNode.querySelector('.picker-val') : null;
+    if (lab) {
+      var txt = el.options && el.selectedIndex >= 0 ? el.options[el.selectedIndex].textContent : '';
+      // 空选统一用选择器自己的占位文案，避免把「产品读取中…」之类的临时 option 文本留在标签上
+      if (!el.value) txt = el.getAttribute('data-empty') || txt;
+      lab.textContent = txt;
+      lab.classList.toggle('is-empty', !el.value);
+    }
+    if (el.id === 'bfProject') {
+      var f = bugFormState();
+      f.data.projectModuleId = null;
+      f.data.moduleName = '';
+      f.data.taskId = null;
+      f.data.taskTitle = '';
+      f.opts.pid = '';
+      f.opts.modules = []; f.opts.tasks = [];
+      bugCaptureEditor();
+      renderBugForm();
+      loadBugForm2Project(el.value);
+    } else {
+      bugDraftQueue();
+    }
+  });
+  function loadBugForm2Project(pid) {
+    var f = bugFormState();
+    var my = f.opts.seq;
+    bugLoadOpts(pid).then(function () { if (f.opts.seq === my) { bugCaptureEditor(); renderBugForm(); } });
+  }
+
+  // 折叠卡 / 工具栏 / 附件删除 / 重试
+  $('bfBody').addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var fold = t.closest('[data-fold]');
+    if (fold) { fold.parentNode.classList.toggle('open'); return; }
+    if (t.closest('#bfFsOpen')) { bugFsOpen(); return; }
+    var draftAct = t.closest('[data-draft]');
+    if (draftAct) {
+      if (draftAct.getAttribute('data-draft') === 'restore') bugDraftRestore();
+      else bugDraftDiscard();
+      return;
+    }
+    if (t.closest('#bfFsDone')) { bugFsClose(true); return; }
+    if (t.closest('#bfFsCancel')) { bugFsClose(false); return; }
+    var rt = t.closest('[data-rt]');
+    if (rt) { bugRtAction(rt.getAttribute('data-rt')); return; }
+    var del = t.closest('[data-att-del]');
+    if (del) { bugRemoveAtt(Number(del.getAttribute('data-att-del'))); return; }
+    if (t.id === 'bfAttAdd') { $('bfAttPick').click(); return; }
+    if (t.id === 'bfRetry') { enterBugForm(bugFormState().kind); return; }
+  });
+  // 工具栏按下不能抢走富文本焦点（全屏头部的取消/完成除外，那两个要能正常点）
+  $('bfBody').addEventListener('mousedown', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.mrt-bar')) e.preventDefault();
+  });
+
+  async function bugRemoveAtt(i) {
+    var f = bugFormState();
+    var x = f.files[i];
+    if (!x) return;
+    // 已挂到服务端的附件要真删；新建态还没提交的直接从列表移除
+    if (x.id && f.data && f.data.objectId) {
+      try {
+        var r = await api('post', '/Attachments/delete', { params: { id: x.id } });
+        if (!r || r.code !== 0) throw new Error((r && r.msg) || '删除失败');
+      } catch (err) {
+        if (err && err.message === 'AUTH_EXPIRED') return;
+        toast(err.message || '删除失败');
+        return;
+      }
+    }
+    f.files.splice(i, 1);
+    f.dirty = true;
+    f.attDirty = true;
+    bugCaptureEditor();
+    renderBugForm();
+  }
+
+  // 附件选择
+  $('bfAttPick').addEventListener('change', async function () {
+    var files = Array.prototype.slice.call(this.files || []);
+    this.value = '';
+    var f = bugFormState();
+    if (!files.length) return;
+    for (var i = 0; i < files.length; i++) {
+      if (f.files.length >= BUG_ATT_LIMIT) { toast('最多 ' + BUG_ATT_LIMIT + ' 个附件'); break; }
+      try {
+        var item = await bugUploadOne(files[i], false);
+        f.files.push(item);
+        f.dirty = true;
+        f.attDirty = true;
+        bugCaptureEditor();
+        renderBugForm();
+      } catch (e) {
+        if (e && e.message === 'AUTH_EXPIRED') return;
+        toast(e.message || '上传失败');
+      }
+    }
+  });
+  // 插图
+  $('bfImgPick').addEventListener('change', async function () {
+    var file = (this.files || [])[0];
+    this.value = '';
+    if (!file) return;
+    try {
+      var url = await bugUploadOne(file, true);
+      bugInsertHtml('<img src="' + esc(url) + '" alt="描述图片">');
+      toast('图片已插入');
+    } catch (e) {
+      if (e && e.message === 'AUTH_EXPIRED') return;
+      toast(e.message || '图片上传失败');
+    }
+  });
+
+  // 详情页刷新：保留旧内容重读，成功后让列表下次进入重查（否则退回列表还是旧标题/状态）
+  $('mdRefresh').addEventListener('click', async function () {
+    var d = state.mine.detail;
+    if (!d.id || d.phase === 'loading' || d.phase === 'refreshing') return;
+    var ok = await loadMineDetail(d.id, d.src, true);
+    if (ok) {
+      state.mine.lastKey = '';
+      toast('已刷新');
+    }
+  });
+
+  // 详情页三个操作
+  $('mdBody').addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-md]') : null;
+    if (!b) return;
+    var act = b.getAttribute('data-md');
+    var d = state.mine.detail;
+    var r = d.data || {};
+    if (act === 'edit') {
+      state.mine.formFrom = 'detail';
+      navigate(bugFormHash(d.kind, 'edit', r.id || d.id), 'push');
+    } else if (act === 'del') {
+      bugDelete(r.id || d.id, r.title || '');
+    } else if (act === 'remark') {
+      bugOpenRemark();
+    }
+  });
+
+  // 备注抽屉
+  $('remarkCancel').addEventListener('click', function () { $('remarkMask').hidden = true; });
+  $('remarkMask').addEventListener('click', function (e) { if (e.target === $('remarkMask')) $('remarkMask').hidden = true; });
+  $('remarkOk').addEventListener('click', bugSubmitRemark);
+
+  // 标题级别抽屉
+  $('headList').addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-head]') : null;
+    if (b) bugApplyHead(b.getAttribute('data-head'));
+  });
+  $('headMask').addEventListener('click', function (e) {
+    if (e.target === $('headMask')) bugCloseHead();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var fsEl = $('bfBody') && $('bfBody').querySelector('.mrt.is-fs');
+    if (fsEl) {
+      e.preventDefault();
+      bugFsClose(false);
+      return;
+    }
+    if ($('headMask') && !$('headMask').hidden) {
+      e.preventDefault();
+      bugCloseHead();
+      return;
+    }
+    if ($('remarkMask') && !$('remarkMask').hidden) {
+      e.preventDefault();
+      $('remarkMask').hidden = true;
+    }
+  });
+})();
 
 (function bindMineUI() {
   // 视图切换：一格入口 + 抽屉，选完立刻关抽屉、换文案、重查
@@ -6510,6 +8043,9 @@ function closeAllOverlays() {
   if (!$('tipsMask').hidden) closeModal($('tipsMask'), $('tipsBtn'));
   if (!$('psSheet').hidden) closePsSheet();
   if (!$('vsSheet').hidden) $('vsSheet').hidden = true;
+  if ($('remarkMask') && !$('remarkMask').hidden) $('remarkMask').hidden = true;
+  if ($('headMask') && !$('headMask').hidden) $('headMask').hidden = true;
+  if ($('bfBody') && $('bfBody').querySelector('.mrt.is-fs')) bugFsClose(true);
   if (!$('wsSortMask').hidden) closeWsSort();
   if ($('editorOverlay').classList.contains('show')) closeEditor();
 }
@@ -6538,7 +8074,8 @@ function switchTab(r) {
   }
   var kind = r.kind || (dom === 'me' ? 'mine-' + view : (dom === 'rd' ? 'rd-' + view : ''));
   var isList = (dom === 'me' || dom === 'rd') && !isHome;
-  var isMd = isList && state.mine.detailId > 0;   // 详情态：同一个列表壳，换成详情 DOM
+  var isForm = isList && !!(r.form && BUG_FEAT_KINDS[r.kind]);
+  var isMd = isList && state.mine.detailId > 0 && !isForm;   // 详情态：同一个列表壳，换成详情 DOM
 
   state.dom = dom;
   state.view = view;
@@ -6558,8 +8095,10 @@ function switchTab(r) {
   $('paneRead').hidden = !(isLog && view === 'dept');
   $('wsPage').hidden = !(dom === 'work' && view === 'stat');
   $('subPage').hidden = !(dom === 'work' && (view === 'msum' || view === 'mdetail'));
-  $('minePage').hidden = !isList || isMd;
+  $('minePage').hidden = !isList || isMd || isForm;
   $('mineDetail').hidden = !isMd;
+  $('mineForm').hidden = !isForm;
+  if (!isForm && state.mine.form) state.mine.form.phase = 'idle';
   // 标签选中态
   var tMine = $('logTabMine'), tDept = $('logTabDept');
   if (tMine && tDept) {
@@ -6614,6 +8153,7 @@ function switchTab(r) {
   }
 
   if (isList) {
+    if (isForm) { enterBugForm(kind); return; }
     if (isMd) { enterMineDetail(kind, state.mine.detailId, state.mine.detailSrc); return; }
     enterMine(kind);
   }
