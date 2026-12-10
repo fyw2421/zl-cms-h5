@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toastState, toast } from './lib/toast'
 import { authState, purgeAuth } from './lib/auth'
@@ -24,6 +24,50 @@ watch(
   },
   { immediate: true }
 )
+
+/* 子页全屏：旧实现里进入任意子页就把顶栏整条收起，只留返回条当出口（body.sub-screen）。
+   登录页不算子页——它有自己的 login-mode 排版。 */
+const subScreen = computed(() => {
+  const name = String(route.name || '')
+  return !!name && name !== 'home' && name !== 'login'
+})
+
+/* 返回条是 sticky top:var(--topbar-h)，子页里这个偏移必须归零，否则会悬在 48px 的空中；
+   首页则要实测顶栏高度（含 env(safe-area-inset-*)），不能写死 44px */
+function syncStickyOffsets(): void {
+  const root = document.documentElement.style
+  if (subScreen.value) {
+    root.setProperty('--topbar-h', '0px')
+    return
+  }
+  const el = document.querySelector('.topbar') as HTMLElement | null
+  root.setProperty('--topbar-h', (el && el.offsetHeight ? el.offsetHeight : 44) + 'px')
+}
+
+watch(
+  subScreen,
+  async (on) => {
+    document.body.classList.toggle('sub-screen', on)
+    syncStickyOffsets()
+    // 顶栏是 v-if 渲染的：等这一帧落定再量高度，才量得到真实值
+    await nextTick()
+    syncStickyOffsets()
+  },
+  { immediate: true }
+)
+
+function onResize(): void {
+  syncStickyOffsets()
+}
+
+onMounted(() => {
+  syncStickyOffsets()
+  window.addEventListener('resize', onResize)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
+})
 
 /* 退出与旧实现一致：不二次确认，直接清凭证回登录页并提示 */
 function doLogout(): void {

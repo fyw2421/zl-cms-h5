@@ -94,6 +94,7 @@ npm run preview      # 预览 dist（地址带 base 前缀）
 - 日志页在 `src/views/LogView.vue`（`#/work/mine`、`#/work/dept` 同一组件两个标签）。纯逻辑在 `src/features/log.ts`：状态词表、`baseFormFor`/`draftDirty`（草稿脏不脏的唯一判据）、`validateForm`（正文、5 分钟倍数、先后、交叉、当天结束不晚于现在）、`buildSubmitPayload`（`workTimeSlots` 拼成 `日期 HH:mm`，`userId`/`deptId` 必须是数字）。时间口径在 `src/lib/time.ts`，与旧单文件逐行一致，**不要在组件里另写一套取整/换算**。
 - 日志草稿键是 `lw_h5_draft_<userId>|<date>|<提交部门|查看部门>`，400ms 防抖 + 离开页面同步落盘；切日期/提交部门前必须先 `flushDraft()`，`dimensionLoading` 期间只允许落「相对初始态为脏」的表单，否则会把旧内容写成新维度的草稿。业务缓存（`lw_h5_cache_<date>_<dept|all|mine_x>`）超 2MB 时按用途降级：`mine_` 只留自己那行并折叠 `isDeptSubmit`，部门视图不缓存。
 - 部门日志提交后 `isDeptSubmit=1` 即全表只读：正文 `readonly`、时段换成 `.slot-ro` 文本块（点击给 toast）、按钮改陈述句「日志已锁定」；`editorOverlay` 的「完成」也必须按锁定态回滚，否则会绕过只读并落草稿。
+- **子页全屏（收顶栏）统一在 `src/App.vue` 管**：`route.name` 不是 `home`/`login` 就给 `body` 加 `sub-screen`、把 `--topbar-h` 归零，首页则实测 `.topbar` 高度写回变量。旧样式表的 `body.sub-screen .topbar{display:none}`、`main` 内距与 `.sub-head{top:var(--topbar-h)}` 都挂在这两个量上——**页面不要自己加 `sub-screen`、也不要把 48px 写死**，否则返回条会悬空或顶栏收不干净。
 
 ## 发布与部署（GitHub Pages）
 
