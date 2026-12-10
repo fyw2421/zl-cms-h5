@@ -12,7 +12,7 @@ const whoText = computed(() => {
   const a = authState.auth
   if (!a) return ''
   const name = a.realName || '用户' + (a.userId || '')
-  return name + (a.deptName || '')
+  return name + (a.deptName ? ' · ' + a.deptName : '')
 })
 
 /* 登录态下 body 加 login-mode：旧样式表里 .topbar 隐藏、main 撑满整屏都挂在这个类上。

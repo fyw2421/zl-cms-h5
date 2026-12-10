@@ -54,6 +54,8 @@ export interface ApiResult<T> {
   code: number
   msg?: string
   data?: T
+  /** 分页接口的数量字段（列表壳的「共 N 条」与「加载更多」按它判） */
+  count?: number
 }
 
 export interface ApiOptions {
