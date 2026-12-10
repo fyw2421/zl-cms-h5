@@ -69,6 +69,24 @@ http://192.168.0.62:8000/zl-cms-h5.html
 
 **前提：后端允许跨域。** 该 API 的 `OPTIONS` 预检实测返回 `204` 且带 `Access-Control-Allow-Origin: *`、`Access-Control-Allow-Headers: authorization,content-type`，因此 `file://`（`Origin: null`）、Pages 域名（`https://fyw2421.github.io`）以及局域网地址（`http://192.168.x.x:8000`）都能直连。如果后端后续收紧 CORS，页面会停在「无法连接到服务器」（fetch 抛错但设备显示在线），需同步调整白名单。
 
+### 方式四：Vue 工程（迁移中，Vite 开发服）
+
+旧单文件正在按视图迁到 Vite + Vue 3 + TypeScript，两者在迁移期共存：`zl-cms-h5.html` 是**当前线上唯一产物**，`index.html` + `src/` 是 Vue 工程入口。
+
+```powershell
+cd C:\Users\ShenLan-Wai\Desktop\tmp\zl-cms-h5
+npm install          # 首次
+npm run dev          # 开发服，改完热更新
+npm run build        # 类型检查 + 产物到 dist/
+npm run preview      # 预览 dist（地址带 base 前缀）
+```
+
+- **base 必须是 `/zl-cms-h5/`**（`vite.config.ts`），站点在仓库子路径下，漏了就是全站 404 白屏；
+- 路由用 **hash 模式**：Pages 没有 SPA fallback，history 模式刷新子路径直接 404；hash 也保住了旧版 `#/rd/bug/12/edit` 这类深链写法；
+- `%BASE_URL%` 引用 `public/` 下的图标，构建后地址固定为 `/zl-cms-h5/favicon.svg`，不带哈希——收藏栏记的就是这个 URL，换名等于让老用户重记一次；
+- 样式暂用 `src/styles/legacy.css`（从旧文件原样抽出），保证迁移期视觉零漂移；迁完再按组件拆分，不要边迁边改样式；
+- 迁移进度：登录、路由、请求封装、登录态已迁完；业务视图仍在旧文件里，每迁完一个在 `src/router/index.ts` 补一条路由，未迁移的旧路由暂时重定向到首页。
+
 ## 发布与部署（GitHub Pages）
 
 - 部署方式：**GitHub Actions**（`.github/workflows/pages.yml`），只在 `push main` 或手动触发时运行；

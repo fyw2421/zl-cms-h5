@@ -75,5 +75,6 @@ pwsh -File scripts/deploy-retry.ps1 -Latest     # 重跑最新一次
 - 提交里只放交付物 `zl-cms-h5.html`、站点图标 `favicon.svg` / `favicon.png` 与仓库文档/脚本。
 - `reference/`（PC 端参考源）与 `_backup/`（修订前快照）**一律不入库**，已在 `.gitignore`；不要 `git add -f` 强加。
 - 推送 `main` 会触发 `.github/workflows/pages.yml` 发布到 GitHub Pages（前提：仓库 Settings → Pages 的 Source 已设为 `GitHub Actions`）。该 workflow 把 `zl-cms-h5.html` 复制成 `index.html`、把 `favicon.svg` 与 `favicon.png` 一并拷进 `_site`，并把 head 里的 `<meta name="build" content="local">` 换成本次提交短 SHA（部署后冒烟校验按它判线上版本）；除此之外不要把其他文件或目录加进 `_site`。
+- **Vue 迁移期（进行中）**：`index.html`、`src/`、`vite.config.ts`、`tsconfig.json`、`package.json`、`package-lock.json` 入库；`node_modules/`、`dist/` 不入库（CI 现建，`npm ci` 靠 lockfile）。迁完之前 `zl-cms-h5.html` 仍是唯一发布产物，不要提前把它从 `_site` 里摘掉，也不要在 `develop` 上把两边都改一半——同一视图只在一侧改。
 
 **图标为什么必须是文件而不是 data URI**：`data:` 形式的 icon 只在标签页临时渲染，不会写进浏览器的 favicon 库，收藏栏和历史记录于是退回字母占位块；iOS Safari 还完全不支持 SVG 图标。所以 `favicon.svg` / `favicon.png` 必须是能用 URL 下载到的真实文件，head 里用相对路径引用（站点在 `/zl-cms-h5/` 子路径下，写 `/favicon.svg` 会 404）。两个文件的几何坐标必须保持一致，改一个就同步改另一个。
