@@ -24,7 +24,7 @@ function to(domain: string, key: string): { name: string; params: { domain: stri
   return { name: 'list', params: { domain, key } }
 }
 
-const pending = ['我的日志 / 部门日志', '看部门日志', '月度报表', '工作统计', '我的地盘详情', 'Bug 新增 / 编辑']
+const pending = ['我的日志 / 部门日志', '看部门日志', '月度报表', '工作统计', 'Bug 新增 / 编辑与备注']
 </script>
 
 <template>
@@ -52,7 +52,7 @@ const pending = ['我的日志 / 部门日志', '看部门日志', '月度报表
 
     <div class="card" style="margin-top:12px">
       <h3 style="font-size:15px;margin-bottom:6px">迁移进度</h3>
-      <p style="font-size:13px;color:var(--ink-2)">已迁移：登录、列表壳（研发 3 页 + 我的地盘 6 页的列表与筛选）</p>
+      <p style="font-size:13px;color:var(--ink-2)">已迁移：登录、列表壳（研发 3 页 + 我的地盘 6 页）、六类详情页</p>
       <p style="font-size:13px;color:var(--ink-3);margin-top:6px">待迁移：{{ pending.join('、') }}</p>
     </div>
   </div>

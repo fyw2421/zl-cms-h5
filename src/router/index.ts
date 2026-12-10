@@ -2,7 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import LoginView from '../views/LoginView.vue'
 import HomeView from '../views/HomeView.vue'
 import ListShellView from '../views/ListShellView.vue'
-import DetailPendingView from '../views/DetailPendingView.vue'
+import DetailView from '../views/DetailView.vue'
 import { authState } from '../lib/auth'
 
 /* 用 hash 路由：GitHub Pages 没有 SPA fallback，刷新子路径会直接 404；
@@ -19,11 +19,11 @@ const router = createRouter({
       component: ListShellView,
       meta: { requiresAuth: true }
     },
-    // 详情未迁移的占位页：显式标出断点，迁完就删
+    // 详情：六个入口共用一套字段渲染（features/detail.ts）；「我的关注」靠 ?src= 还原源表
     {
       path: '/:domain(rd|me)/:key(require|task|bug|depttask|focus|problem)/:id',
-      name: 'detail-pending',
-      component: DetailPendingView,
+      name: 'detail',
+      component: DetailView,
       meta: { requiresAuth: true }
     },
     // 还没迁移的旧路由先回首页，迁移完成一个就补一条，避免 404 又避免静默留在空白页

@@ -174,7 +174,7 @@ function openItem(payload: { id: string; src: string }): void {
   const f = feature.value
   if (!f) return
   router.push({
-    name: 'detail-pending',
+    name: 'detail',
     params: { domain: String(route.params.domain), key: String(route.params.key), id: payload.id },
     query: payload.src ? { src: payload.src } : undefined
   })
