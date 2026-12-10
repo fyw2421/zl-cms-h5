@@ -6,6 +6,8 @@ import { safeUrl, stripTags } from '../lib/html'
 import { featureOf, MINE_STATUS, MINE_TONE } from '../features/lists'
 import type { ListItem } from '../features/lists'
 import { bodySections, detailCfg, kvRows, mineDay, needPcTip } from '../features/detail'
+import { deleteBug } from '../api/bug'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 import { toast } from '../lib/toast'
 
 /* 详情：六个入口共用一套字段清单（features/detail.ts），这里只管取数、分段、渲染。
@@ -43,10 +45,33 @@ const infoRows = computed(() => (cfg.value && data.value ? kvRows(cfg.value.info
 const flowRows = computed(() => (cfg.value && data.value ? kvRows(cfg.value.flow, data.value as Record<string, unknown>) : []))
 const sections = computed(() => (cfg.value && data.value ? bodySections(cfg.value.body, data.value as Record<string, unknown>) : []))
 
-/* Bug 的编辑/删除/备注还没迁：不出按钮，避免点下去是死路。
-   提示语只在「纯只读、且没结束」时出现，与旧实现一致 */
+/* Bug 的备注抽屉与附件上传还在下一个切片：编辑/删除先接上，备注暂不出按钮 */
 const bugKind = computed(() => kind.value === 'rd-bug' || kind.value === 'mine-bug')
 const showTip = computed(() => !bugKind.value && needPcTip(statusKey.value, String(statusText.value)))
+
+const confirmOpen = ref(false)
+const deleting = ref(false)
+
+function goEdit(): void {
+  router.push({ name: 'bug-edit', params: { domain: route.params.domain, id: id.value } })
+}
+
+async function doDelete(): Promise<void> {
+  if (deleting.value) return
+  deleting.value = true
+  try {
+    await deleteBug(id.value)
+    confirmOpen.value = false
+    toast('已删除')
+    goBack()
+  } catch (e) {
+    const msg = (e as Error).message
+    if (msg === 'AUTH_EXPIRED') return
+    toast(msg || '删除失败')
+  } finally {
+    deleting.value = false
+  }
+}
 
 const attachments = computed(() =>
   att.value.map((a) => {
@@ -224,9 +249,24 @@ watch([kind, id, src], () => load(false), { immediate: true })
             </div>
           </div>
         </div>
+        <div v-if="bugKind" class="md-acts">
+          <button class="danger" type="button" @click="confirmOpen = true">删除</button>
+          <button class="primary" type="button" @click="goEdit">编辑</button>
+        </div>
       </template>
     </div>
 
     <p v-if="showTip" class="md-tip">完成、关闭、转交等操作请在电脑端办理</p>
+
+    <ConfirmDialog
+      :open="confirmOpen"
+      title="删除 Bug"
+      :text="'确定要删除Bug &quot;' + headTitle + '&quot; 吗？'"
+      ok-label="删除"
+      danger
+      :busy="deleting"
+      @ok="doDelete"
+      @cancel="confirmOpen = false"
+    />
   </div>
 </template>

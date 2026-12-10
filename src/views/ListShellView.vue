@@ -9,7 +9,6 @@ import type { Option } from '../api/lists'
 import { MF_SCOPE, featureOf, mfEmpty, mfParams } from '../features/lists'
 import type { ListFeature, ListFilter, ListItem } from '../features/lists'
 import { authState } from '../lib/auth'
-import { toast } from '../lib/toast'
 
 /* 列表壳：研发三页 + 我的地盘六页共用。差异全在 features/lists.ts 的配置里，
    这里只负责「条件 → 请求 → 卡片列表」这条流水线。 */
@@ -181,7 +180,7 @@ function openItem(payload: { id: string; src: string }): void {
 }
 
 function createBug(): void {
-  toast('新增 Bug 表单还在旧版，迁移完再开放')
+  router.push({ name: 'bug-new', params: { domain: String(route.params.domain) } })
 }
 
 function goBack(): void {

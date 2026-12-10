@@ -3,6 +3,7 @@ import LoginView from '../views/LoginView.vue'
 import HomeView from '../views/HomeView.vue'
 import ListShellView from '../views/ListShellView.vue'
 import DetailView from '../views/DetailView.vue'
+import BugFormView from '../views/BugFormView.vue'
 import { authState } from '../lib/auth'
 
 /* 用 hash 路由：GitHub Pages 没有 SPA fallback，刷新子路径会直接 404；
@@ -17,6 +18,19 @@ const router = createRouter({
       path: '/:domain(rd|me)/:key(require|task|bug|depttask|focus|problem)',
       name: 'list',
       component: ListShellView,
+      meta: { requiresAuth: true }
+    },
+    // Bug 新增 / 编辑：旧版 hash 是 #/rd/bug/new 与 #/rd/bug/12/edit，这里逐字保持一致
+    {
+      path: '/:domain(rd|me)/bug/new',
+      name: 'bug-new',
+      component: BugFormView,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/:domain(rd|me)/bug/:id(\\d+)/edit',
+      name: 'bug-edit',
+      component: BugFormView,
       meta: { requiresAuth: true }
     },
     // 详情：六个入口共用一套字段渲染（features/detail.ts）；「我的关注」靠 ?src= 还原源表
