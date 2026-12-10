@@ -6,7 +6,9 @@ import { safeUrl, stripTags } from '../lib/html'
 import { featureOf, MINE_STATUS, MINE_TONE } from '../features/lists'
 import type { ListItem } from '../features/lists'
 import { bodySections, detailCfg, kvRows, mineDay, needPcTip } from '../features/detail'
-import { deleteBug } from '../api/bug'
+import { deleteBug, addRemark } from '../api/bug'
+import { draftDrop } from '../features/bugDraft'
+import { authState } from '../lib/auth'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import { toast } from '../lib/toast'
 
@@ -52,6 +54,46 @@ const showTip = computed(() => !bugKind.value && needPcTip(statusKey.value, Stri
 const confirmOpen = ref(false)
 const deleting = ref(false)
 
+/* 添加备注：正文按纯文本落库（换行包 <p>），提交后重拉附件与流转记录 */
+const remarkOpen = ref(false)
+const remarkText = ref('')
+const remarkBusy = ref(false)
+
+function openRemark(): void {
+  const d = data.value
+  if (!d || !d.objectId) {
+    toast('缺少 objectId，无法添加备注')
+    return
+  }
+  remarkText.value = ''
+  remarkOpen.value = true
+}
+
+async function submitRemark(): Promise<void> {
+  const d = data.value
+  const txt = remarkText.value.trim()
+  if (!d || !d.objectId) return
+  if (!txt) {
+    toast('请输入备注内容')
+    return
+  }
+  if (remarkBusy.value) return
+  remarkBusy.value = true
+  try {
+    await addRemark(String(d.objectId), txt)
+    remarkOpen.value = false
+    toast('备注已添加')
+    rem.value = []
+    loadExtra(d.objectId)
+  } catch (e) {
+    const msg = (e as Error).message
+    if (msg === 'AUTH_EXPIRED') return
+    toast(msg || '备注提交失败')
+  } finally {
+    remarkBusy.value = false
+  }
+}
+
 function goEdit(): void {
   router.push({ name: 'bug-edit', params: { domain: route.params.domain, id: id.value } })
 }
@@ -61,6 +103,8 @@ async function doDelete(): Promise<void> {
   deleting.value = true
   try {
     await deleteBug(id.value)
+    // 记录没了，它那份本地草稿也不该留着
+    draftDrop(id.value, authState.auth?.userId)
     confirmOpen.value = false
     toast('已删除')
     goBack()
@@ -250,6 +294,7 @@ watch([kind, id, src], () => load(false), { immediate: true })
           </div>
         </div>
         <div v-if="bugKind" class="md-acts">
+          <button type="button" @click="openRemark">添加备注</button>
           <button class="danger" type="button" @click="confirmOpen = true">删除</button>
           <button class="primary" type="button" @click="goEdit">编辑</button>
         </div>
@@ -268,5 +313,24 @@ watch([kind, id, src], () => load(false), { immediate: true })
       @ok="doDelete"
       @cancel="confirmOpen = false"
     />
+
+    <!-- 添加备注：与 PC 同走 /Remark/add，正文按纯文本落库 -->
+    <div v-if="remarkOpen" class="ws-sheet-mask" role="dialog" aria-modal="true" @click.self="remarkOpen = false">
+      <div class="ws-sheet">
+        <h4>添加备注</h4>
+        <textarea
+          v-model="remarkText"
+          class="rm-ta"
+          placeholder="补充说明、处理过程或与测试的约定…"
+          aria-label="备注内容"
+        ></textarea>
+        <div class="rm-acts">
+          <button class="ws-sheet-cancel" type="button" @click="remarkOpen = false">取消</button>
+          <button class="rm-ok" type="button" :disabled="remarkBusy" @click="submitRemark">
+            {{ remarkBusy ? '提交中…' : '提交' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>

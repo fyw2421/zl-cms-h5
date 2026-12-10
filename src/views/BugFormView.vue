@@ -1,22 +1,37 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import FormSelect from '../components/FormSelect.vue'
 import FormDateTime from '../components/FormDateTime.vue'
 import FormNumber from '../components/FormNumber.vue'
-import { fetchBugById, fetchFocusOptions, fetchModuleOptions, fetchProjects, fetchTaskOptions, saveBugForm } from '../api/bug'
+import RichEditor from '../components/RichEditor.vue'
+import AttachmentField from '../components/AttachmentField.vue'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
+import {
+  deleteAttachment,
+  fetchBugAttachments,
+  fetchBugById,
+  fetchFocusOptions,
+  fetchModuleOptions,
+  fetchProjects,
+  fetchTaskOptions,
+  saveBugForm
+} from '../api/bug'
 import { fetchPeople } from '../api/lists'
 import type { OptPair } from '../api/bug'
 import { BUG_PRIO_ITEMS, BUG_RES_ITEMS, BUG_SEV_ITEMS, BUG_STATUS_ITEMS, bugBlankModel, bugPayload, bugValidate } from '../features/bug'
 import type { BugModel } from '../features/bug'
-import { sanitizeRich } from '../lib/html'
+import { draftClear, draftFieldsOf, draftFind, draftPut, draftTime } from '../features/bugDraft'
+import type { DraftFields, DraftRecord } from '../features/bugDraft'
+import { sanitizeRich, stripTags } from '../lib/html'
 import { MINE_STATUS } from '../features/lists'
 import { authState } from '../lib/auth'
+import { BUG_ATT_LIMIT, uploadAttachment, uploadDescriptionImage } from '../lib/upload'
+import type { AttachItem } from '../lib/upload'
 import { toast } from '../lib/toast'
 
 /* Bug 新增 / 编辑：字段与校验照旧实现搬，排版仍是「几张小卡」。
-   描述这一版只有宽编辑区（工具栏/全屏/附件/草稿在下一个切片），
-   但写回服务端的内容已经过白名单，不会把 script 之类存进库。 */
+   这一版补齐描述工具栏/全屏、附件、本地草稿；写回服务端的内容仍过白名单。 */
 
 const route = useRoute()
 const router = useRouter()
@@ -32,6 +47,27 @@ const busy = ref(false)
 const descLive = ref('')
 const descDirty = ref(false)
 const titleErr = ref(false)
+/** 编辑区内容的重置信号：换记录/恢复草稿时 +1，编辑器据此重写 innerHTML */
+const editorReset = ref(0)
+
+const files = ref<AttachItem[]>([])
+const uploading = ref(false)
+const attDirty = ref(false)
+
+const dirty = ref(false)
+const baseFields = ref<DraftFields | null>(null)
+const draft = ref<DraftRecord | null>(null)
+const draftFailed = ref(false)
+let draftTimer: number | null = null
+
+const confirm = reactive<{ open: boolean; title: string; text: string; ok: string; action: (() => void) | null }>({
+  open: false,
+  title: '',
+  text: '',
+  ok: '确定',
+  action: null
+})
+const confirmBusy = ref(false)
 
 const projects = ref<OptPair[]>([])
 const focusOpts = ref<OptPair[]>([])
@@ -42,11 +78,11 @@ const projectsLoaded = ref(false)
 const focusLoaded = ref(false)
 const peopleLoaded = ref(false)
 
-const descEl = ref<HTMLDivElement | null>(null)
 const openFolds = reactive<Record<string, boolean>>({})
 
 const title = computed(() => (mode.value === 'new' ? '新增Bug' : '编辑Bug'))
 const titleLen = computed(() => Array.from(String(model.value?.title || '')).length)
+const titlePlaceholder = '一句话说清问题'
 
 /* ID 改了名字要跟着换，否则整条克隆提交会出现「新 ID + 旧名称」。
    旧实现只覆盖前 7 个，解决人/关闭人漏了（改了人仍提交旧姓名），这里一并补上 */
@@ -69,15 +105,17 @@ function onPick(key: string, labelText: string): void {
   if (!nameKey) return
   if (!labelText) {
     m[nameKey] = ''
-    return
+  } else {
+    let t = labelText
+    // 任务标签是「编号 - 标题」，名字字段只存标题
+    if (key === 'taskId') {
+      const cut = t.indexOf(' - ')
+      if (cut > 0) t = t.slice(cut + 3)
+    }
+    m[nameKey] = t.replace(/^[\s\u3000]+/, '').trim()
   }
-  let t = labelText
-  // 任务标签是「编号 - 标题」，名字字段只存标题
-  if (key === 'taskId') {
-    const cut = t.indexOf(' - ')
-    if (cut > 0) t = t.slice(cut + 3)
-  }
-  m[nameKey] = t.replace(/^[\s\u3000]+/, '').trim()
+  markDirty()
+  queueDraft()
 }
 
 async function ensureGlobal(): Promise<void> {
@@ -131,23 +169,187 @@ async function onProjectChange(v: string | number | null): Promise<void> {
   m.moduleName = ''
   m.taskId = null
   m.taskTitle = ''
+  markDirty()
   await ensureProjectDeps(m.projectId)
-}
-
-function onDescInput(): void {
-  if (!descEl.value) return
-  descLive.value = descEl.value.innerHTML
-  descDirty.value = true
+  queueDraft()
 }
 
 function toggleFold(k: string): void {
   openFolds[k] = !openFolds[k]
 }
 
+/* ---------- 变更标记与本地草稿 ---------- */
+
+function markDirty(): void {
+  dirty.value = true
+}
+
+function onTitleInput(): void {
+  titleErr.value = false
+  markDirty()
+  queueDraft()
+}
+
+function onEditorInput(html: string): void {
+  descLive.value = html
+  descDirty.value = true
+  markDirty()
+  queueDraft()
+}
+
+/* 全屏取消要把内容与脏标记一起还原，所以开的时候先存一份 */
+let fsSnap: { descLive: string; descDirty: boolean } | null = null
+
+function onFsOpen(): void {
+  fsSnap = { descLive: descLive.value, descDirty: descDirty.value }
+}
+
+function onFsClose(kept: boolean): void {
+  if (!kept && fsSnap) {
+    descLive.value = fsSnap.descLive
+    descDirty.value = fsSnap.descDirty
+  }
+  fsSnap = null
+}
+
+function currentDraftKey(): { mode: 'new' | 'edit'; id: string | number; userId: string | undefined } {
+  return { mode: mode.value, id: id.value, userId: authState.auth?.userId }
+}
+
+/** 600ms 防抖：每敲一个字都写 localStorage 会卡，太晚又容易在返回时丢 */
+function queueDraft(): void {
+  // 草稿提示条还没处理（恢复/丢弃）时先不覆盖，否则随手改个标题就把旧草稿冲掉了
+  if (draft.value) return
+  if (draftTimer) window.clearTimeout(draftTimer)
+  draftTimer = window.setTimeout(() => {
+    draftTimer = null
+    putDraft()
+  }, 600)
+}
+
+function putDraft(): boolean {
+  const m = model.value
+  if (!m || phase.value !== 'ok') return false
+  const ok = draftPut({
+    ...currentDraftKey(),
+    model: m,
+    baseFields: baseFields.value,
+    descLive: descLive.value,
+    descDirty: descDirty.value,
+    dirty: dirty.value,
+    pending: draft.value
+  })
+  draftFailed.value = !ok
+  return ok
+}
+
+function clearDraft(): void {
+  if (draftTimer) {
+    window.clearTimeout(draftTimer)
+    draftTimer = null
+  }
+  draftClear(mode.value, id.value, authState.auth?.userId)
+  draft.value = null
+  draftFailed.value = false
+}
+
+function restoreDraft(): void {
+  const d = draft.value
+  const m = model.value
+  if (!d || !m) return
+  m.title = String(d.title || '')
+  if (d.descDirty) {
+    descLive.value = String(d.desc || '')
+    descDirty.value = true
+  }
+  const nf = d.fields || {}
+  ;(Object.keys(nf) as Array<keyof typeof nf>).forEach((k) => {
+    ;(m as Record<string, unknown>)[k as string] = nf[k]
+  })
+  dirty.value = true
+  draft.value = null
+  editorReset.value += 1
+  toast('已恢复草稿，记得保存')
+  // 产品被草稿换过：模块与任务要重拉，否则下拉里是旧产品的候选
+  ensureProjectDeps(m.projectId)
+}
+
+function discardDraftNow(): void {
+  clearDraft()
+  toast('草稿已丢弃')
+}
+
+function discardDraft(): void {
+  const d = draft.value
+  const len = d ? stripTags(sanitizeRich(d.desc || '')).length + String(d.title || '').length : 0
+  if (len > 60) {
+    askConfirm('丢弃草稿？', '这份草稿有 ' + len + ' 字，丢弃后将无法找回。', '丢弃', discardDraftNow)
+    return
+  }
+  discardDraftNow()
+}
+
+/* ---------- 附件 ---------- */
+
+async function addFiles(list: File[]): Promise<void> {
+  if (!list.length || uploading.value) return
+  const m = model.value
+  uploading.value = true
+  try {
+    for (const f of list) {
+      if (files.value.length >= BUG_ATT_LIMIT) {
+        toast('最多 ' + BUG_ATT_LIMIT + ' 个附件')
+        break
+      }
+      try {
+        const item = await uploadAttachment(f, m?.objectId)
+        files.value.push(item)
+        markDirty()
+        attDirty.value = true
+        queueDraft()
+      } catch (e) {
+        const msg = (e as Error).message
+        if (msg === 'AUTH_EXPIRED') return
+        toast(msg || '上传失败')
+      }
+    }
+  } finally {
+    uploading.value = false
+  }
+}
+
+async function removeFile(i: number): Promise<void> {
+  const x = files.value[i]
+  if (!x) return
+  // 已挂到服务端的附件要真删；新建态还没提交的直接从列表移除
+  if (x.id && model.value?.objectId) {
+    try {
+      await deleteAttachment(x.id)
+    } catch (e) {
+      const msg = (e as Error).message
+      if (msg === 'AUTH_EXPIRED') return
+      toast(msg || '删除失败')
+      return
+    }
+  }
+  files.value.splice(i, 1)
+  markDirty()
+  attDirty.value = true
+  queueDraft()
+}
+
+/* ---------- 读数据 ---------- */
+
 async function load(): Promise<void> {
   phase.value = 'loading'
+  ready = false
   err.value = ''
   descDirty.value = false
+  descLive.value = ''
+  dirty.value = false
+  files.value = []
+  attDirty.value = false
+  draft.value = null
   openFolds['flow'] = false
   openFolds['test'] = false
   try {
@@ -158,13 +360,17 @@ async function load(): Promise<void> {
       m = bugBlankModel(authState.auth?.userId)
     }
     model.value = m
-    descLive.value = ''
     await ensureGlobal()
     await ensureProjectDeps(m.projectId)
+    if (m.objectId) {
+      // 附件读不到就当没有，不挡表单
+      files.value = await fetchBugAttachments(m.objectId).catch(() => [] as AttachItem[])
+    }
+    baseFields.value = draftFieldsOf(m)
+    draft.value = draftFind({ ...currentDraftKey(), model: m })
+    editorReset.value += 1
     phase.value = 'ok'
-    await nextTick()
-    if (descEl.value) descEl.value.innerHTML = sanitizeRich(m.description || '')
-    if (mode.value === 'new') descEl.value?.focus()
+    ready = true
   } catch (e) {
     const msg = (e as Error).message
     if (msg === 'AUTH_EXPIRED') return
@@ -185,7 +391,13 @@ async function save(): Promise<void> {
   titleErr.value = false
   busy.value = true
   try {
-    const newId = await saveBugForm(m, bugPayload({ model: m, descLive: descLive.value, descDirty: descDirty.value }))
+    const newId = await saveBugForm(
+      m,
+      bugPayload({ model: m, descLive: descLive.value, descDirty: descDirty.value, files: files.value })
+    )
+    dirty.value = false
+    attDirty.value = false
+    clearDraft() // 已进服务端，本地草稿作废
     toast('已保存')
     if (newId) {
       router.replace({ name: 'detail', params: { domain: route.params.domain, key: 'bug', id: String(newId) } })
@@ -201,16 +413,75 @@ async function save(): Promise<void> {
   }
 }
 
-function cancel(): void {
-  if (mode.value === 'edit') {
-    router.replace({ name: 'detail', params: { domain: route.params.domain, key: 'bug', id: id.value } })
-  } else {
-    router.replace({ name: 'list', params: { domain: route.params.domain, key: 'bug' } })
+function askConfirm(t: string, text: string, okLabel: string, action: () => void): void {
+  confirm.title = t
+  confirm.text = text
+  confirm.ok = okLabel
+  confirm.action = action
+  confirm.open = true
+}
+
+function runConfirm(): void {
+  const fn = confirm.action
+  confirm.open = false
+  confirm.action = null
+  if (fn) fn()
+}
+
+function leave(): void {
+  const go = (): void => {
+    if (mode.value === 'edit') {
+      router.replace({ name: 'detail', params: { domain: route.params.domain, key: 'bug', id: id.value } })
+    } else {
+      router.replace({ name: 'list', params: { domain: route.params.domain, key: 'bug' } })
+    }
   }
+  const m = model.value
+  if (!m || !dirty.value) {
+    go()
+    return
+  }
+  if (draftTimer) {
+    window.clearTimeout(draftTimer)
+    draftTimer = null
+  }
+  const drafted = putDraft()
+  if (!drafted) {
+    // 写不进去就别偷偷吞掉：回去就等于这次改动丢了
+    askConfirm('草稿没能保存', '本机存储写入失败，返回后这次改动将丢失。', '仍然返回', go)
+    return
+  }
+  if (attDirty.value) {
+    askConfirm('附件还没提交', '附件已上传但未随 Bug 保存，返回后可能不再显示。文字改动已存本地草稿。', '仍然返回', go)
+    return
+  }
+  toast('已存本地草稿，返回后可恢复')
+  go()
+}
+
+function cancel(): void {
+  leave()
 }
 
 onMounted(load)
 watch([kind, mode, id], () => load())
+
+/* 选择器/日期/工时这类「值直接改在 model 上」的字段也计入脏标记并排草稿；
+   读数据期间不响应，否则刚载入就被标成「改动过」 */
+let ready = false
+watch(
+  model,
+  () => {
+    if (!ready || !model.value) return
+    markDirty()
+    queueDraft()
+  },
+  { deep: true }
+)
+
+onBeforeUnmount(() => {
+  if (draftTimer) window.clearTimeout(draftTimer)
+})
 </script>
 
 <template>
@@ -237,6 +508,13 @@ watch([kind, mode, id], () => load())
     </div>
 
     <template v-else-if="model">
+      <!-- 草稿提示条：进来就看得见，恢复/丢弃都不打断整页表单 -->
+      <div v-if="draft" class="mf-draft">
+        <span class="txt">检测到 <b>{{ draftTime(draft.updatedAt) }}</b> 的未保存草稿</span>
+        <button type="button" @click="restoreDraft">恢复</button>
+        <button type="button" @click="discardDraft">丢弃</button>
+      </div>
+
       <!-- 卡1 必填 -->
       <div class="mf-sec">
         <div class="mf-f">
@@ -252,21 +530,27 @@ watch([kind, mode, id], () => load())
             class="mf-input"
             :class="{ 'mf-err': titleErr }"
             maxlength="100"
-            placeholder="一句话说清问题"
+            :placeholder="titlePlaceholder"
             aria-label="Bug 标题"
+            @input="onTitleInput"
           >
         </div>
         <div class="mf-f">
           <div class="mf-l">Bug 描述</div>
-          <div class="mrt">
-            <div
-              ref="descEl"
-              class="mrt-body"
-              contenteditable="true"
-              data-ph="描述现象、复现步骤与期望结果"
-              @input="onDescInput"
-            ></div>
+          <RichEditor
+            :initial-html="descDirty ? descLive : model.description || ''"
+            :reset-token="editorReset"
+            :upload-image="uploadDescriptionImage"
+            @update:html="onEditorInput"
+            @fs-open="onFsOpen"
+            @fs-close="onFsClose"
+          />
+        </div>
+        <div class="mf-f">
+          <div class="mf-l">
+            附件 <span style="font-weight: 400; color: var(--ink-4)">{{ files.length }} / {{ BUG_ATT_LIMIT }}</span>
           </div>
+          <AttachmentField :files="files" :limit="BUG_ATT_LIMIT" :uploading="uploading" @add="addFiles" @remove="removeFile" />
         </div>
       </div>
 
@@ -447,5 +731,17 @@ watch([kind, mode, id], () => load())
         {{ busy ? '保存中…' : '保存' }}
       </button>
     </div>
+
+    <!-- 返回时草稿写不进去 / 附件未提交：两条都拦一下，别静默丢改动 -->
+    <ConfirmDialog
+      :open="confirm.open"
+      :title="confirm.title"
+      :text="confirm.text"
+      :ok-label="confirm.ok"
+      danger
+      :busy="confirmBusy"
+      @ok="runConfirm"
+      @cancel="confirm.open = false"
+    />
   </div>
 </template>

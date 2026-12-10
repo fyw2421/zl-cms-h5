@@ -1,4 +1,6 @@
 import { api } from '../lib/http'
+import { escapeHtml, safeUrl } from '../lib/html'
+import type { AttachItem } from '../lib/upload'
 import type { BugModel } from '../features/bug'
 
 export type OptPair = [string, string]
@@ -74,4 +76,35 @@ export async function saveBugForm(model: BugModel, body: Record<string, unknown>
 export async function deleteBug(id: string | number): Promise<void> {
   const r = await api('post', '/ProjectBug/DeleteBug', { params: { id } })
   if (!r || r.code !== 0) throw new Error((r && r.msg) || '删除失败')
+}
+
+/* 表单附件：列表按 Bug 的 objectId 取（不是记录 id），删除走 /Attachments/delete */
+export async function fetchBugAttachments(objectId: string): Promise<AttachItem[]> {
+  if (!objectId) return []
+  const r = await api<Record<string, unknown>[]>('get', '/Attachments/lists', {
+    params: { entityType: 'Bug', entityId: objectId }
+  })
+  if (!r || r.code !== 0 || !Array.isArray(r.data)) return []
+  return r.data.map((x) => ({
+    id: x.id as number | string | undefined,
+    name: String(x.fileName || x.name || x.originalName || '附件'),
+    size: Number(x.fileSize || x.size || 0),
+    mime: String(x.contentType || x.mimeType || ''),
+    url: safeUrl(x.url || x.fileUrl || x.path || x.downloadUrl || '')
+  }))
+}
+
+export async function deleteAttachment(id: number | string): Promise<void> {
+  const r = await api('post', '/Attachments/delete', { params: { id } })
+  if (!r || r.code !== 0) throw new Error((r && r.msg) || '删除失败')
+}
+
+/* 添加备注：正文按纯文本落库，统一包成 <p>（与 PC 一致） */
+export async function addRemark(objectId: string, text: string): Promise<void> {
+  const content = text
+    .split(/\n+/)
+    .map((l) => '<p>' + escapeHtml(l) + '</p>')
+    .join('')
+  const r = await api('post', '/Remark/add', { body: { entityType: 'Bug', entityId: objectId, content } })
+  if (!r || r.code !== 0) throw new Error((r && r.msg) || '备注提交失败')
 }
