@@ -4,6 +4,7 @@ import HomeView from '../views/HomeView.vue'
 import ListShellView from '../views/ListShellView.vue'
 import DetailView from '../views/DetailView.vue'
 import BugFormView from '../views/BugFormView.vue'
+import LogView from '../views/LogView.vue'
 import { authState } from '../lib/auth'
 
 /* 用 hash 路由：GitHub Pages 没有 SPA fallback，刷新子路径会直接 404；
@@ -13,6 +14,13 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: HomeView, meta: { requiresAuth: true } },
     { path: '/login', name: 'login', component: LoginView },
+    // 日志：旧 hash 是 #/work/mine（我的日志）与 #/work/dept（部门日志），同一组件两个标签
+    {
+      path: '/work/:tab(mine|dept)',
+      name: 'log',
+      component: LogView,
+      meta: { requiresAuth: true }
+    },
     // 列表壳：#/rd/require、#/me/focus …… 与旧版 hash 逐字一致
     {
       path: '/:domain(rd|me)/:key(require|task|bug|depttask|focus|problem)',
