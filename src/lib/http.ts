@@ -29,7 +29,7 @@ const NET_MSGS: Record<NetKind, string> = {
   unreachable: '无法连接到服务器（服务未启动或网络异常），仅显示本机缓存，仅供查看，内容可能不是最新。'
 }
 
-function netError(kind: NetKind, msg?: string): ApiError {
+export function netError(kind: NetKind, msg?: string): ApiError {
   return new ApiError(msg || NET_MSGS[kind], kind)
 }
 

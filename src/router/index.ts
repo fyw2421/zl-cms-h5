@@ -5,6 +5,8 @@ import ListShellView from '../views/ListShellView.vue'
 import DetailView from '../views/DetailView.vue'
 import BugFormView from '../views/BugFormView.vue'
 import LogView from '../views/LogView.vue'
+import MonthReportView from '../views/MonthReportView.vue'
+import WorkStatView from '../views/WorkStatView.vue'
 import { authState } from '../lib/auth'
 
 /* 用 hash 路由：GitHub Pages 没有 SPA fallback，刷新子路径会直接 404；
@@ -19,6 +21,15 @@ const router = createRouter({
       path: '/work/:tab(mine|dept)',
       name: 'log',
       component: LogView,
+      meta: { requiresAuth: true }
+    },
+    // 工作统计：旧 hash #/work/stat
+    { path: '/work/stat', name: 'stat', component: WorkStatView, meta: { requiresAuth: true } },
+    // 月度报表：汇总与明细同页两段，旧 hash #/work/msum 与 #/work/mdetail
+    {
+      path: '/work/:kind(msum|mdetail)',
+      name: 'month',
+      component: MonthReportView,
       meta: { requiresAuth: true }
     },
     // 列表壳：#/rd/require、#/me/focus …… 与旧版 hash 逐字一致

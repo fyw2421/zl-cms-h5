@@ -5,7 +5,8 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import { fetchDepts, fetchLogs, saveDeptWorklog, saveWorklog } from '../api/log'
 import { STORE_VIEW, authState } from '../lib/auth'
 import { isNetworkError } from '../lib/http'
-import { safeGet, safeSet } from '../lib/storage'
+import { safeGet } from '../lib/storage'
+import { patchViewState } from '../lib/viewState'
 import { toast } from '../lib/toast'
 import { calcHours, fmtDraftAt, hasOverlap, isFiveStep, snapFive, timeOnly, toMinutes, todayStr } from '../lib/time'
 import {
@@ -68,23 +69,14 @@ function loadViewState(): ViewState | null {
   }
 }
 
-/* 合并写：monthView / ws 这些日志页不维护的字段原样保留，别把后面的报表页配置抹掉 */
+/* 合并写走 lib/viewState：monthView / ws 这些日志页不维护的字段原样保留，
+   别把报表页与统计页的记忆抹掉 */
 function saveViewState(): void {
-  if (!auth.value) return
-  let base: Record<string, unknown> = {}
-  const raw = safeGet(STORE_VIEW)
-  if (raw) {
-    try {
-      const v = JSON.parse(raw) as Record<string, unknown>
-      if (v && typeof v === 'object') base = v
-    } catch {
-      base = {}
-    }
-  }
-  base.date = date.value
-  base.tab = tab.value === 'dept' ? 'read' : 'write'
-  base.viewDeptId = viewDeptId.value || ''
-  safeSet(STORE_VIEW, JSON.stringify(base))
+  patchViewState({
+    date: date.value,
+    tab: tab.value === 'dept' ? 'read' : 'write',
+    viewDeptId: viewDeptId.value || ''
+  })
 }
 
 const view0 = auth.value ? loadViewState() : null

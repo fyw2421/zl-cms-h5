@@ -24,13 +24,17 @@ function to(domain: string, key: string): { name: string; params: { domain: stri
   return { name: 'list', params: { domain, key } }
 }
 
-/* 工作管理与列表不同源：日志两标签共用一张纸（#/work/mine、#/work/dept） */
-const workItems = [
-  { title: '我的日志', tab: 'mine' },
-  { title: '部门日志', tab: 'dept' }
+/* 工作管理与列表不同源：日志两标签共用一张纸（#/work/mine、#/work/dept），
+   统计与报表各自一页；hash 与旧版一致，#/work/msum 与 #/work/mdetail 都落到报表页 */
+type WorkItem = { title: string; to: { name: string; params?: Record<string, string> } }
+const workItems: WorkItem[] = [
+  { title: '我的日志', to: { name: 'log', params: { tab: 'mine' } } },
+  { title: '部门日志', to: { name: 'log', params: { tab: 'dept' } } },
+  { title: '工作统计', to: { name: 'stat' } },
+  { title: '月度报表', to: { name: 'month', params: { kind: 'msum' } } }
 ]
 
-const pending = ['月度报表', '工作统计', '部门日志截图预览']
+const pending = ['部门日志截图预览']
 </script>
 
 <template>
@@ -61,8 +65,8 @@ const pending = ['月度报表', '工作统计', '部门日志截图预览']
       <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">
         <RouterLink
           v-for="w in workItems"
-          :key="w.tab"
-          :to="{ name: 'log', params: { tab: w.tab } }"
+          :key="w.title"
+          :to="w.to"
           style="display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:var(--fill);color:var(--brand);font-size:14px;font-weight:500;text-decoration:none"
         >
           {{ w.title }}
@@ -73,7 +77,7 @@ const pending = ['月度报表', '工作统计', '部门日志截图预览']
     <div class="card" style="margin-top:12px">
       <h3 style="font-size:15px;margin-bottom:6px">迁移进度</h3>
       <p style="font-size:13px;color:var(--ink-2)">
-        已迁移：登录、列表壳（研发 3 页 + 我的地盘 6 页）、六类详情页、Bug 表单（含附件/草稿/备注）、日志（我的日志 + 部门日志）
+        已迁移：登录、列表壳（研发 3 页 + 我的地盘 6 页）、六类详情页、Bug 表单（含附件/草稿/备注）、日志（我的日志 + 部门日志）、月度报表（汇总/明细）、工作统计（按月/季度/日期段）
       </p>
       <p style="font-size:13px;color:var(--ink-3);margin-top:6px">待迁移：{{ pending.join('、') }}</p>
     </div>

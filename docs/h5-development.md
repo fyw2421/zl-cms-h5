@@ -85,7 +85,7 @@ npm run preview      # 预览 dist（地址带 base 前缀）
 - 路由用 **hash 模式**：Pages 没有 SPA fallback，history 模式刷新子路径直接 404；hash 也保住了旧版 `#/rd/bug/12/edit` 这类深链写法；
 - `%BASE_URL%` 引用 `public/` 下的图标，构建后地址固定为 `/zl-cms-h5/favicon.svg`，不带哈希——收藏栏记的就是这个 URL，换名等于让老用户重记一次；
 - 样式暂用 `src/styles/legacy.css`（从旧文件原样抽出），保证迁移期视觉零漂移；迁完再按组件拆分，不要边迁边改样式；
-- 迁移进度：登录、路由、请求封装、登录态、**列表壳（研发 3 页 + 我的地盘 6 页的列表/筛选/分页）**、**六类详情页**、**Bug 新增/编辑（表单结构、校验、保存、删除、富文本工具栏与全屏、附件、本地草稿、添加备注）**、**日志（我的日志 + 部门日志：草稿、时段校验、工时确认、部门提交与锁定）**已迁完；业绩报表、工作统计、**部门日志截图预览**仍在旧文件里。每迁完一个在 `src/router/index.ts` 补一条路由，未迁移的旧路由暂时重定向到首页。
+- 迁移进度：登录、路由、请求封装、登录态、**列表壳（研发 3 页 + 我的地盘 6 页的列表/筛选/分页）**、**六类详情页**、**Bug 新增/编辑（表单结构、校验、保存、删除、富文本工具栏与全屏、附件、本地草稿、添加备注）**、**日志（我的日志 + 部门日志：草稿、时段校验、工时确认、部门提交与锁定）**、**月度报表（汇总/明细、确认、导出、灯箱）**、**工作统计（按月/季度/日期段、排序、导出）**已迁完；只剩**部门日志截图预览**仍在旧文件里。每迁完一个在 `src/router/index.ts` 补一条路由，未迁移的旧路由暂时重定向到首页。
 - 列表壳的三块配置全在 `src/features/lists.ts`：`LIST_FEATURES`（接口/hash/tab）、`MF_SCOPE`（每页有哪些筛选字段）、`MF_STATUS` 等词表。**加一个列表页只改配置**，不要复制组件；状态词表与红框规则（只给「紧急且未收尾」）也在同一个文件里，避免两处各写一套。
 - 详情页字段清单在 `src/features/detail.ts` 的 `MINE_DETAIL_CFG`（六个入口共用，研发三页按 alias 复用「我的」那套）；富文本与 URL 白名单在 `src/lib/html.ts`（`sanitizeRich` / `safeUrl`），**任何要渲染服务端 HTML 的地方都必须过它**，不要再写一份正则。
 - Bug 表单的模型与提交口径在 `src/features/bug.ts`：`bugPayload` 是**整条记录克隆再改可编辑字段**（`UpdateBug` 是整体覆盖，少传 `createTime` 之类只读字段会把原值冲空），并删掉四个预计/本质工时与所有空值。表单里 ID 类字段一律走 `FormSelect` 的 `picked` 事件把名称同步回 `projectName` / `resolverName` 这类冗余字段，否则会提交「新 ID + 旧姓名」。描述编辑区是 `RichEditor`，写回前必过 `sanitizeRich`。
@@ -95,6 +95,10 @@ npm run preview      # 预览 dist（地址带 base 前缀）
 - 日志草稿键是 `lw_h5_draft_<userId>|<date>|<提交部门|查看部门>`，400ms 防抖 + 离开页面同步落盘；切日期/提交部门前必须先 `flushDraft()`，`dimensionLoading` 期间只允许落「相对初始态为脏」的表单，否则会把旧内容写成新维度的草稿。业务缓存（`lw_h5_cache_<date>_<dept|all|mine_x>`）超 2MB 时按用途降级：`mine_` 只留自己那行并折叠 `isDeptSubmit`，部门视图不缓存。
 - 部门日志提交后 `isDeptSubmit=1` 即全表只读：正文 `readonly`、时段换成 `.slot-ro` 文本块（点击给 toast）、按钮改陈述句「日志已锁定」；`editorOverlay` 的「完成」也必须按锁定态回滚，否则会绕过只读并落草稿。
 - **子页全屏（收顶栏）统一在 `src/App.vue` 管**：`route.name` 不是 `home`/`login` 就给 `body` 加 `sub-screen`、把 `--topbar-h` 归零，首页则实测 `.topbar` 高度写回变量。旧样式表的 `body.sub-screen .topbar{display:none}`、`main` 内距与 `.sub-head{top:var(--topbar-h)}` 都挂在这两个量上——**页面不要自己加 `sub-screen`、也不要把 48px 写死**，否则返回条会悬空或顶栏收不干净。
+- 月度报表在 `src/views/MonthReportView.vue`（`#/work/msum` 与 `#/work/mdetail` 同页两段，切段用 `router.replace`，返回键直接回首页）。纯逻辑在 `src/features/workreport.ts`：接口表、文件名、`validMonthView`（存储里 summary/detail 两份条件合并成一份）、`monthParams`、宽表判定 `isWideReport`。默认条件**从日志页当前日期与查看部门派生**，用户在报表里手改过就 `pinned`；报表部门列表与日志的可访问部门不同源（`/dept/GetDepts` vs `/Worklog/GetAccessibleDepartments`），列表里没有的部门不能硬塞。查看未确认报表要 `work:status` 权限：无权限且未确认时是 `blocked` 锁定态，权限校验失败重试一次后进 30s 冷却（`PERM_COOLDOWN_MS`），别改成每次进页都压两次 6s 超时。
+- 报表灯箱是 `src/components/ReportLightbox.vue`：服务端 base64 PNG，双指缩放/拖动/双击/滚轮/方向键，返回键与 ✕ 行为一致——打开时 `history.pushState`，关闭走 `history.back()`，`popstate` 里才真正收起。保存按 data URL 的 MIME 解码成 Blob，别直接 `<a download>` 指 data URL（微信不认）。
+- 工作统计在 `src/views/WorkStatView.vue`（`#/work/stat`）。三种查询方式最后都归一成 `startDate`/`endDate`（`wsRange`）：按月=当月 1 日到月末、按季度=季首到季末、按日期段=手填；`deptIds` 只在选了部门时传。排序是前端排（`sortWsRows`，姓名走 `localeCompare('zh-Hans-CN')`），再点同一项反向。**筛选控件变更不要再调 `wsState()`**——那会把刚选的值覆盖回默认（旧版是直接读控件值），只在进入页面派生默认值时调用一次。
+- 日志页、月度报表、工作统计共用 `lw_h5_view_v1` 一只抽屉：读写一律走 `src/lib/viewState.ts` 的 `readViewState` / `patchViewState`（合并写）。谁都不许整体覆盖，否则会把别的页面的 `date` / `monthView` / `ws` 抹掉。
 
 ## 发布与部署（GitHub Pages）
 
@@ -259,6 +263,7 @@ zl-cms-h5/
 - **未实现**：撤销部门日志、日志页按姓名筛选（列表页已能按人筛：研发三页与「我的关注」的负责人都是全量人员抽屉 + 姓名搜索）；
 - **Vue 版缺口**：部门日志的「预览截图」（canvas 绘制 + 灯箱 + 转发/下载）仍在旧单文件里，Vue 页的「预览截图」按钮只给一句说明；迁移完成前需要导图请用旧页面。截图口径（1130 宽、1000 表宽、列宽 60/100/80/630/130、表头 `#f5f5f5`）以旧文件 `SHOT_*` 常量为准，搬的时候整段照抄；
 - 部门日志截图预览/转发/下载已实现：提交成功自动预览，已提交状态可随时打开；点图片或左上「预览」进入全屏灯箱放大（手机双指捏合/拖拽，桌面滚轮），点遮罩或 ✕ 退出；左钮按环境两档——**移动端（安卓 / iOS / 鸿蒙）只给「转发」（浏览器真支持文件分享时）或直接隐藏、只留「下载截图」**，复制到剪贴板在微信移动端贴不出来，不给假入口；**桌面端才显示「复制截图」**；夸克/UC/QQ 浏览器这类把 `navigator.share` 做成空壳（`canShare` 报 true 但点了不弹面板）的，一律降级为下载，其他浏览器另有 2.5 秒无响应兜底提示；移动端截图弹窗底部常驻一行提示「预览时，长按图片可尝试分享，不成功请用「下载截图」」——长按菜单是浏览器原生 UI，网页探测不到，所以只写「可尝试」并给下载兜底；
+- **发布口径仍是旧单文件**：`pages.yml` 把 `zl-cms-h5.html` 拷成 `_site/index.html`，Vue 的 `dist/` 还没接进流水线（切的时候要同步改 sed 目标、两条 favicon grep 与 artifact 目录，见 `AGENTS.md` 的「Vue 迁移期」）；
 - 登录接口的 4 位图形验证码字段在 PC 端也只做前端展示、不随请求发送，本页同样未做；
 - 新增时间段与现有时间段冲突时只提示、不阻塞（与 PC 端行为保持一致）；
 - 页面不发起任何后台轮询，数据仅在进入页面、切换日期/部门/视图、点查询后刷新;
