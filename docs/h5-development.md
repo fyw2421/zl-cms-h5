@@ -274,10 +274,12 @@ zl-cms-h5/
 
 ## 维护提示
 
-- 单文件自包含：CSS 在 `<style>`、JS 在 `<script>`，不拆 js/css 文件；改动后直接覆盖原文件即可；
+- `zl-cms-h5.html` 只留档：新改动一律落在 `src/`，不要再回去改单文件；需要对照旧行为时把它当参考实现读；
 - **卡片间距统一 4px**：首页 `#homeAll`、`#paneLog`、`#subPage`、`#wsPage`、`#minePage` 五个页面容器，以及日志页内部的 `.log-sheet`、`#paneWrite`、`#paneRead`，都用 `flex + gap:4px` 排卡，卡片自身的 `margin-bottom` 必须清零（`.card` 自带 14px，不清零就变成 18px；`.more-group` 原先是 12/9/14px 三套外边距，也已清零）。新增页面照此接入；**不要写 `#xxx:not([hidden]){display:block}` 这类规则**——它的特异性高于 `#xxx{display:flex}`，会让 `gap` 静默失效（统计页曾因此长期是 0px）；
 - 改接口前先回到 `reference/bundle.js` 核对（搜 `"/Worklog/` 与 `baseURL`），字段名再到 `reference/worklog_component.js` 交叉印证，不要照本文档硬拼；
 - 回归验证方式：先 `node --check` 校验脚本语法，再用无头浏览器渲染关键状态（登录校验提示、已加载可提交、未加载禁用、状态胶囊三态、零工时确认、部门日志三态）比对截图；草稿相关改动另需覆盖四个场景：清空内容后刷新不复活、只改状态（请假且内容为空）不丢、换账号不串、切日期/部门前落盘；
+- **视觉/交互对不对，用新旧同屏对照验，不靠肉眼**：`npm run build` 起好 `npm run preview -- --port 4173 --strictPort`，另开终端跑 `npm run parity:visual`（`scripts/parity-visual.mjs`）。它把旧 `zl-cms-h5.html` 和 `dist` 放在同一视口（390×844@2x）、同一登录态、同一套假接口下各截一张，逐像素算差异，覆盖首页、列表、详情、日志（我的/部门）、统计、报表、Bug 新增 8 个页面和三段交互（报表切明细、首页进日志、日志切部门），图落 `.parity-out/`。当前基线是**全部 0.000%**；改动后只要冒红，先看 `.parity-out/<page>-old.png` 与 `-new.png` 差在哪，不要用「差不多」放过；
+- 拼页面时注意旧样式的 id 作用域：报表与统计必须挂在 `#mainView` 下（否则 `.filters .field` 的 16px 下边距不被清零，筛选卡高 32px）；Bug 表单的卡片必须包一层 `#bfBody`（`#mineForm` 是 flex + `gap:4px`，少了这层每张卡之间多 4px）；日志页要自带 `#mainView` 与 `#paneLog`。这三处都是对照脚本抓出来的，不是猜的；
 - 列表页改动另需覆盖：三页的 `queryType` 切换、条件与重置后的请求参数、窄屏 320 无横向溢出、空态文案是否跟着当前视图走；
 - 修订前把当前版本复制进 `_backup/`（不存在就先建目录），保留可回退的上一版。
 

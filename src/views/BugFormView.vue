@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import FormSelect from '../components/FormSelect.vue'
 import FormDateTime from '../components/FormDateTime.vue'
@@ -83,6 +83,8 @@ const openFolds = reactive<Record<string, boolean>>({})
 const title = computed(() => (mode.value === 'new' ? '新增Bug' : '编辑Bug'))
 const titleLen = computed(() => Array.from(String(model.value?.title || '')).length)
 const titlePlaceholder = '一句话说清问题'
+/* 新建时光标要落在标题上（旧版行为，手机落地即弹键盘） */
+const titleInput = ref<HTMLInputElement | null>(null)
 
 /* ID 改了名字要跟着换，否则整条克隆提交会出现「新 ID + 旧名称」。
    旧实现只覆盖前 7 个，解决人/关闭人漏了（改了人仍提交旧姓名），这里一并补上 */
@@ -371,6 +373,10 @@ async function load(): Promise<void> {
     editorReset.value += 1
     phase.value = 'ok'
     ready = true
+    if (mode.value === 'new' && !m.title) {
+      // 与旧版一致：60ms 后聚焦标题，少一次点击
+      nextTick(() => window.setTimeout(() => titleInput.value?.focus(), 60))
+    }
   } catch (e) {
     const msg = (e as Error).message
     if (msg === 'AUTH_EXPIRED') return
@@ -496,6 +502,9 @@ onBeforeUnmount(() => {
       <span class="sub-pad" aria-hidden="true"></span>
     </div>
 
+    <!-- 旧版把整叠表单放在 #bfBody 里：#mineForm 是 flex + gap:4px，
+         少了这层，卡与卡之间会多出 4px，整页比旧版高 8px -->
+    <div id="bfBody">
     <div v-if="phase === 'loading'" class="mf-sec">
       <div class="mine-state" style="padding:6px 0">正在读取…</div>
     </div>
@@ -526,6 +535,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <input
+            ref="titleInput"
             v-model="model.title"
             class="mf-input"
             :class="{ 'mf-err': titleErr }"
@@ -724,6 +734,7 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </template>
+    </div>
 
     <div class="mf-foot">
       <button class="mf-cancel" type="button" @click="cancel">取消</button>

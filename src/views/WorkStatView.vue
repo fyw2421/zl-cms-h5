@@ -31,6 +31,11 @@ const auth = computed(() => authState.auth)
 const view0 = readViewState()
 const logDate = view0 && view0.date && /^\d{4}-\d{2}-\d{2}$/.test(String(view0.date)) ? String(view0.date) : todayStr()
 const logViewDeptId = view0 && typeof view0.viewDeptId === 'string' ? view0.viewDeptId : ''
+/* 默认部门：日志页选过的优先，否则回落登录绑定部门。
+   旧版 renderDeptSelect 在「没存过 / 存的是空」时会把查看部门设成自己的部门，
+   统计页跟着这个值走；只读存储会停在「全部部门」，与旧版不一致。 */
+const bindDeptId = computed(() => (auth.value && auth.value.deptId ? String(auth.value.deptId) : ''))
+const defaultDeptId = computed(() => logViewDeptId || bindDeptId.value)
 
 const s = reactive<WsCond>(view0 ? validWs(view0.ws) : { ...BLANK_WS })
 const depts = ref<ReportDept[]>([])
@@ -56,8 +61,8 @@ function wsState(): WsCond {
     s.quarter = d.quarter
     s.from = d.from
     s.to = d.to
-    // 工作统计本身支持「全部部门」，所以日志页停在全部部门时就保持全部，不回落绑定部门
-    s.deptId = logViewDeptId ? String(logViewDeptId) : ''
+    // 与旧版一致：日志页停在哪就跟着哪；没存过则回落登录绑定部门
+    s.deptId = defaultDeptId.value
   }
   if (!s.year || !s.month) {
     const d2 = wsDefaults(logDate)
@@ -244,7 +249,7 @@ function reset(): void {
   s.quarter = d.quarter
   s.from = d.from
   s.to = d.to
-  s.deptId = logViewDeptId ? String(logViewDeptId) : ''
+  s.deptId = defaultDeptId.value
   saveCond()
   renderFilterState()
   void query()
@@ -304,7 +309,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div id="wsPage">
+  <!-- 与旧版一致挂在 #mainView 下：部分规则写成 `#mainView …`，少了这层会退回默认边距 -->
+  <div id="mainView">
+    <div id="wsPage">
     <div class="sub-head">
       <button class="sub-back" type="button" aria-label="返回工作管理" @click="router.push({ name: 'home' })">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -472,5 +479,6 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </BottomSheet>
+    </div>
   </div>
 </template>

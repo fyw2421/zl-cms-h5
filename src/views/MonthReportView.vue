@@ -523,7 +523,11 @@ const monthOptions = Array.from({ length: 12 }, (_, i) => i + 1)
 </script>
 
 <template>
-  <div id="subPage">
+  <!-- #mainView 是旧样式的作用域前缀：`.filters .field` 的 16px 下边距靠
+       `#mainView .filters .field{margin-bottom:0}` 才被清掉，少了它筛选卡会高 32px（整行被撑高）。
+       日志页也是同样包装，别删。 -->
+  <div id="mainView">
+    <div id="subPage">
     <div class="sub-head">
       <button class="sub-back" type="button" aria-label="返回工作管理" @click="router.push({ name: 'home' })">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -668,5 +672,6 @@ const monthOptions = Array.from({ length: 12 }, (_, i) => i + 1)
       @ok="doConfirm"
       @cancel="confirmOpen = false"
     />
+    </div>
   </div>
 </template>

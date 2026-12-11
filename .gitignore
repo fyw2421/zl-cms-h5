@@ -12,6 +12,7 @@ review-out/
 node_modules/
 dist/
 _site/
+.parity-out/
 *.local
 
 # 系统与编辑器杂项
