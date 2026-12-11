@@ -31,3 +31,10 @@ export async function saveDeptWorklog(date: string, deptId: string): Promise<str
   if (!r || r.code !== 0) throw new Error((r && r.msg) || '提交部门日志失败')
   return r.msg || '提交部门日志成功'
 }
+
+/** 部门日志截图的门控：服务端确认当日部门日志已提交（data 为真才允许预览） */
+export async function confirmDeptSubmit(date: string, deptId: string): Promise<boolean> {
+  const r = await api<unknown>('get', '/Worklog/ConfirmDeptWorklogSubmit', { params: { date, deptId } })
+  if (!r || r.code !== 0) throw new Error((r && r.msg) || '部门日志预览失败')
+  return !!r.data
+}

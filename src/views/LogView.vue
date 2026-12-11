@@ -2,7 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
-import { fetchDepts, fetchLogs, saveDeptWorklog, saveWorklog } from '../api/log'
+import LogShotDialog from '../components/LogShotDialog.vue'
+import { confirmDeptSubmit, fetchDepts, fetchLogs, saveDeptWorklog, saveWorklog } from '../api/log'
 import { STORE_VIEW, authState } from '../lib/auth'
 import { isNetworkError } from '../lib/http'
 import { safeGet } from '../lib/storage'
@@ -869,6 +870,12 @@ async function submitDeptLog(deptId: string): Promise<void> {
     const msg = await saveDeptWorklog(date.value, deptId)
     toast(msg)
     await refresh()
+    // 与旧版一致：提交成功后自动开截图预览（失败不盖掉「提交成功」）
+    try {
+      await previewShot()
+    } catch {
+      toast('提交成功，但截图预览失败')
+    }
   } catch (e) {
     const err = e as Error
     if (err.message !== 'AUTH_EXPIRED') toast(err.message)
@@ -877,8 +884,39 @@ async function submitDeptLog(deptId: string): Promise<void> {
   }
 }
 
-function previewShot(): void {
-  toast('部门日志截图还没迁移到 Vue 版，需要导图请先用旧版页面')
+const shotOpen = ref(false)
+let shotBusy = false
+
+async function previewShot(): Promise<void> {
+  if (!viewDeptId.value) {
+    toast('请先选择具体部门')
+    return
+  }
+  if (shotBusy) return
+  // 快照本次门控所用的日期/部门：等待接口期间用户若切换，结果不得配新状态绘制
+  const reqDate = date.value
+  const reqDept = viewDeptId.value
+  shotBusy = true
+  try {
+    const ok = await confirmDeptSubmit(reqDate, reqDept)
+    if (date.value !== reqDate || viewDeptId.value !== reqDept) return
+    if (!ok) {
+      toast('请先提交部门日志')
+      return
+    }
+    if (!deptLogs.value.length) {
+      toast('当日暂无日志记录')
+      return
+    }
+    shotOpen.value = true
+  } catch (e) {
+    const err = e as Error
+    if (err.message === 'AUTH_EXPIRED') return
+    // 网络失败 / 403 / 接口异常透传原始错误，不再一律误报「请先提交部门日志」
+    toast(err.message || '部门日志预览失败')
+  } finally {
+    shotBusy = false
+  }
 }
 
 /* ---------- 路由与生命周期 ---------- */
@@ -1280,6 +1318,14 @@ onBeforeUnmount(() => {
       :danger="confirm.danger"
       @ok="confirmOk"
       @cancel="confirmCancel"
+    />
+
+    <LogShotDialog
+      :open="shotOpen"
+      :rows="deptLogs"
+      :dept-name="deptNameOf(viewDeptId)"
+      :date="date"
+      @close="shotOpen = false"
     />
   </div>
 </template>
