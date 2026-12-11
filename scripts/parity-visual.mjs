@@ -1,5 +1,5 @@
 /**
- * 新旧视觉对照：把旧单文件（zl-cms-h5.html）和 Vue 构建（dist）用同一视口、
+ * 新旧视觉对照：把旧单文件（本地快照，见下）和 Vue 构建（dist）用同一视口、
  * 同一登录态、同一套假接口各截一张，逐像素比对，输出每页差异百分比。
  *
  * 用法：
@@ -7,6 +7,8 @@
  *   npm run preview -- --port 4173 --strictPort --host 127.0.0.1   # 另开一个终端
  *   npm run parity:visual
  *
+ * 旧版单文件已从仓库移除（不再发布也不再参与构建），基线取自本地 _backup/ 里最新的一份
+ * zl-cms-h5*.html（该目录 gitignore，不入库不发布）；找不到就直接报错退出，不会静默跳过比对。
  * 旧文件由本脚本自己在 4174 起一个临时静态服，不改仓库里的任何文件。
  * 截图落在 .parity-out/（已在 .gitignore），不污染 docs/。
  * 判定线：单页差异 ≤ 0.05% 视为一致；超过会打印文件名，人工看一眼再决定改哪边。
@@ -21,7 +23,32 @@ const LEGACY_PORT = 4174
 const OUT = '.parity-out'
 if (!fs.existsSync(OUT)) fs.mkdirSync(OUT)
 
-const legacyHtml = fs.readFileSync('zl-cms-h5.html', 'utf8')
+/* 旧版基线的唯一来源：_backup/ 里最新的一份快照；仓库根留着的同名文件（万一有人手工放回）也认 */
+function resolveLegacyHtml() {
+  const cands = []
+  const bak = '_backup'
+  if (fs.existsSync(bak)) {
+    for (const f of fs.readdirSync(bak)) {
+      if (!/^zl-cms-h5.*\.html$/i.test(f)) continue
+      const p = path.join(bak, f)
+      cands.push({ p, t: fs.statSync(p).mtimeMs })
+    }
+  }
+  if (fs.existsSync('zl-cms-h5.html')) cands.push({ p: 'zl-cms-h5.html', t: fs.statSync('zl-cms-h5.html').mtimeMs })
+  cands.sort((a, b) => b.t - a.t)
+  return cands.length ? cands[0].p : ''
+}
+
+const legacyPath = resolveLegacyHtml()
+if (!legacyPath) {
+  console.error(
+    '找不到旧版对照基线。仓库里已不再保存旧单文件，请把一份放进 _backup/（形如 zl-cms-h5.YYYYMMDD-HHmmss.html）再跑；' +
+      '缺基线时不做任何截图，避免只跑新站还被当成「比对通过」。'
+  )
+  process.exit(2)
+}
+console.log('对照基线：' + legacyPath.replace(/\\/g, '/'))
+const legacyHtml = fs.readFileSync(legacyPath, 'utf8')
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
   res.end(legacyHtml)

@@ -1,6 +1,6 @@
 # H5 月度报表实施方案
 
-> 目标文件：`zl-cms-h5.html`（单文件，无构建；本方案撰写时名为 `zl-worklog.html`，2026-12-07 更名）
+> 目标文件：`zl-cms-h5.html`（单文件，无构建；本方案撰写时名为 `zl-worklog.html`，2026-12-07 更名）。该单文件现已迁到 Vue 并移出仓库，旧快照只在本地 `_backup/`，本文作为历史实施记录保留。
 > 参照：PC 端 `Admin/monthly-work-report`、`Admin/work-status-statistics`
 > 状态：已实现（2026-12-02）；待真机/真接口联调与账号回归
 >

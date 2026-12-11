@@ -34,7 +34,7 @@ jobs:
       - name: Lint workflows
         uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
 
-      # 发布物是 Vue 版的 dist/（旧的 zl-cms-h5.html 只留档，不再参与部署）：
+      # 发布物是 Vue 版的 dist/（旧单文件已移出仓库，只在本地 _backup/ 留快照对照）：
       # Vite 按 base=/zl-cms-h5/ 打包，构建产物整目录进 _site；
       # head 里的 build 标记换成本次提交短 SHA —— 部署后的冒烟校验靠它确认线上跑的到底是哪一版
       - name: Setup Node
@@ -42,9 +42,6 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-
-      - name: Syntax check
-        run: node scripts/check.mjs
 
       - name: Build
         env:
