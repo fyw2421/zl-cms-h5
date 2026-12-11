@@ -4,7 +4,7 @@
 
 公司 CMS（zl-cms）的 PC Web 端没有适配手机，用手机浏览器打开时表格挤、按钮小、几乎没法填。这个项目把日志、研发与「我的地盘」几个模块抽出来，做成一个**独立的前端单页应用**，直接调用 PC 端同一套后端接口，在手机上完成登录、看日志、写日志、提交部门日志、新增与编辑 Bug，并只读地查需求/任务。
 
-项目最初是一个自包含的单文件 HTML（`zl-cms-h5.html`，8246 行），现已完整迁到 Vite + Vue 3 + TypeScript，**发布物是 `dist/`**。旧单文件已从仓库移除，只在本地 `_backup/` 留一份快照（该目录 gitignore，不入库不发布），需要核对旧行为时读它。
+项目最初是一个自包含的单文件 HTML（`zl-cms-h5.html`，8246 行），现已完整迁到 Vite + Vue 3 + TypeScript，**发布物是 `dist/`**。旧单文件已从仓库移除，冻结留档在本地 `reference/legacy/`（该目录 gitignore，不入库不发布），它同时是 `parity:visual` 的旧侧基线——**勿改勿删**，需要核对旧行为时读它。
 
 **它不是纯离线应用**：页面可以由 GitHub Pages 发布成网址在线访问，也可以在开发期用 Vite 开发服/预览服让同局域网手机访问，两条路都真实请求后端接口。区别只在于页面从哪里加载，以及登录态存在哪个域名下。
 
@@ -80,7 +80,7 @@ npm run preview      # 预览 dist（地址带 base 前缀）
 - `%BASE_URL%` 引用 `public/` 下的图标，构建后地址固定为 `/zl-cms-h5/favicon.svg`，不带哈希——收藏栏记的就是这个 URL，换名等于让老用户重记一次；
 - 打包产物的文件名也**固定**成 `assets/app.js`、`assets/app.css`（`vite.config.ts` 的 `rollupOptions.output`），不用 Vite 默认的内容哈希：Pages 给 HTML 的缓存是 `max-age=600`，部署后 10 分钟内老访客手里还是旧 HTML，而它引的哈希文件已被本次部署删掉，就是白屏。固定名让旧 HTML 也能取到新产物，最坏只是多用一会儿旧包；
 - 样式暂用 `src/styles/legacy.css`（从旧文件原样抽出），保证迁移期视觉零漂移；迁完再按组件拆分，不要边迁边改样式；
-- 迁移已完成：登录、路由、请求封装、登录态、**列表壳（研发 3 页 + 我的地盘 6 页的列表/筛选/分页）**、**六类详情页**、**Bug 新增/编辑（表单结构、校验、保存、删除、富文本工具栏与全屏、附件、本地草稿、添加备注）**、**日志（我的日志 + 部门日志：草稿、时段校验、工时确认、部门提交与锁定）**、**月度报表（汇总/明细、确认、导出、灯箱）**、**工作统计（按月/季度/日期段、排序、导出）**、**部门日志截图预览（canvas 绘制、灯箱、转发/复制/下载）**全部迁完，发布口径是 `dist/`。旧单文件已移出仓库（本地快照在 `_backup/`），新增页面在 `src/router/index.ts` 补路由即可。
+- 迁移已完成：登录、路由、请求封装、登录态、**列表壳（研发 3 页 + 我的地盘 6 页的列表/筛选/分页）**、**六类详情页**、**Bug 新增/编辑（表单结构、校验、保存、删除、富文本工具栏与全屏、附件、本地草稿、添加备注）**、**日志（我的日志 + 部门日志：草稿、时段校验、工时确认、部门提交与锁定）**、**月度报表（汇总/明细、确认、导出、灯箱）**、**工作统计（按月/季度/日期段、排序、导出）**、**部门日志截图预览（canvas 绘制、灯箱、转发/复制/下载）**全部迁完，发布口径是 `dist/`。旧单文件已移出仓库（冻结留档在 `reference/legacy/`，也是对照脚本的旧侧基线），新增页面在 `src/router/index.ts` 补路由即可。
 - 列表壳的三块配置全在 `src/features/lists.ts`：`LIST_FEATURES`（接口/hash/tab）、`MF_SCOPE`（每页有哪些筛选字段）、`MF_STATUS` 等词表。**加一个列表页只改配置**，不要复制组件；状态词表与红框规则（只给「紧急且未收尾」）也在同一个文件里，避免两处各写一套。
 - 详情页字段清单在 `src/features/detail.ts` 的 `MINE_DETAIL_CFG`（六个入口共用，研发三页按 alias 复用「我的」那套）；富文本与 URL 白名单在 `src/lib/html.ts`（`sanitizeRich` / `safeUrl`），**任何要渲染服务端 HTML 的地方都必须过它**，不要再写一份正则。
 - Bug 表单的模型与提交口径在 `src/features/bug.ts`：`bugPayload` 是**整条记录克隆再改可编辑字段**（`UpdateBug` 是整体覆盖，少传 `createTime` 之类只读字段会把原值冲空），并删掉四个预计/本质工时与所有空值。表单里 ID 类字段一律走 `FormSelect` 的 `picked` 事件把名称同步回 `projectName` / `resolverName` 这类冗余字段，否则会提交「新 ID + 旧姓名」。描述编辑区是 `RichEditor`，写回前必过 `sanitizeRich`。
@@ -248,13 +248,14 @@ zl-cms-h5/
 ├─ .github/workflows/
 │  └─ pages.yml              # 发布到 GitHub Pages 的工作流
 ├─ scripts/
-│  ├─ parity-visual.mjs      # 新旧逐像素对照（旧侧基线取 _backup/ 快照）
+│  ├─ parity-visual.mjs      # 新旧逐像素对照（旧侧基线取 reference/legacy/ 冻结留档）
 │  ├─ ensure-proxy.ps1       # 联网操作（push/pull）前的代理检查
 │  └─ deploy-retry.ps1       # 重跑 Pages 部署（替代推空提交的重试方式）
-├─ reference/                # PC 端只读参考源，勿改；仅在本地，不入库
-│  ├─ bundle.js              # 生产包：接口路径、axios 配置
-│  └─ worklog_component.js   # 组件源码：字段与表单规则
-└─ _backup/                  # 修订前快照（含旧单文件），非交付产物，不入库
+├─ reference/                # 只读参考源，勿改；仅在本地，不入库
+│  ├─ bundle.js              # PC 生产包：接口路径、axios 配置（契约依据）
+│  ├─ worklog_component.js   # PC 组件源码：字段与表单规则
+│  └─ legacy/                # 迁移前单文件的冻结留档：行为参考 + 对照脚本的旧侧基线，勿改勿删
+└─ _backup/                  # 修订前快照（回滚用），非交付产物，不入库
 ```
 
 ## 已知限制
@@ -270,11 +271,11 @@ zl-cms-h5/
 
 ## 维护提示
 
-- **旧单文件只在 `_backup/` 留快照**（gitignore，不入库不发布）：新改动一律落在 `src/`；需要对照旧行为时读那份快照，不要把它搬回仓库；
+- **旧单文件冻结在 `reference/legacy/`**（gitignore，不入库不发布，勿改勿删）：新改动一律落在 `src/`；需要对照旧行为时读它，不要把它搬回仓库根；
 - **卡片间距统一 4px**：首页 `#homeAll`、`#paneLog`、`#subPage`、`#wsPage`、`#minePage` 五个页面容器，以及日志页内部的 `.log-sheet`、`#paneWrite`、`#paneRead`，都用 `flex + gap:4px` 排卡，卡片自身的 `margin-bottom` 必须清零（`.card` 自带 14px，不清零就变成 18px；`.more-group` 原先是 12/9/14px 三套外边距，也已清零）。新增页面照此接入；**不要写 `#xxx:not([hidden]){display:block}` 这类规则**——它的特异性高于 `#xxx{display:flex}`，会让 `gap` 静默失效（统计页曾因此长期是 0px）；
 - 改接口前先回到 `reference/bundle.js` 核对（搜 `"/Worklog/` 与 `baseURL`），字段名再到 `reference/worklog_component.js` 交叉印证，不要照本文档硬拼；
 - 回归验证方式：先 `node --check` 校验脚本语法，再用无头浏览器渲染关键状态（登录校验提示、已加载可提交、未加载禁用、状态胶囊三态、零工时确认、部门日志三态）比对截图；草稿相关改动另需覆盖四个场景：清空内容后刷新不复活、只改状态（请假且内容为空）不丢、换账号不串、切日期/部门前落盘；
-- **视觉/交互对不对，用新旧同屏对照验，不靠肉眼**：`npm run build` 起好 `npm run preview -- --port 4173 --strictPort`，另开终端跑 `npm run parity:visual`（`scripts/parity-visual.mjs`）。它把旧单文件（基线取 `_backup/` 里最新的一份快照，缺了就报错退出，不会静默跳过）和 `dist` 放在同一视口（390×844@2x，另有两张 320 窄屏）、同一登录态、同一套假接口下各截一张，逐像素算差异，覆盖 21 个画面（首页、登录、9 个列表面、3 种详情含关注页的 `pb2012` 形态、Bug 新增/编辑、日志两标签、统计、报表、320 窄屏两张）和 13 段交互（报表切明细、首页进日志、日志切部门、切换视图抽屉、指派人抽屉、关注页进详情并核对 hash、统计排序、部门日志截图弹窗、到期提醒含提示文案断言，以及 `err-list / err-log / err-stat / err-month` 四个 500 错误态），图落 `.parity-out/`。当前基线是**全部 0.000%**；改动后只要冒红，先看 `.parity-out/<page>-old.png` 与 `-new.png` 差在哪，不要用「差不多」放过；
+- **视觉/交互对不对，用新旧同屏对照验，不靠肉眼**：`npm run build` 起好 `npm run preview -- --port 4173 --strictPort`，另开终端跑 `npm run parity:visual`（`scripts/parity-visual.mjs`）。它把旧单文件（基线取 `reference/legacy/` 的冻结留档，没有才回落 `_backup/`；两处都缺就报错退出，不会静默跳过）和 `dist` 放在同一视口（390×844@2x，另有两张 320 窄屏）、同一登录态、同一套假接口下各截一张，逐像素算差异，覆盖 21 个画面（首页、登录、9 个列表面、3 种详情含关注页的 `pb2012` 形态、Bug 新增/编辑、日志两标签、统计、报表、320 窄屏两张）和 13 段交互（报表切明细、首页进日志、日志切部门、切换视图抽屉、指派人抽屉、关注页进详情并核对 hash、统计排序、部门日志截图弹窗、到期提醒含提示文案断言，以及 `err-list / err-log / err-stat / err-month` 四个 500 错误态），图落 `.parity-out/`。当前基线是**全部 0.000%**；改动后只要冒红，先看 `.parity-out/<page>-old.png` 与 `-new.png` 差在哪，不要用「差不多」放过。全量一轮约 110 秒（3 个 context 并行），改一处不必等全量：`npm run parity:visual -- --only=err-log,home` 只跑指定条目（几秒出结果，条目名见脚本里 `pages` / `states`）；`$env:PARITY_CONC=5` 可再压到约 75 秒。等待策略是「等信号」而不是死等毫秒（load → DOM 有高度 → `document.fonts.ready` → `networkidle` → 300ms 收尾），两侧同一套判据；**别为了快把它改回固定 `waitForTimeout`**——快照一旦早于渲染完成，0.000% 就成了运气。`err-stat` 那个错误态把 `/Worklog/GetAccessibleDepartments` 也一并打 500，是因为旧版启动时的后台预热会用这条接口给自己填上部门：通与不通会让截图变成「部门 88」或「全部部门」两种，不打掉这条，这个画面在旧版侧本身就是不确定的；
 - **顶部通知条是全局的，别再往页内塞**：旧版 `#noticeArea` 在 `#mainView` 首子节点，Vue 版落在 `App.vue` 的 `<main>` 里、`RouterView` 之前（`src/components/NoticeArea.vue` + `src/lib/notices.ts`），槽位沿用旧名 `my/dept/depts/month/monthDepts/ws/storage/net`；网络类统一走 `setNetNotice()`（按 `http5xx > timeout > offline > unreachable` 取最严重一条），业务错误才落各自槽位；
 - **但统计/报表/列表页的网络错误不挂统一离线条**：旧版这三个页面在任意路由启动时都会跑后台 `bootstrap()`（拉部门 + 日志），日志一读成功就 `clearNetNotice()`，刚挂上的离线条瞬即被撤，用户实际看到的是「页内错误卡、顶部干净」。Vue 没有后台预热，所以这几页只在业务错误时挂槽位，代码里都写了注释——这是复刻观感，不是漏实现。只有日志页（自身读失败）才保留离线条。对照脚本的 `err-list / err-stat / err-month / err-log` 四个错误态就是在守这条；
 - **日志页底部红字提示要带 `class="hint"`**：旧版是 `<p class="hint" id="submitHint">`，`#submitHint` 给 12px 红色居中、`.hint` 给 `margin-top:6px`，两个一起才是旧观感；只留 id 会整体上移 6px（对照脚本 1.843% 就是它）；

@@ -5,11 +5,13 @@
  * 用法：
  *   npm run build
  *   npm run preview -- --port 4173 --strictPort --host 127.0.0.1   # 另开一个终端
- *   npm run parity:visual
+ *   npm run parity:visual                       # 全量：21 个画面 + 13 段交互
+ *   npm run parity:visual -- --only=err-log     # 只跑指定的几项，改一处不必全量等
+ *   $env:PARITY_CONC=3; npm run parity:visual   # 并发度（默认 3 个 context 并行截图）
  *
- * 旧版单文件已从仓库移除（不再发布也不再参与构建），基线取自本地 _backup/ 里最新的一份
- * zl-cms-h5*.html（该目录 gitignore，不入库不发布）；找不到就直接报错退出，不会静默跳过比对。
- * 旧文件由本脚本自己在 4174 起一个临时静态服，不改仓库里的任何文件。
+ * 旧版单文件已从仓库移除（不再发布也不再参与构建），基线优先取 reference/legacy/ 下的冻结留档
+ * （该目录 gitignore，不入库不发布），没有则回落 _backup/；两处都找不到就直接报错退出，不会静默跳过比对。
+ * 旧文件由本脚本自己在 4174 起一个临时静态服，不改仓库里的任何文件；退出时显式关服释放端口。
  * 截图落在 .parity-out/（已在 .gitignore），不污染 docs/。
  * 判定线：单页差异 ≤ 0.05% 视为一致；超过会打印文件名，人工看一眼再决定改哪边。
  */
@@ -23,17 +25,21 @@ const LEGACY_PORT = 4174
 const OUT = '.parity-out'
 if (!fs.existsSync(OUT)) fs.mkdirSync(OUT)
 
-/* 旧版基线的唯一来源：_backup/ 里最新的一份快照；仓库根留着的同名文件（万一有人手工放回）也认 */
-function resolveLegacyHtml() {
-  const cands = []
-  const bak = '_backup'
-  if (fs.existsSync(bak)) {
-    for (const f of fs.readdirSync(bak)) {
-      if (!/^zl-cms-h5.*\.html$/i.test(f)) continue
-      const p = path.join(bak, f)
-      cands.push({ p, t: fs.statSync(p).mtimeMs })
-    }
+/* 旧版基线的来源：reference/legacy/ 优先（冻结留档，勿改勿删），_backup/ 兜底；
+   仓库根万一有人手工放回同名文件也认。多处都有时取最新一份。 */
+function collectLegacy(dir) {
+  const out = []
+  if (!fs.existsSync(dir)) return out
+  for (const f of fs.readdirSync(dir)) {
+    if (!/^zl-cms-h5.*\.html$/i.test(f)) continue
+    const p = path.join(dir, f)
+    out.push({ p, t: fs.statSync(p).mtimeMs })
   }
+  return out
+}
+
+function resolveLegacyHtml() {
+  const cands = [...collectLegacy(path.join('reference', 'legacy')), ...collectLegacy('_backup')]
   if (fs.existsSync('zl-cms-h5.html')) cands.push({ p: 'zl-cms-h5.html', t: fs.statSync('zl-cms-h5.html').mtimeMs })
   cands.sort((a, b) => b.t - a.t)
   return cands.length ? cands[0].p : ''
@@ -42,18 +48,38 @@ function resolveLegacyHtml() {
 const legacyPath = resolveLegacyHtml()
 if (!legacyPath) {
   console.error(
-    '找不到旧版对照基线。仓库里已不再保存旧单文件，请把一份放进 _backup/（形如 zl-cms-h5.YYYYMMDD-HHmmss.html）再跑；' +
+    '找不到旧版对照基线。仓库里已不再保存旧单文件，请把一份放进 reference/legacy/' +
+      '（形如 zl-cms-h5.YYYYMMDD-HHmmss.html，冻结留档、勿改勿删），_backup/ 也认；' +
       '缺基线时不做任何截图，避免只跑新站还被当成「比对通过」。'
   )
   process.exit(2)
 }
 console.log('对照基线：' + legacyPath.replace(/\\/g, '/'))
 const legacyHtml = fs.readFileSync(legacyPath, 'utf8')
+/* 只跑指定条目：--only=a,b；不传就全量。清单建好后会校验命中，避免「跑了个空集」还绿。 */
+const onlyArg = process.argv.find((a) => a.startsWith('--only='))
+const only = onlyArg ? onlyArg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean) : null
+const wanted = (name) => !only || only.includes(name)
+
+const CONC = Math.max(1, Math.min(6, Number(process.env.PARITY_CONC || 3) || 3))
+
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
   res.end(legacyHtml)
 })
-await new Promise((r) => server.listen(LEGACY_PORT, '127.0.0.1', r))
+await new Promise((resolve, reject) => {
+  server.once('error', (e) => {
+    if (e && e.code === 'EADDRINUSE') {
+      console.error(
+        `端口 ${LEGACY_PORT} 被占用（多半是上一轮还没退干净）。等一两秒重跑；` +
+          `要立刻腾出来就找到占用进程结束它。`
+      )
+      process.exit(2)
+    }
+    reject(e)
+  })
+  server.listen(LEGACY_PORT, '127.0.0.1', resolve)
+})
 
 const jwt = () => {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
@@ -223,11 +249,18 @@ const states = [
   /* 错误态：接口 500 时顶部通知条的样子（曾是整块漏迁的功能） */
   ['err-list', '#/rd/bug', null, { fail: ['/ProjectBug/GetBugs'] }],
   ['err-log', '#/work/mine', null, { fail: ['/Worklog/GetWorklogs', '/Worklog/GetAccessibleDepartments'] }],
-  ['err-stat', '#/work/stat', null, { fail: ['/WorkStatistics/GetWorkStatistics', '/WorkStatistics/GetAccessibleDepartments', '/dept/GetDepts'] }],
+  /* 部门相关接口全挂：旧版统计页的部门下拉来自 /WorkStatistics/GetAccessibleDepartments，但它启动时的
+     bootstrap 还会用 /Worklog/GetAccessibleDepartments 预热日志页，那条一通就会把 viewDeptId 填成 88、
+     下拉显示「部门 88」，通不通决定了截图是「全部部门」还是「部门 88」——不把这条一起打 500，
+     这个画面在旧版里本身就不确定，比出来的 0.000% 只是运气 */
+  ['err-stat', '#/work/stat', null, { fail: ['/WorkStatistics/GetWorkStatistics', '/WorkStatistics/GetAccessibleDepartments', '/dept/GetDepts', '/Worklog/GetAccessibleDepartments'] }],
   ['err-month', '#/work/msum', null, { fail: ['/WorkReport/'] }]
 ]
 
 const browser = await chromium.launch({ channel: 'msedge' })
+
+const OLD_BASE = `http://127.0.0.1:${LEGACY_PORT}/`
+const NEW_BASE = 'http://127.0.0.1:4173/zl-cms-h5/'
 
 async function shoot(base, hash, file, action, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: opts.width || 390, height: 844 }, deviceScaleFactor: 2 })
@@ -253,9 +286,17 @@ async function shoot(base, hash, file, action, opts = {}) {
     route.fulfill({ json: mockApi(u.pathname) })
   })
   await page.goto(base + hash)
-  await page.waitForTimeout(1300)
+  /* 等「真画完」再截，而不是死等固定毫秒：load + DOM 有高度 → 字体就绪（不等的话数字列宽会漂）
+     → 网络静默 → 留 300ms 收尾过渡。新旧两侧走同一套判据，谁也不多等。 */
+  await page.waitForLoadState('load')
+  await page
+    .waitForFunction(() => document.readyState === 'complete' && !!document.body && document.body.scrollHeight > 0, null, { timeout: 15000 })
+    .catch(() => {})
+  await page.evaluate(() => (document.fonts && document.fonts.ready ? document.fonts.ready : null)).catch(() => {})
+  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+  await page.waitForTimeout(300)
   if (action) await action(page).catch(() => {})
-  await page.waitForTimeout(600)
+  await page.waitForTimeout(350)
   await page.screenshot({ path: file })
   const box = await page.evaluate(() => ({
     bodyH: document.body.scrollHeight,
@@ -282,11 +323,59 @@ function diff(a, b) {
   return { pct: (100 * n) / (A.width * A.height), note: '' }
 }
 
+/* 并行截图：一个任务 = 一张图，各自开 context，互不共享状态；结果按 key 收回，打印顺序仍按清单 */
+async function shootMany(jobs) {
+  const out = new Map()
+  let next = 0
+  const worker = async () => {
+    for (;;) {
+      const i = next++
+      if (i >= jobs.length) return
+      const j = jobs[i]
+      try {
+        out.set(j.key, await shoot(j.base, j.hash, j.file, j.act, j.opts))
+      } catch (e) {
+        out.set(j.key, { box: null, errors: [String((e && e.message) || e)], url: '' })
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(CONC, jobs.length) }, worker))
+  return out
+}
+
+function job(base, hash, file, act, opts, key) {
+  return { base, hash, file, act, opts, key }
+}
+
+const unknown = only ? only.filter((n) => !pages.some(([p]) => p === n) && !states.some(([s]) => s === n)) : []
+if (unknown.length) {
+  console.error(`--only 里有清单中不存在的条目：${unknown.join(', ')}`)
+  console.error('可用条目：' + [...pages.map(([p]) => p), ...states.map(([s]) => s)].join(', '))
+  await new Promise((r) => server.close(r))
+  process.exit(2)
+}
+
+const t0 = Date.now()
+const pickedPages = pages.filter(([name]) => wanted(name))
+const pickedStates = states.filter(([name]) => wanted(name))
+if (only) console.log(`只跑：${[...pickedPages.map(([p]) => p), ...pickedStates.map(([s]) => s)].join(', ')}`)
+console.log(`并发 ${CONC}，共 ${(pickedPages.length + pickedStates.length) * 2} 张截图`)
+
 let bad = 0
 console.log('页面')
-for (const [name, hash, opts] of pages) {
-  const o = await shoot(`http://127.0.0.1:${LEGACY_PORT}/`, hash, path.join(OUT, `${name}-old.png`), null, opts)
-  const n = await shoot('http://127.0.0.1:4173/zl-cms-h5/', hash, path.join(OUT, `${name}-new.png`), null, opts)
+const pageShots = pickedPages.flatMap(([name, hash, opts]) => [
+  job(OLD_BASE, hash, path.join(OUT, `${name}-old.png`), null, opts, `${name}|old`),
+  job(NEW_BASE, hash, path.join(OUT, `${name}-new.png`), null, opts, `${name}|new`)
+])
+const pageRes = await shootMany(pageShots)
+for (const [name] of pickedPages) {
+  const o = pageRes.get(`${name}|old`)
+  const n = pageRes.get(`${name}|new`)
+  if (!o || !n || !o.box || !n.box) {
+    bad++
+    console.log(`  ${name.padEnd(10)} 截图失败`, o && o.errors, n && n.errors)
+    continue
+  }
   const d = diff(path.join(OUT, `${name}-old.png`), path.join(OUT, `${name}-new.png`))
   const sameBox =
     o.box.bodyH === n.box.bodyH && o.box.scrollW === n.box.scrollW && o.box.clientW === n.box.clientW &&
@@ -298,9 +387,19 @@ for (const [name, hash, opts] of pages) {
 }
 
 console.log('交互态')
-for (const [name, hash, act, opts] of states) {
-  const o = await shoot(`http://127.0.0.1:${LEGACY_PORT}/`, hash, path.join(OUT, `s-${name}-old.png`), act, opts)
-  const n = await shoot('http://127.0.0.1:4173/zl-cms-h5/', hash, path.join(OUT, `s-${name}-new.png`), act, opts)
+const stateShots = pickedStates.flatMap(([name, hash, act, opts]) => [
+  job(OLD_BASE, hash, path.join(OUT, `s-${name}-old.png`), act, opts, `${name}|old`),
+  job(NEW_BASE, hash, path.join(OUT, `s-${name}-new.png`), act, opts, `${name}|new`)
+])
+const stateRes = await shootMany(stateShots)
+for (const [name, , , opts] of pickedStates) {
+  const o = stateRes.get(`${name}|old`)
+  const n = stateRes.get(`${name}|new`)
+  if (!o || !n || !o.box || !n.box) {
+    bad++
+    console.log(`  ${name.padEnd(14)} 截图失败`, o && o.errors, n && n.errors)
+    continue
+  }
   const d = diff(path.join(OUT, `s-${name}-old.png`), path.join(OUT, `s-${name}-new.png`))
   const sameHash = o.url.split('#')[1] === n.url.split('#')[1]
   if (d.pct > 0.05 || !sameHash) bad++
@@ -315,6 +414,7 @@ for (const [name, hash, act, opts] of states) {
 }
 
 await browser.close()
-server.close()
-console.log(bad === 0 ? '\n全部一致（≤0.05%）' : `\n${bad} 处需要核对，图在 ${OUT}/`)
+await new Promise((r) => server.close(r))
+const secs = ((Date.now() - t0) / 1000).toFixed(1)
+console.log(bad === 0 ? `\n全部一致（≤0.05%），用时 ${secs}s` : `\n${bad} 处需要核对，图在 ${OUT}/（用时 ${secs}s）`)
 process.exitCode = bad === 0 ? 0 : 1

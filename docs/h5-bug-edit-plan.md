@@ -1,6 +1,6 @@
 # H5 Bug 编辑功能实施方案
 
-面向维护者。目标：在手机上完成 PC 端「Bug 管理」的全部写操作，交互与字段口径一律以 `reference/bundle.js` 的 `BugManagement` 组件为准，不二次定义接口。本文撰写时目标文件是单文件版 `zl-cms-h5.html`（现已迁到 Vue，旧快照只在本地 `_backup/`）。
+面向维护者。目标：在手机上完成 PC 端「Bug 管理」的全部写操作，交互与字段口径一律以 `reference/bundle.js` 的 `BugManagement` 组件为准，不二次定义接口。本文撰写时目标文件是单文件版 `zl-cms-h5.html`（现已迁到 Vue，冻结留档在本地 `reference/legacy/`）。
 
 ## 0. 摘要
 
