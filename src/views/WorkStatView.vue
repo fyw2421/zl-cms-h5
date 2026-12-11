@@ -6,6 +6,7 @@ import { exportStatistics, fetchStatDepts, fetchStatistics } from '../api/workre
 import type { ReportDept } from '../api/workreport'
 import { authState } from '../lib/auth'
 import { isNetworkError } from '../lib/http'
+import { clearNotice, setNetNotice, setNotice } from '../lib/notices'
 import { patchViewState, readViewState } from '../lib/viewState'
 import { toast } from '../lib/toast'
 import { todayStr } from '../lib/time'
@@ -31,11 +32,16 @@ const auth = computed(() => authState.auth)
 const view0 = readViewState()
 const logDate = view0 && view0.date && /^\d{4}-\d{2}-\d{2}$/.test(String(view0.date)) ? String(view0.date) : todayStr()
 const logViewDeptId = view0 && typeof view0.viewDeptId === 'string' ? view0.viewDeptId : ''
-/* 默认部门：日志页选过的优先，否则回落登录绑定部门。
-   旧版 renderDeptSelect 在「没存过 / 存的是空」时会把查看部门设成自己的部门，
-   统计页跟着这个值走；只读存储会停在「全部部门」，与旧版不一致。 */
 const bindDeptId = computed(() => (auth.value && auth.value.deptId ? String(auth.value.deptId) : ''))
-const defaultDeptId = computed(() => logViewDeptId || bindDeptId.value)
+/* 默认部门：日志页选过的优先，否则回落登录绑定部门——但两者都必须能在已加载的部门列表里
+   找到。旧版 renderDeptSelect 就是「列表里没有就落回全部部门」，部门接口挂掉时列表为空，
+   这里必须同样停在「全部部门」，不能凭绑定部门硬拼出「部门 88」。 */
+const defaultDeptId = computed(() => {
+  if (!deptsLoaded.value) return logViewDeptId || ''
+  const ids = depts.value.map((d) => d.id)
+  if (logViewDeptId && ids.includes(logViewDeptId)) return logViewDeptId
+  return bindDeptId.value && ids.includes(bindDeptId.value) ? bindDeptId.value : ''
+})
 
 const s = reactive<WsCond>(view0 ? validWs(view0.ws) : { ...BLANK_WS })
 const depts = ref<ReportDept[]>([])
@@ -170,12 +176,16 @@ async function query(): Promise<void> {
     rows.value = list
     phase.value = list.length ? 'ok' : 'empty'
     lastKey = key.value
+    if (list.length) clearNotice(['ws'])
   } catch (e) {
     if (e instanceof Error && e.message === 'AUTH_EXPIRED') return
     if (!alive || my !== seq) return
     phase.value = 'error'
     errMsg.value = e instanceof Error ? e.message : '统计读取失败'
-    toast(isNetworkError(e) ? '读取工作统计失败：网络异常' : '读取工作统计失败：' + errMsg.value)
+    if (isNetworkError(e)) {
+      /* 旧版这里会挂统一离线条，但它的后台日志预热会在一瞬间读成功并把它撤掉，
+         用户看到的就是「没有条 + 页内报错」；Vue 不做后台预热，所以直接不挂，保持同样观感 */
+    } else setNotice('ws', 'error', '读取工作统计失败：' + errMsg.value)
   }
 }
 
@@ -266,7 +276,8 @@ async function doExport(): Promise<void> {
     await exportStatistics(rg.startDate, rg.endDate, s.deptId, wsExportName(new Date()))
   } catch (e) {
     if (e instanceof Error && e.message !== 'AUTH_EXPIRED') {
-      toast(isNetworkError(e) ? '导出失败：网络异常' : e instanceof Error ? e.message : '导出失败')
+      if (isNetworkError(e)) setNetNotice(e)
+      toast(e.message || '导出失败')
     }
   } finally {
     exporting.value = false

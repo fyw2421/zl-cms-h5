@@ -5,6 +5,7 @@ import FilterBar from '../components/FilterBar.vue'
 import ListItemCard from '../components/ListItemCard.vue'
 import BottomSheet from '../components/BottomSheet.vue'
 import { fetchFocusTree, fetchListPage, fetchModules, fetchPeople } from '../api/lists'
+import { clearNetNotice } from '../lib/notices'
 import type { Option } from '../api/lists'
 import { MF_SCOPE, featureOf, kindOf, mfEmpty, mfParams } from '../features/lists'
 import type { ListFeature, ListFilter, ListItem } from '../features/lists'
@@ -124,12 +125,14 @@ async function load(reset: boolean): Promise<void> {
     rows.value = reset ? r.list : rows.value.concat(r.list)
     total.value = r.total || rows.value.length
     phase.value = rows.value.length ? 'ok' : 'empty'
+    clearNetNotice() // 列表读成功即恢复在线（旧版只在网络类失败时挂统一提示）
   } catch (e) {
     if (my !== seq) return
     const msg = (e as Error).message
     if (msg === 'AUTH_EXPIRED') return
     phase.value = 'error'
     err.value = msg
+    /* 网络类不挂统一离线条：旧版那条会被后台日志预热瞬即撤掉，页内错误卡已是完整信息 */
   }
 }
 

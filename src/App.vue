@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toastState, toast } from './lib/toast'
+import NoticeArea from './components/NoticeArea.vue'
 import { authState, purgeAuth, warnIfExpiringSoon } from './lib/auth'
 
 const route = useRoute()
@@ -107,6 +108,8 @@ function doLogout(): void {
     </header>
 
     <main>
+      <!-- 旧版通知区在主视图最上方；空时高度 0，所以不占位 -->
+      <NoticeArea />
       <RouterView />
     </main>
 

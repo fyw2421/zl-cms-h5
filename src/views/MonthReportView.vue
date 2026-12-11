@@ -15,6 +15,7 @@ import {
 import type { ReportDept } from '../api/workreport'
 import { authState } from '../lib/auth'
 import { isNetworkError } from '../lib/http'
+import { clearNotice, setNetNotice, setNotice } from '../lib/notices'
 import { patchViewState, readViewState } from '../lib/viewState'
 import { toast } from '../lib/toast'
 import { todayStr } from '../lib/time'
@@ -163,13 +164,16 @@ function loadDepts(force = false): Promise<boolean> {
   deptsPromise = (async () => {
     try {
       depts.value = await fetchReportDepts()
+      clearNotice(['monthDepts'])
       return true
     } catch (e) {
       deptsPromise = null // 允许下次重试
       if (e instanceof Error && e.message === 'AUTH_EXPIRED') throw e
       // state.auth 里没有 deptName，兜底项只能写「我的部门」
       depts.value = bindDeptId ? [{ id: bindDeptId, deptName: '我的部门' }] : []
-      toast(
+      setNotice(
+        'monthDepts',
+        'warn',
         bindDeptId
           ? '部门列表读取失败，暂只显示「我的部门」，年份与月份仍可选。'
           : '部门列表读取失败，且当前账号未绑定部门，请联系管理员。'
@@ -257,8 +261,14 @@ async function enter(): Promise<void> {
   void query()
 }
 
-async function query(): Promise<void> {
-  const k = kind.value
+/* 报表读失败：业务错误挂 'month' 槽；网络类不挂统一离线条——旧版那条会被它的后台
+   日志预热瞬即撤掉，实际观感就是「页内报错、顶部无条」，这里保持同一结果 */
+function notifyMonthError(e: unknown): void {
+  if (isNetworkError(e)) return
+  setNotice('month', 'error', '读取月度报表失败：' + (e as Error).message)
+}
+
+async function query(): Promise<void> {  const k = kind.value
   if (!auth.value) return
   monthState()
   if (!cond.deptId) {
@@ -288,7 +298,7 @@ async function query(): Promise<void> {
     if (!alive || my !== seq[k]) return
     phase[k] = 'error'
     err[k] = monthErrText(e, cond.deptId)
-    toast(isNetworkError(e) ? '读取月度报表失败：网络异常' : '读取月度报表失败：' + monthErrText(e, cond.deptId))
+    notifyMonthError(e)
     return
   }
   status[k] = st
@@ -307,12 +317,13 @@ async function query(): Promise<void> {
     const pending = r.src ? st === 0 && perm === 'unknown' : false
     caches[k] = { key, img: r.src, status: st, pending, meta: r.src ? r.meta : null }
     phase[k] = !r.src ? 'empty' : pending ? 'permError' : 'ok'
+    if (r.src) clearNotice(['month'])
   } catch (e) {
     if (e instanceof Error && e.message === 'AUTH_EXPIRED') return
     if (!alive || my !== seq[k]) return
     phase[k] = 'error'
     err[k] = monthErrText(e, cond.deptId)
-    toast(isNetworkError(e) ? '读取月度报表失败：网络异常' : '读取月度报表失败：' + monthErrText(e, cond.deptId))
+    notifyMonthError(e)
   }
 }
 
@@ -475,7 +486,9 @@ async function doExport(): Promise<void> {
     await exportMonthReport(k, cond, monthExportName(k, safeDept, cond.year, cond.month))
   } catch (e) {
     if (e instanceof Error && e.message !== 'AUTH_EXPIRED') {
-      toast(isNetworkError(e) ? '导出失败：网络异常' : e instanceof Error ? e.message : '导出失败')
+      // 旧版口径：网络类既挂顶部通知条，也弹一次 toast（导出是用户主动动作，需要即时反馈）
+      if (isNetworkError(e)) setNetNotice(e)
+      toast(e.message || '导出失败')
     }
   } finally {
     exporting.value = false

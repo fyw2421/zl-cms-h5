@@ -6,6 +6,7 @@ import LogShotDialog from '../components/LogShotDialog.vue'
 import { confirmDeptSubmit, fetchDepts, fetchLogs, saveDeptWorklog, saveWorklog } from '../api/log'
 import { STORE_VIEW, authState } from '../lib/auth'
 import { isNetworkError } from '../lib/http'
+import { clearNetNotice, clearNotice, setNetNotice, setNotice } from '../lib/notices'
 import { safeGet } from '../lib/storage'
 import { patchViewState } from '../lib/viewState'
 import { toast } from '../lib/toast'
@@ -102,7 +103,12 @@ const deptBusy = ref(false)
 const dimensionLoading = ref(false)
 let dimensionSeq = 0
 
-const notice = ref<{ level: 'info' | 'warn' | 'error'; text: string } | null>(null)
+/* 读失败的分流口径与旧版一致：网络类并进顶部统一离线条，业务错误落到各自的槽
+   （'my' / 'dept'），两个槽互不覆盖——刷新时可能只坏一边 */
+function notifyRead(slot: 'my' | 'dept', e: unknown, prefix: string): void {
+  if (isNetworkError(e)) setNetNotice(e)
+  else setNotice(slot, 'error', prefix + (e as Error).message)
+}
 
 let draftTimer: number | null = null
 
@@ -360,18 +366,20 @@ function applyMyLogToForm(): void {
 
 async function loadDepts(): Promise<void> {
   try {
-    depts.value = await fetchDepts()
-    notice.value = null
+    const r = await fetchDepts()
+    if (r.list) {
+      depts.value = r.list
+      clearNotice(['depts', 'net']) // 读成功：网络已恢复，统一离线提示可撤
+    } else {
+      // 接口通了但没给列表（业务异常）：保留上一次的部门，只说明原因，不算网络故障
+      setNotice('depts', 'warn', '部门列表读取异常' + (r.msg ? '：' + r.msg : '') + '，当前显示的可能不是最新部门。')
+    }
   } catch (e) {
     const err = e as Error
     if (err.message === 'AUTH_EXPIRED') throw err
     depts.value = []
-    notice.value = isNetworkError(e)
-      ? { level: 'warn', text: err.message }
-      : {
-          level: 'error',
-          text: '部门列表读取失败：' + err.message + '；未绑定部门的账号暂时无法提交日志，请刷新重试。'
-        }
+    if (isNetworkError(e)) setNetNotice(e)
+    else setNotice('depts', 'error', '部门列表读取失败：' + err.message + '；未绑定部门的账号暂时无法提交日志，请刷新重试。')
   }
   if (!boundDeptId.value && !submitDeptId.value && depts.value.length) {
     submitDeptId.value = depts.value[0].id
@@ -419,7 +427,7 @@ async function loadMyLog(): Promise<{ date: string; deptId: string; rows: LogRow
   // 同一次响应就带着「该部门当日是否已提交部门日志」（任一行 isDeptSubmit=1）
   myDeptSubmitted.value = rows.some((r) => isSubmittedFlag(r.isDeptSubmit))
   myLogLoadedKey.value = reqDate + '|' + myDeptId
-  notice.value = null
+  clearNotice('my')
   applyMyLogToForm()
   return { date: reqDate, deptId: myDeptId, rows, json }
 }
@@ -444,7 +452,7 @@ async function loadDeptLogs(): Promise<void> {
       mineOnly: false,
       userId: auth.value ? String(auth.value.userId || '') : ''
     })
-    notice.value = null
+    clearNetNotice() // 部门日志读成功：恢复在线
     if (date.value !== reqDate || viewDeptId.value !== deptId) return
   } catch (e) {
     const err = e as Error
@@ -453,16 +461,17 @@ async function loadDeptLogs(): Promise<void> {
     if (!cached) throw e
     if (date.value !== reqDate || viewDeptId.value !== deptId) return
     rows = cached
-    notice.value = { level: 'warn', text: err.message } // 走缓存 = 连不上后端
+    setNetNotice(e) // 走缓存 = 连不上后端，并入统一离线提示
   }
   applyDeptRows(rows, reqDate, deptId)
 }
 
 async function refresh(): Promise<void> {
+  clearNotice(['my', 'dept'])
   let mine: { date: string; deptId: string; rows: LogRow[]; json: string } | null = null
   try {
     mine = await loadMyLog()
-    notice.value = null
+    clearNetNotice() // 我的日志读成功：恢复在线，撤掉统一离线提示
   } catch (e) {
     const err = e as Error
     if (err.message === 'AUTH_EXPIRED') return
@@ -476,16 +485,14 @@ async function refresh(): Promise<void> {
       myDeptSubmitted.value = null
       applyMyLogToForm()
       pendingDraft.value = null
-      notice.value = { level: 'warn', text: err.message }
+      setNetNotice(e) // 缓存回落也是「连不上后端」，复用读失败时的原因
     } else {
       // 没缓存又读失败：必须清掉上一天的记录，否则按钮还能提交旧内容
       myLog.value = null
       myLogLoadedKey.value = ''
       myDeptSubmitted.value = null
       applyMyLogToForm()
-      notice.value = isNetworkError(e)
-        ? { level: 'warn', text: err.message }
-        : { level: 'error', text: '读取「我的日志」失败：' + err.message }
+      notifyRead('my', e, '读取「我的日志」失败：')
     }
   }
 
@@ -510,9 +517,7 @@ async function refresh(): Promise<void> {
     deptLogs.value = []
     deptSubmitted.value = false
     deptLogKey.value = ''
-    notice.value = isNetworkError(e)
-      ? { level: 'warn', text: err.message }
-      : { level: 'error', text: '读取部门日志失败：' + err.message }
+    notifyRead('dept', e, '读取部门日志失败：')
   }
 }
 
@@ -560,9 +565,7 @@ function onDeptChange(ev: Event): void {
   loadDeptLogs().catch((e) => {
     const err = e as Error
     if (err.message === 'AUTH_EXPIRED') return
-    notice.value = isNetworkError(e)
-      ? { level: 'warn', text: err.message }
-      : { level: 'error', text: '读取部门日志失败：' + err.message }
+    notifyRead('dept', e, '读取部门日志失败：')
   })
 }
 
@@ -581,9 +584,7 @@ function onSubmitDeptChange(ev: Event): void {
     (e: Error) => {
       dimensionDone(seq)
       if (e.message === 'AUTH_EXPIRED') return
-      notice.value = isNetworkError(e)
-        ? { level: 'warn', text: e.message }
-        : { level: 'error', text: '读取「我的日志」失败：' + e.message }
+      notifyRead('my', e, '读取「我的日志」失败：')
     }
   )
 }
@@ -938,9 +939,7 @@ watch(tab, (t) => {
     loadDeptLogs().catch((e) => {
       const err = e as Error
       if (err.message === 'AUTH_EXPIRED') return
-      notice.value = isNetworkError(e)
-        ? { level: 'warn', text: err.message }
-        : { level: 'error', text: '读取部门日志失败：' + err.message }
+      notifyRead('dept', e, '读取部门日志失败：')
     })
   }
 })
@@ -956,9 +955,8 @@ onMounted(() => {
   document.addEventListener('visibilitychange', onVisibility)
   bootstrap().catch((e: Error) => {
     if (e.message === 'AUTH_EXPIRED') return
-    notice.value = isNetworkError(e)
-      ? { level: 'warn', text: e.message }
-      : { level: 'error', text: e.message }
+    if (isNetworkError(e)) setNetNotice(e)
+    else setNotice('general', 'error', e.message)
   })
 })
 
@@ -1005,7 +1003,6 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="log-body">
-          <div v-if="notice" class="notice" :class="notice.level">{{ notice.text }}</div>
 
           <!-- ===== 我的日志（写） ===== -->
           <div v-if="tab === 'mine'" id="paneWrite">
@@ -1184,7 +1181,7 @@ onBeforeUnmount(() => {
               <button id="submitBtn" class="submit" type="button" :disabled="submitDisabled" @click="submitLog">
                 {{ submitText }}
               </button>
-              <p v-if="hint" id="submitHint">{{ hint }}</p>
+              <p v-if="hint" id="submitHint" class="hint">{{ hint }}</p>
             </div>
           </div>
 

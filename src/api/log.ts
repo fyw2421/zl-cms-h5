@@ -12,12 +12,14 @@ export async function fetchLogs(date: string, deptId: string): Promise<LogRow[]>
   return Array.isArray(r.data) ? r.data : []
 }
 
-export async function fetchDepts(): Promise<LogDept[]> {
+/* 可访问部门：接口通但没给出列表要和「请求失败」分开——
+   旧版对前者只挂一条 warn 并保留上一次的列表，对后者才报错清空。
+   返回 list: null 表示业务异常（附接口 msg），由调用方决定提示口径 */
+export async function fetchDepts(): Promise<{ list: LogDept[] | null; msg?: string }> {
   const r = await api<Array<{ id: number | string; deptName?: string }>>('get', '/Worklog/GetAccessibleDepartments')
-  if (!r || r.code !== 0 || !Array.isArray(r.data)) {
-    throw new Error((r && r.msg) || '部门列表读取异常')
-  }
-  return r.data.map((d) => ({ id: String(d.id), deptName: d.deptName || '未知部门' }))
+  if (!r || r.code !== 0) throw new Error((r && r.msg) || '部门列表读取异常')
+  if (!Array.isArray(r.data)) return { list: null, msg: r.msg || '' }
+  return { list: r.data.map((d) => ({ id: String(d.id), deptName: d.deptName || '未知部门' })) }
 }
 
 export async function saveWorklog(payload: WorklogPayload): Promise<void> {

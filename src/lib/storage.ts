@@ -1,4 +1,4 @@
-import { toast } from './toast'
+import { setNotice } from './notices'
 
 /* 本机存储的唯一出入口：localStorage 在隐私模式、配额写满、被浏览器策略禁用时
    都可能直接抛异常，散落的 getItem/setItem 会让「刷新后掉登录」这类问题无从查起。 */
@@ -51,7 +51,10 @@ let storageFullNoticed = false
 function warnStorageFull(isAuth: boolean): void {
   if (storageFullNoticed) return
   storageFullNoticed = true
-  toast(
+  // 与旧版一致：存储写满是「持续状态」，挂顶部通知条而不是飘一条 toast
+  setNotice(
+    'storage',
+    'error',
     (isAuth ? '本机存储已满，登录状态可能无法在刷新后保留' : '本机存储已满，草稿可能无法保存') +
       '，请在浏览器设置中清理本站数据后重试。'
   )

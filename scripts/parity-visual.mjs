@@ -192,7 +192,12 @@ const states = [
   ['stat-sort', '#/work/stat', (p) => p.locator('.ws-sort').click()],
   ['log-shot', '#/work/dept', (p) => p.getByText('预览截图').first().click()],
   /* 到期提醒：凭证只剩 3 分钟时启动，两边都应弹同一句 toast（这条曾整段漏迁） */
-  ['expwarn', '#/', null, { expInMs: 3 * 60 * 1000 }]
+  ['expwarn', '#/', null, { expInMs: 3 * 60 * 1000 }],
+  /* 错误态：接口 500 时顶部通知条的样子（曾是整块漏迁的功能） */
+  ['err-list', '#/rd/bug', null, { fail: ['/ProjectBug/GetBugs'] }],
+  ['err-log', '#/work/mine', null, { fail: ['/Worklog/GetWorklogs', '/Worklog/GetAccessibleDepartments'] }],
+  ['err-stat', '#/work/stat', null, { fail: ['/WorkStatistics/GetWorkStatistics', '/WorkStatistics/GetAccessibleDepartments', '/dept/GetDepts'] }],
+  ['err-month', '#/work/msum', null, { fail: ['/WorkReport/'] }]
 ]
 
 const browser = await chromium.launch({ channel: 'msedge' })
@@ -213,6 +218,11 @@ async function shoot(base, hash, file, action, opts = {}) {
   }
   await page.route('**/api/**', (route) => {
     const u = new URL(route.request().url())
+    // fail 里的路径一律 500：用来验证错误态（顶部通知条）两边长得一样
+    if (opts.fail && opts.fail.some((s) => u.pathname.indexOf(s) >= 0)) {
+      route.fulfill({ status: 500, body: 'boom', headers: { 'Content-Type': 'text/plain' } })
+      return
+    }
     route.fulfill({ json: mockApi(u.pathname) })
   })
   await page.goto(base + hash)
