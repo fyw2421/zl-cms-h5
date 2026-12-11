@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { safeDel, safeGet, safeSet } from './storage'
+import { toast } from './toast'
 
 /* 登录态：有效期以服务端 JWT 的 exp 为准（实测 12 小时），
    本地「闲置 4 天」只是理论上限，先到的是服务端。 */
@@ -123,4 +124,30 @@ export function saveAuth(a: Auth): void {
 
 export function isLoggedIn(): boolean {
   return !!(authState.auth && authState.auth.token)
+}
+
+/** 快到期提示的去重键（sessionStorage：同一张票据、同一标签页只弹一次） */
+const EXPWARN_KEY = 'lw_h5_expwarn_v1'
+
+/* 剩余 ≤5 分钟时提示一次，别让用户写到一半静默掉登录。
+   去重按本次凭证的 expiresAt，而不是「弹过一次就一直不弹」：
+   重新登录换了新 exp 后会再提醒一次。 */
+export function warnIfExpiringSoon(): void {
+  const a = authState.auth
+  if (!a || !a.expiresAt) return
+  const leftMs = a.expiresAt - Date.now()
+  if (leftMs <= 0 || leftMs > 5 * 60 * 1000) return
+  let warned = ''
+  try {
+    warned = sessionStorage.getItem(EXPWARN_KEY) || ''
+  } catch {
+    warned = ''
+  }
+  if (warned === String(a.expiresAt)) return
+  try {
+    sessionStorage.setItem(EXPWARN_KEY, String(a.expiresAt))
+  } catch {
+    /* 隐私模式下写不进去就算了，最多多弹一次 */
+  }
+  toast('登录将在 ' + Math.ceil(leftMs / 60000) + ' 分钟后到期，请及时保存')
 }

@@ -6,7 +6,7 @@ import ListItemCard from '../components/ListItemCard.vue'
 import BottomSheet from '../components/BottomSheet.vue'
 import { fetchFocusTree, fetchListPage, fetchModules, fetchPeople } from '../api/lists'
 import type { Option } from '../api/lists'
-import { MF_SCOPE, featureOf, mfEmpty, mfParams } from '../features/lists'
+import { MF_SCOPE, featureOf, kindOf, mfEmpty, mfParams } from '../features/lists'
 import type { ListFeature, ListFilter, ListItem } from '../features/lists'
 import { authState } from '../lib/auth'
 
@@ -16,7 +16,7 @@ import { authState } from '../lib/auth'
 const route = useRoute()
 const router = useRouter()
 
-const kind = computed(() => `${String(route.params.domain || '')}-${String(route.params.key || '')}`)
+const kind = computed(() => kindOf(route.params.domain, route.params.key))
 const feature = computed<ListFeature | null>(() => featureOf(kind.value))
 const scope = computed(() => MF_SCOPE[kind.value] || {})
 
@@ -172,10 +172,15 @@ function openAssignee(): void {
 function openItem(payload: { id: string; src: string }): void {
   const f = feature.value
   if (!f) return
+  /* 「我的关注」是跨表聚合，详情要带源表：旧版把前缀拼在 id 前面（#/me/focus/pb2012），
+     这里照样拼，别再退回 ?src=，否则同一页会存在两种地址 */
   router.push({
     name: 'detail',
-    params: { domain: String(route.params.domain), key: String(route.params.key), id: payload.id },
-    query: payload.src ? { src: payload.src } : undefined
+    params: {
+      domain: String(route.params.domain),
+      key: String(route.params.key),
+      id: payload.src ? payload.src + payload.id : payload.id
+    }
   })
 }
 

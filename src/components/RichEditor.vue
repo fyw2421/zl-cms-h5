@@ -266,7 +266,7 @@ watch(
     <div ref="editor" class="mrt-body" contenteditable="true" data-ph="描述现象、复现步骤与期望结果" @input="emitHtml"></div>
     <div class="mrt-fs-foot">
       <span>描述随表单保存，完成后别忘点底部「保存」</span>
-      <span>{{ fsCount }} 字</span>
+      <span id="bfFsCount">{{ fsCount }} 字</span>
     </div>
 
     <!-- 段落样式：PC 是 正文/H1–H5 下拉，手机沿用底部抽屉 -->

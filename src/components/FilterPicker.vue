@@ -13,6 +13,8 @@ const props = defineProps<{
   aria?: string
   /** 按钮形态：不渲染 select，点击只 emit click */
   picker?: boolean
+  /** 给数值文本挂 id：旧样式表里有几条规则是按 id 写的（如 #mfViewText） */
+  textId?: string
 }>()
 
 const emit = defineEmits<{
@@ -31,7 +33,7 @@ function onClick(): void {
 
 <template>
   <label class="ws-pick" @click="onClick">
-    <span class="picker-val" :class="{ 'is-empty': !props.isSet }">{{ text }}</span>
+    <span class="picker-val" :id="textId" :class="{ 'is-empty': !props.isSet }">{{ text }}</span>
     <span class="picker-arrow" aria-hidden="true">
       <svg viewBox="0 0 24 24">
         <path

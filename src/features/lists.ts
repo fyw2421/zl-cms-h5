@@ -120,8 +120,15 @@ export const LIST_FEATURES: ListFeature[] = [
   { kind: 'rd-bug', key: 'bug', hash: '#/rd/bug', title: 'Bug 管理', api: '/ProjectBug/GetBugs', codeLabel: 'Bug' }
 ]
 
-export const MF_SCOPE: Record<string, Scope> = {
-  'rd-require': { kw: 1, module: 1, approval: 1, assignee: 1 },
+/* 路由里的 domain 是 rd / me，配置里的 kind 却是 rd-xxx / mine-xxx：
+   两处口径不同，换算只此一处，别再各处 `${domain}-${key}` 硬拼
+   （曾经就是这么拼的，结果「我的地盘」六页全部查不到配置、静默回首页）。 */
+export function kindOf(domain: unknown, key: unknown): string {
+  const d = String(domain || '')
+  return (d === 'me' ? 'mine-' : d + '-') + String(key || '')
+}
+
+export const MF_SCOPE: Record<string, Scope> = {  'rd-require': { kw: 1, module: 1, approval: 1, assignee: 1 },
   'rd-task': { kw: 1, module: 1, assignee: 1 },
   'rd-bug': { kw: 1, module: 1, severity: 1, assignee: 1 },
   'mine-require': { approval: 1 },

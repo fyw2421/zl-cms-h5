@@ -109,6 +109,22 @@ const stats = [
 
 const depts = [{ id: 88, deptName: '研发部' }]
 
+/* 列表行的最小公共字段：两边读同一套键，字段名若有一侧读错，卡片就会长得不一样，
+   正好能被逐像素比对抓出来（比肉眼点九个列表可靠）。 */
+const listRow = (id, code, title, statusKey, extra = {}) => ({
+  id, code, title, statusKey, statusText: '', priority: 'high',
+  proposerName: '李四', creatorName: '李四', assigneeName: '张三',
+  createTime: '2026-12-08 16:40:00', businessName: '中流 OA', moduleName: '报表',
+  taskCode: '', taskTitle: '', description: '', ...extra
+})
+const taskRows = [listRow(3011, 'TASK-2026-031', '迁移日志页并补齐草稿', 'active'), listRow(3012, 'TASK-2026-032', '部门日志截图预览', 'done', { assigneeName: '李四' })]
+const requireRows = [listRow(4011, 'REQ-2026-011', '移动端支持月度报表导出', 'active'), listRow(4012, 'REQ-2026-012', '列表筛选条件持久化', 'done')]
+const feedbackRows = [listRow(5011, 'FB-2026-005', '导出按钮在窄屏被裁切', 'active', { priority: 'high' }), listRow(5012, 'FB-2026-006', '草稿提示文案建议调整', 'done', { priority: 'low' })]
+const focusRows = [
+  listRow(2012, 'BUG-2026-012', '导出报表在 iOS Safari 下空白', 'active', { sourceId: 2012, sourceType: 'ProjectBug', priority: 'urgent', sourceName: '中流 OA' }),
+  listRow(4011, 'REQ-2026-011', '移动端支持月度报表导出', 'active', { id: 4011, sourceId: 4011, sourceType: 'ProjectRequirement', sourceName: '中流 OA' })
+]
+
 function mockApi(pathname) {
   const p = pathname.replace('/api', '')
   const json = (data, extra = {}) => ({ code: 0, data, ...extra })
@@ -117,6 +133,11 @@ function mockApi(pathname) {
   if (p === '/Worklog/ConfirmDeptWorklogSubmit') return json(true)
   if (p === '/ProjectBug/GetBugs' || p === '/ProjectBug/GetMyBugs') return json(rows, { count: rows.length })
   if (p === '/ProjectBug/GetBugById') return json(detail)
+  if (p === '/DeptTask/GetMyTasks') return json(taskRows, { count: taskRows.length })
+  if (p === '/ProjectTask/GetMyTasks' || p === '/ProjectTask/GetTasks') return json(taskRows, { count: taskRows.length })
+  if (p === '/ProjectRequirement/GetRequirements' || p === '/ProjectRequirement/GetMyRequirements') return json(requireRows, { count: requireRows.length })
+  if (p === '/Feedback/GetMyFeedbacks') return json(feedbackRows, { count: feedbackRows.length })
+  if (p === '/Focus/GetMyFocusItems') return json(focusRows, { count: focusRows.length })
   if (p === '/Attachments/lists') return json([{ id: 'a1', fileName: '报错截图.png', fileSize: 20480, filePath: 'x' }])
   if (p === '/Project/GetProjects') return json([{ id: 1, projectName: '中流 OA' }])
   if (p === '/ProjectModule/GetModuleTree') return json([{ id: 1, name: '报表', children: [] }])
@@ -131,39 +152,65 @@ function mockApi(pathname) {
   return json([])
 }
 
-/* 页面清单：hash 两边一致 */
+/* 页面清单：hash 两边一致。第三项 { noAuth: true } 表示该页不注入登录态（登录页） */
 const pages = [
   ['home', '#/'],
+  ['login', '#/login', { noAuth: true }],
   ['list-bug', '#/rd/bug'],
+  ['list-rd-req', '#/rd/require'],
+  ['list-rd-task', '#/rd/task'],
+  ['list-me-depttask', '#/me/depttask'],
+  ['list-me-focus', '#/me/focus'],
+  ['list-me-req', '#/me/require'],
+  ['list-me-task', '#/me/task'],
+  ['list-me-bug', '#/me/bug'],
+  ['list-me-problem', '#/me/problem'],
   ['detail-bug', '#/rd/bug/2012'],
+  ['detail-me-bug', '#/me/bug/2012'],
+  /* 关注页详情是旧版的 pb2012 形态（源表前缀拼在 id 前），单独比一次 */
+  ['detail-me-focus', '#/me/focus/pb2012'],
+  ['bug-new', '#/rd/bug/new'],
+  ['bug-edit', '#/rd/bug/2012/edit'],
   ['log-mine', '#/work/mine'],
   ['log-dept', '#/work/dept'],
   ['stat', '#/work/stat'],
   ['report', '#/work/msum'],
-  ['bug-new', '#/rd/bug/new']
+  /* 窄屏兜底：iPhone SE 一档，横向溢出与文字换行都在这里露出来 */
+  ['home-320', '#/', { width: 320 }],
+  ['list-320', '#/rd/bug', { width: 320 }]
 ]
 
 /* 交互态：同一串点击后再比一次，验证「点完之后」也一致 */
 const states = [
   ['report-detail', '#/work/msum', (p) => p.locator('.ws-seg button', { hasText: '明细' }).click()],
   ['home-to-log', '#/', async (p) => { await p.locator('.mine-cell', { hasText: '日志' }).first().click(); await p.waitForTimeout(700) }],
-  ['log-tab-dept', '#/work/mine', (p) => p.locator('.log-tabs button', { hasText: '部门日志' }).click()]
+  ['log-tab-dept', '#/work/mine', (p) => p.locator('.log-tabs button', { hasText: '部门日志' }).click()],
+  ['list-tab', '#/me/task', (p) => p.getByText('指派给我').first().click()],
+  ['list-assignee', '#/rd/bug', (p) => p.getByText('全部指派人').first().click()],
+  /* 关注页点进详情：不只比画面，还比落到的 hash（源表前缀有没有拼对就看这条） */
+  ['focus-to-detail', '#/me/focus', async (p) => { await p.locator('.mi-title').first().click(); await p.waitForTimeout(800) }],
+  ['stat-sort', '#/work/stat', (p) => p.locator('.ws-sort').click()],
+  ['log-shot', '#/work/dept', (p) => p.getByText('预览截图').first().click()],
+  /* 到期提醒：凭证只剩 3 分钟时启动，两边都应弹同一句 toast（这条曾整段漏迁） */
+  ['expwarn', '#/', null, { expInMs: 3 * 60 * 1000 }]
 ]
 
 const browser = await chromium.launch({ channel: 'msedge' })
 
-async function shoot(base, hash, file, action) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
+async function shoot(base, hash, file, action, opts = {}) {
+  const ctx = await browser.newContext({ viewport: { width: opts.width || 390, height: 844 }, deviceScaleFactor: 2 })
   const page = await ctx.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
-  await page.addInitScript(([token]) => {
-    localStorage.setItem(
-      'lw_h5_auth_v1',
-      JSON.stringify({ token, expiresAt: Date.now() + 3600e3, userId: '7', deptId: '88', deptName: '研发部', realName: '张三', role: 'user' })
-    )
-    localStorage.setItem('lw_h5_last_seen_v1', String(Date.now()))
-  }, [jwt()])
+  if (!opts.noAuth) {
+    await page.addInitScript(([token, expInMs]) => {
+      localStorage.setItem(
+        'lw_h5_auth_v1',
+        JSON.stringify({ token, expiresAt: Date.now() + expInMs, userId: '7', deptId: '88', deptName: '研发部', realName: '张三', role: 'user' })
+      )
+      localStorage.setItem('lw_h5_last_seen_v1', String(Date.now()))
+    }, [jwt(), opts.expInMs || 3600e3])
+  }
   await page.route('**/api/**', (route) => {
     const u = new URL(route.request().url())
     route.fulfill({ json: mockApi(u.pathname) })
@@ -177,7 +224,9 @@ async function shoot(base, hash, file, action) {
     bodyH: document.body.scrollHeight,
     scrollW: document.documentElement.scrollWidth,
     clientW: document.documentElement.clientWidth,
-    topbar: (() => { const t = document.querySelector('.topbar'); return t ? Math.round(t.getBoundingClientRect().height) : null })()
+    topbar: (() => { const t = document.querySelector('.topbar'); return t ? Math.round(t.getBoundingClientRect().height) : null })(),
+    /* 截图只看像素，说不出「提示到底有没有弹」——到期提醒这条要靠文本断言兜底 */
+    toast: (() => { const t = document.querySelector('.toast'); return t ? (t.textContent || '').trim() : '' })()
   }))
   const url = page.url()
   await ctx.close()
@@ -198,12 +247,13 @@ function diff(a, b) {
 
 let bad = 0
 console.log('页面')
-for (const [name, hash] of pages) {
-  const o = await shoot(`http://127.0.0.1:${LEGACY_PORT}/`, hash, path.join(OUT, `${name}-old.png`))
-  const n = await shoot('http://127.0.0.1:4173/zl-cms-h5/', hash, path.join(OUT, `${name}-new.png`))
+for (const [name, hash, opts] of pages) {
+  const o = await shoot(`http://127.0.0.1:${LEGACY_PORT}/`, hash, path.join(OUT, `${name}-old.png`), null, opts)
+  const n = await shoot('http://127.0.0.1:4173/zl-cms-h5/', hash, path.join(OUT, `${name}-new.png`), null, opts)
   const d = diff(path.join(OUT, `${name}-old.png`), path.join(OUT, `${name}-new.png`))
   const sameBox =
-    o.box.bodyH === n.box.bodyH && o.box.scrollW === n.box.scrollW && o.box.clientW === n.box.clientW && o.box.topbar === n.box.topbar
+    o.box.bodyH === n.box.bodyH && o.box.scrollW === n.box.scrollW && o.box.clientW === n.box.clientW &&
+    (o.box.topbar ?? 0) === (n.box.topbar ?? 0) // 登录页顶栏：旧版留节点、靠 CSS 高度 0 隐藏；Vue 直接不渲染——都是「不占位」
   if (d.pct > 0.05 || !sameBox) bad++
   console.log(`  ${name.padEnd(10)} 差异 ${d.pct < 0 ? 'n/a' : d.pct.toFixed(3) + '%'} 盒子${sameBox ? '一致' : '不一致'} ${d.note}`)
   if (!sameBox) console.log('    旧', JSON.stringify(o.box), '\n    新', JSON.stringify(n.box))
@@ -211,13 +261,20 @@ for (const [name, hash] of pages) {
 }
 
 console.log('交互态')
-for (const [name, hash, act] of states) {
-  const o = await shoot(`http://127.0.0.1:${LEGACY_PORT}/`, hash, path.join(OUT, `s-${name}-old.png`), act)
-  const n = await shoot('http://127.0.0.1:4173/zl-cms-h5/', hash, path.join(OUT, `s-${name}-new.png`), act)
+for (const [name, hash, act, opts] of states) {
+  const o = await shoot(`http://127.0.0.1:${LEGACY_PORT}/`, hash, path.join(OUT, `s-${name}-old.png`), act, opts)
+  const n = await shoot('http://127.0.0.1:4173/zl-cms-h5/', hash, path.join(OUT, `s-${name}-new.png`), act, opts)
   const d = diff(path.join(OUT, `s-${name}-old.png`), path.join(OUT, `s-${name}-new.png`))
   const sameHash = o.url.split('#')[1] === n.url.split('#')[1]
   if (d.pct > 0.05 || !sameHash) bad++
   console.log(`  ${name.padEnd(14)} 差异 ${d.pct < 0 ? 'n/a' : d.pct.toFixed(3) + '%'} 路由${sameHash ? '一致' : '不一致'}`)
+  if (name === 'focus-to-detail') console.log(`    hash ${o.url.split('#')[1]} / ${n.url.split('#')[1]}`)
+  if (opts && opts.expInMs) {
+    /* 两边都得真弹出同一句，否则「都不弹」也会是 0.000% */
+    const ok = !!o.box.toast && o.box.toast === n.box.toast
+    if (!ok) bad++
+    console.log(`    提示 ${ok ? '一致' : '不一致'}：「${o.box.toast}」 vs 「${n.box.toast}」`)
+  }
 }
 
 await browser.close()

@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toastState, toast } from './lib/toast'
-import { authState, purgeAuth } from './lib/auth'
+import { authState, purgeAuth, warnIfExpiringSoon } from './lib/auth'
 
 const route = useRoute()
 const router = useRouter()
@@ -63,6 +63,8 @@ function onResize(): void {
 onMounted(() => {
   syncStickyOffsets()
   window.addEventListener('resize', onResize)
+  // 与旧版一致：启动时若凭证剩余不足 5 分钟，提示一次「请及时保存」
+  warnIfExpiringSoon()
 })
 
 onBeforeUnmount(() => {

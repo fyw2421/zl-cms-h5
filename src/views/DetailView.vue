@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../lib/http'
 import { safeUrl, stripTags } from '../lib/html'
-import { featureOf, MINE_STATUS, MINE_TONE } from '../features/lists'
+import { featureOf, kindOf, MINE_STATUS, MINE_TONE } from '../features/lists'
 import type { ListItem } from '../features/lists'
 import { bodySections, detailCfg, kvRows, mineDay, needPcTip } from '../features/detail'
 import { deleteBug, addRemark } from '../api/bug'
@@ -18,9 +18,20 @@ import { toast } from '../lib/toast'
 const route = useRoute()
 const router = useRouter()
 
-const kind = computed(() => `${String(route.params.domain || '')}-${String(route.params.key || '')}`)
-const id = computed(() => String(route.params.id || ''))
-const src = computed(() => String(route.query.src || ''))
+const kind = computed(() => kindOf(route.params.domain, route.params.key))
+
+/* 详情地址有两种写法，都要认：
+   旧版是 #/me/focus/pb2012（源表前缀直接拼在 id 前面），
+   Vue 早期版本写成 #/me/focus/2012?src=pb。
+   两种都要能开，生成的链接统一走旧版形态——收藏夹和微信里转出去的地址才不会失效。 */
+const FOCUS_SRC_BY_PREFIX: Record<string, string> = { pt: 'ProjectTask', pr: 'ProjectRequirement', pb: 'ProjectBug', dt: 'DeptTask' }
+const rawId = computed(() => String(route.params.id || ''))
+const idInPath = computed(() => /^([a-z]{2})(\d+)$/.exec(rawId.value))
+const id = computed(() => (idInPath.value ? idInPath.value[2] : rawId.value))
+const src = computed(() => {
+  const p = idInPath.value ? idInPath.value[1] : ''
+  return FOCUS_SRC_BY_PREFIX[p] || String(route.query.src || '')
+})
 const feature = computed(() => featureOf(kind.value))
 const cfg = computed(() => detailCfg(kind.value, src.value))
 

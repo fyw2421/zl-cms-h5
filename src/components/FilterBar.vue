@@ -70,7 +70,7 @@ function onDate(ev: Event, key: 'startDate' | 'endDate'): void {
     <!-- 视图切换（queryType）：「我的任务」是标题、「指派给我」是当前视图，
          与下面真正的筛选条件形成层级；7 个四字选项塞一排等宽胶囊在 375 以下必被裁字 -->
     <div v-if="tabs.length" class="ws-row">
-      <FilterPicker picker :text="tabLabel" :is-set="true" @click="emit('open-tab')" />
+      <FilterPicker picker text-id="mfViewText" :text="tabLabel" :is-set="true" @click="emit('open-tab')" />
     </div>
 
     <div v-if="scope.kw" class="ws-row">
@@ -142,8 +142,10 @@ function onDate(ev: Event, key: 'startDate' | 'endDate'): void {
       <FilterPicker picker :text="assigneeText" :is-set="!!personHit" @click="emit('open-assignee')" />
     </div>
 
-    <!-- 我的关注：与 PC 端 8 项一一对应（来源/关联/焦点/负责人/状态/优先级/起止日期） -->
-    <div v-if="scope.group">
+    <!-- 我的关注：与 PC 端 8 项一一对应（来源/关联/焦点/负责人/状态/优先级/起止日期）
+         这四行必须留在 #mfFocusGroup 里：旧样式表给它单独一份 gap:14px，
+         摊平成 #mineFilter 的直接子元素就会挤成 0 间距（实测差 42px）。 -->
+    <div v-if="scope.group" id="mfFocusGroup">
       <div class="ws-row">
         <FilterPicker
           :text="sourceText"
