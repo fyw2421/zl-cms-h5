@@ -34,30 +34,39 @@ jobs:
       - name: Lint workflows
         uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
 
-      # 交付物是 zl-cms-h5.html 单文件；这里复制成 index.html，并把 head 里的 build 标记
-      # 换成本次提交的短 SHA —— 部署后的冒烟校验靠它确认线上跑的到底是哪一版
+      # 发布物是 Vue 版的 dist/（旧单文件已移出仓库，只在本地 _backup/ 留快照对照）：
+      # Vite 按 base=/zl-cms-h5/ 打包，构建产物整目录进 _site；
+      # head 里的 build 标记换成本次提交短 SHA —— 部署后的冒烟校验靠它确认线上跑的到底是哪一版
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
+          cache: npm
 
-      - name: Syntax check
-        run: node scripts/check.mjs
+      - name: Build
+        env:
+          # playwright 是 devDependency，只为本地验收用（channel:'msedge'，不下载浏览器）；
+          # 不跳过的话 npm ci 会额外拉 Chromium/FF/WebKit 几百 MB，部署白白变慢
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build   # = vue-tsc --noEmit && vite build，类型错在这里就红
 
       - name: Stage site
         run: |
           set -euo pipefail
           SHA=$(echo "$GITHUB_SHA" | cut -c1-12)
           mkdir -p _site
-          cp zl-cms-h5.html _site/index.html
-          # 图标必须作为真实文件发出去：收藏栏、iOS 走的都是这个 URLs，不认 head 里的 data URI
-          cp favicon.svg favicon.png _site/
+          cp -R dist/. _site/
           sed -i "s|<meta name=\"build\" content=\"local\">|<meta name=\"build\" content=\"${SHA}\">|" _site/index.html
           grep -Fq "<meta name=\"build\" content=\"${SHA}\">" _site/index.html
-          # 少了图标不会让部署失败，但线上会退回默认图标，这里提前拦住
-          grep -Fq 'href="favicon.svg"' _site/index.html
+          # 图标必须作为真实文件发出去：收藏栏、iOS 走的都是这个 URL，不认 head 里的 data URI。
+          # Vite 把 %BASE_URL% 换成 /zl-cms-h5/，所以这里按带子路径的绝对地址断言
+          grep -Fq 'href="/zl-cms-h5/favicon.svg"' _site/index.html
           test -s _site/favicon.svg
           test -s _site/favicon.png
+          ls _site/assets/*.js > /dev/null
 
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0

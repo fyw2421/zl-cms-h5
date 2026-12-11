@@ -1,0 +1,84 @@
+/* 富文本与 URL 的安全边界：这两件事一旦写错就是 XSS，所以集中在一个文件里，
+   别在业务组件里各写一份正则。规则照旧实现逐条搬过来，没有放宽。 */
+
+export function escapeHtml(s: unknown): string {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+export function stripTags(s: unknown): string {
+  return String(s || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/* 放行 http/https/mailto、站内相对路径，以及常见位图的 data:image（后端可能存 base64 内联图）；
+   拒绝 javascript:/data:text/html/data:image/svg+xml/vbscript: 等一切可执行协议。
+   probe 去掉控制字符再判 scheme，防止 java\nscript: 之类绕过；返回原串不改 URL 内容。 */
+export function safeUrl(u: unknown): string {
+  const s = String(u == null ? '' : u).trim()
+  if (!s) return ''
+  const probe = s.replace(/[\u0000-\u0020\u007f]/g, '')
+  const m = /^([a-z][a-z0-9+.-]*):/i.exec(probe)
+  if (!m) return s // 无 scheme：站内相对路径 / 锚点，放行
+  const scheme = m[1].toLowerCase()
+  if (scheme === 'http' || scheme === 'https' || scheme === 'mailto') return s
+  if (scheme === 'data' && /^data:image\/(png|jpe?g|gif|webp);/i.test(probe)) return s
+  return ''
+}
+
+/* 富文本白名单：只留实测出现过的标签，属性只放 href/src，其余一律剥掉 */
+const RICH_TAGS = [
+  'p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'h1', 'h2', 'h3', 'h4', 'h5',
+  'ul', 'ol', 'li', 'blockquote', 'code', 'pre', 'a', 'img', 'span', 'div'
+]
+
+export function sanitizeRich(html: unknown): string {
+  let t = String(html || '')
+  t = t.replace(/<!--[\s\S]*?-->/g, '')
+  t = t
+    .replace(/<(script|style|iframe|object|embed|form|input|textarea|select)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|style|iframe|object|embed|form|input|textarea|select)[^>]*>/gi, '')
+  t = t.replace(/<\/?([a-zA-Z0-9]+)((?:\s+[^>]*)?)>/g, (m, rawTag: string, attrs: string) => {
+    const tag = rawTag.toLowerCase()
+    if (RICH_TAGS.indexOf(tag) < 0) return ''
+    if (m.charAt(1) === '/') return '</' + tag + '>'
+    let keep = ''
+    if (tag === 'a') {
+      const h = /\shref\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs || '')
+      const u = safeUrl(h ? h[2] || h[3] || h[4] || '' : '')
+      if (!u) return ''
+      keep = ' href="' + escapeHtml(u) + '" target="_blank" rel="noopener"'
+    }
+    if (tag === 'img') {
+      const s = /\ssrc\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs || '')
+      const src = safeUrl(s ? s[2] || s[3] || s[4] || '' : '')
+      if (!src) return ''
+      keep = ' src="' + escapeHtml(src) + '" alt="描述图片"'
+    }
+    return '<' + tag + keep + '>'
+  })
+  return t
+}
+
+/* 详情正文：白名单洗一遍，截图单独成块并链到原图
+   （长截图被限高后只有几十像素宽，必须能点开看全图） */
+export function richText(html: unknown): string {
+  let s = sanitizeRich(html)
+  if (!stripTags(s) && !/<img\b/i.test(s)) return ''
+  s = s.replace(/<img\b[^>]*>/gi, (m) => {
+    const src = /\bsrc\s*=\s*"([^"]*)"/i.exec(m) || /\bsrc\s*=\s*'([^']*)'/i.exec(m)
+    const u = src ? src[1] : ''
+    if (!u) return ''
+    return (
+      '<div class="md-img"><a href="' + u + '" target="_blank" rel="noopener" title="点开查看原图">' +
+      '<img src="' + u + '" alt="描述图片" loading="lazy"></a></div>'
+    )
+  })
+  return s
+}

@@ -1,12 +1,14 @@
-# 工程说明（zl-cms-h5.html）
+# 工程说明（Vite + Vue 3 + TypeScript）
 
 面向维护者。给使用者看的说明在 [`../README.md`](../README.md)。
 
-公司 CMS（zl-cms）的 PC Web 端没有适配手机，用手机浏览器打开时表格挤、按钮小、几乎没法填。这个项目把日志、研发与「我的地盘」几个模块抽出来，做成一个**自包含单文件 HTML**，直接调用 PC 端同一套后端接口，在手机上完成登录、看日志、写日志、提交部门日志、新增与编辑 Bug，并只读地查需求/任务。
+公司 CMS（zl-cms）的 PC Web 端没有适配手机，用手机浏览器打开时表格挤、按钮小、几乎没法填。这个项目把日志、研发与「我的地盘」几个模块抽出来，做成一个**独立的前端单页应用**，直接调用 PC 端同一套后端接口，在手机上完成登录、看日志、写日志、提交部门日志、新增与编辑 Bug，并只读地查需求/任务。
 
-**它不是纯离线应用**：单文件可以离线拷到手机直接打开（`file://`）、可以由 GitHub Pages 发布成网址在线访问、也可以在开发期用 PC 起的本地服务让同局域网手机访问，三条路都真实请求后端接口。区别只在于页面从哪里加载，以及登录态存在哪个域名下。
+项目最初是一个自包含的单文件 HTML（`zl-cms-h5.html`，8246 行），现已完整迁到 Vite + Vue 3 + TypeScript，**发布物是 `dist/`**。旧单文件已从仓库移除，冻结留档在本地 `reference/legacy/`（该目录 gitignore，不入库不发布），它同时是 `parity:visual` 的旧侧基线——**勿改勿删**，需要核对旧行为时读它。
 
-- 交付物：`zl-cms-h5.html`（单文件，内联 CSS/JS，无外部依赖，双击即可打开）
+**它不是纯离线应用**：页面可以由 GitHub Pages 发布成网址在线访问，也可以在开发期用 Vite 开发服/预览服让同局域网手机访问，两条路都真实请求后端接口。区别只在于页面从哪里加载，以及登录态存在哪个域名下。
+
+- 交付物：`dist/`（`index.html` + `assets/app.js` + `assets/app.css` + 图标），由 `npm run build` 现建
 - 设计取向：375px 窄屏起步，≥768px 扩屏；正文 ≥14px、输入框 ≥16px，所有可点区域满足手指点击尺寸
 
 ## 页面与路由
@@ -39,40 +41,66 @@
 
 部署细节、启用条件见下方「发布与部署」。
 
-### 方式二：离线（本地文件）
+### 方式二：局域网（本地开发调试，改完即刷）
 
-1. 把 `zl-cms-h5.html` 传到手机（微信/文件传输/数据线均可），用浏览器打开 `file://` 地址；
-2. 登录态与 Pages 域名**不共享**，两种方式各自登录一次，互不迁移；
-3. 页面加载不依赖任何外部资源，断网也能打开界面，但登录与提交必须联网。
-
-### 方式三：局域网（本地开发调试，改完即刷）
-
-开发期反复改样式时，比每次传文件到手机用 `file://` 打开高效：PC 上起一个静态服务，手机连**同一 WiFi** 直接访问，改完 HTML 后**手机刷新即可**看到效果。
-
-在 PC 的 PowerShell 或 CMD 中执行（需已安装 Python，命令即 `python`）：
+开发期反复改样式时，比每次等部署快得多：PC 上起 Vite 预览服或开发服，手机连**同一 WiFi** 直接访问，改完**手机刷新即可**看到效果。
 
 ```powershell
 cd C:\Users\ShenLan-Wai\Desktop\tmp\zl-cms-h5
-python -m http.server 8000 --bind 0.0.0.0
+npm run build
+npx vite preview --host 0.0.0.0 --port 8000
 ```
 
-看到 `Serving HTTP on 0.0.0.0 port 8000` 即启动成功。手机浏览器打开（IP 以本机实际联网网卡为准，下面是本机实测值）：
+手机浏览器打开（IP 以本机实际联网网卡为准，下面是本机实测值）：
 
 ```
-http://192.168.0.62:8000/zl-cms-h5.html
+http://192.168.0.62:8000/zl-cms-h5/
 ```
 
+- 地址里的 `/zl-cms-h5/` 是 `vite.config.ts` 的 `base`，漏了就 404；开发期也可以直接 `npm run dev -- --host` 走热更新，地址同样是 `/zl-cms-h5/`；
 - 端口被占用就换一个（命令里的 `8000` 与访问地址里的端口同步改）；按 **Ctrl+C** 停止服务。
 - 首次运行 Windows 防火墙可能弹窗，勾选「专用网络」并允许访问，否则手机连不上。
-- 登录态按域名隔离：此地址与 `file://`、Pages 三者**互不相通**，首次打开需重新登录一次，属正常现象。
+- 登录态按域名隔离：此地址与 Pages **互不相通**，首次打开需重新登录一次，属正常现象。
 - 手机连不上时先确认在同一 WiFi、PC 防火墙已放行；页面停在「手机当前未联网」则查手机网络，停在「无法连接到服务器」则查服务是否启动、手机能否访问外网及后端白名单。
 
-**前提：后端允许跨域。** 该 API 的 `OPTIONS` 预检实测返回 `204` 且带 `Access-Control-Allow-Origin: *`、`Access-Control-Allow-Headers: authorization,content-type`，因此 `file://`（`Origin: null`）、Pages 域名（`https://fyw2421.github.io`）以及局域网地址（`http://192.168.x.x:8000`）都能直连。如果后端后续收紧 CORS，页面会停在「无法连接到服务器」（fetch 抛错但设备显示在线），需同步调整白名单。
+**前提：后端允许跨域。** 该 API 的 `OPTIONS` 预检实测返回 `204` 且带 `Access-Control-Allow-Origin: *`、`Access-Control-Allow-Headers: authorization,content-type`，因此 Pages 域名（`https://fyw2421.github.io`）与局域网地址（`http://192.168.x.x:8000`）都能直连。如果后端后续收紧 CORS，页面会停在「无法连接到服务器」（fetch 抛错但设备显示在线），需同步调整白名单。
+
+### 方式三：本地工程（Vite 开发服 / 预览服）
+
+```powershell
+cd C:\Users\ShenLan-Wai\Desktop\tmp\zl-cms-h5
+npm install          # 首次
+npm run dev          # 开发服，改完热更新
+npm run build        # 类型检查 + 产物到 dist/
+npm run preview      # 预览 dist（地址带 base 前缀）
+```
+
+- **base 必须是 `/zl-cms-h5/`**（`vite.config.ts`），站点在仓库子路径下，漏了就是全站 404 白屏；
+- 路由用 **hash 模式**：Pages 没有 SPA fallback，history 模式刷新子路径直接 404；hash 也保住了旧版 `#/rd/bug/12/edit` 这类深链写法；
+- `%BASE_URL%` 引用 `public/` 下的图标，构建后地址固定为 `/zl-cms-h5/favicon.svg`，不带哈希——收藏栏记的就是这个 URL，换名等于让老用户重记一次；
+- 打包产物的文件名也**固定**成 `assets/app.js`、`assets/app.css`（`vite.config.ts` 的 `rollupOptions.output`），不用 Vite 默认的内容哈希：Pages 给 HTML 的缓存是 `max-age=600`，部署后 10 分钟内老访客手里还是旧 HTML，而它引的哈希文件已被本次部署删掉，就是白屏。固定名让旧 HTML 也能取到新产物，最坏只是多用一会儿旧包；
+- 样式暂用 `src/styles/legacy.css`（从旧文件原样抽出），保证迁移期视觉零漂移；迁完再按组件拆分，不要边迁边改样式；
+- 迁移已完成：登录、路由、请求封装、登录态、**列表壳（研发 3 页 + 我的地盘 6 页的列表/筛选/分页）**、**六类详情页**、**Bug 新增/编辑（表单结构、校验、保存、删除、富文本工具栏与全屏、附件、本地草稿、添加备注）**、**日志（我的日志 + 部门日志：草稿、时段校验、工时确认、部门提交与锁定）**、**月度报表（汇总/明细、确认、导出、灯箱）**、**工作统计（按月/季度/日期段、排序、导出）**、**部门日志截图预览（canvas 绘制、灯箱、转发/复制/下载）**全部迁完，发布口径是 `dist/`。旧单文件已移出仓库（冻结留档在 `reference/legacy/`，也是对照脚本的旧侧基线），新增页面在 `src/router/index.ts` 补路由即可。
+- 列表壳的三块配置全在 `src/features/lists.ts`：`LIST_FEATURES`（接口/hash/tab）、`MF_SCOPE`（每页有哪些筛选字段）、`MF_STATUS` 等词表。**加一个列表页只改配置**，不要复制组件；状态词表与红框规则（只给「紧急且未收尾」）也在同一个文件里，避免两处各写一套。
+- 详情页字段清单在 `src/features/detail.ts` 的 `MINE_DETAIL_CFG`（六个入口共用，研发三页按 alias 复用「我的」那套）；富文本与 URL 白名单在 `src/lib/html.ts`（`sanitizeRich` / `safeUrl`），**任何要渲染服务端 HTML 的地方都必须过它**，不要再写一份正则。
+- Bug 表单的模型与提交口径在 `src/features/bug.ts`：`bugPayload` 是**整条记录克隆再改可编辑字段**（`UpdateBug` 是整体覆盖，少传 `createTime` 之类只读字段会把原值冲空），并删掉四个预计/本质工时与所有空值。表单里 ID 类字段一律走 `FormSelect` 的 `picked` 事件把名称同步回 `projectName` / `resolverName` 这类冗余字段，否则会提交「新 ID + 旧姓名」。描述编辑区是 `RichEditor`，写回前必过 `sanitizeRich`。
+- 上传不能走 `api()`（那条通道固定发 JSON 且手写 Content-Type），统一用 `src/lib/upload.ts`：multipart、60 秒上限、401 与 `code:-2` 认过期、413/415 单独给话术；附件 ≤50MB、最多 10 个、29 项可执行/脚本 MIME 一律拒收，**别为了「方便」加白名单**。
+- 本地草稿在 `src/features/bugDraft.ts`（键 `lw_h5_bug_draft_v1`，按「用户 + 记录」隔离、7 天过期）：编辑态只比服务端 `modifyTime` 是否变了，不拿本机时钟跟服务端字符串比；已有草稿还没恢复/丢弃又编辑时按「这一项这次动没动」合并，否则空标题会把旧描述冲掉。
+- 日志页在 `src/views/LogView.vue`（`#/work/mine`、`#/work/dept` 同一组件两个标签）。纯逻辑在 `src/features/log.ts`：状态词表、`baseFormFor`/`draftDirty`（草稿脏不脏的唯一判据）、`validateForm`（正文、5 分钟倍数、先后、交叉、当天结束不晚于现在）、`buildSubmitPayload`（`workTimeSlots` 拼成 `日期 HH:mm`，`userId`/`deptId` 必须是数字）。时间口径在 `src/lib/time.ts`，与旧单文件逐行一致，**不要在组件里另写一套取整/换算**。
+- 日志草稿键是 `lw_h5_draft_<userId>|<date>|<提交部门|查看部门>`，400ms 防抖 + 离开页面同步落盘；切日期/提交部门前必须先 `flushDraft()`，`dimensionLoading` 期间只允许落「相对初始态为脏」的表单，否则会把旧内容写成新维度的草稿。业务缓存（`lw_h5_cache_<date>_<dept|all|mine_x>`）超 2MB 时按用途降级：`mine_` 只留自己那行并折叠 `isDeptSubmit`，部门视图不缓存。
+- 部门日志提交后 `isDeptSubmit=1` 即全表只读：正文 `readonly`、时段换成 `.slot-ro` 文本块（点击给 toast）、按钮改陈述句「日志已锁定」；`editorOverlay` 的「完成」也必须按锁定态回滚，否则会绕过只读并落草稿。
+- **子页全屏（收顶栏）统一在 `src/App.vue` 管**：`route.name` 不是 `home`/`login` 就给 `body` 加 `sub-screen`、把 `--topbar-h` 归零，首页则实测 `.topbar` 高度写回变量。旧样式表的 `body.sub-screen .topbar{display:none}`、`main` 内距与 `.sub-head{top:var(--topbar-h)}` 都挂在这两个量上——**页面不要自己加 `sub-screen`、也不要把 48px 写死**，否则返回条会悬空或顶栏收不干净。
+- 月度报表在 `src/views/MonthReportView.vue`（`#/work/msum` 与 `#/work/mdetail` 同页两段，切段用 `router.replace`，返回键直接回首页）。纯逻辑在 `src/features/workreport.ts`：接口表、文件名、`validMonthView`（存储里 summary/detail 两份条件合并成一份）、`monthParams`、宽表判定 `isWideReport`。默认条件**从日志页当前日期与查看部门派生**，用户在报表里手改过就 `pinned`；报表部门列表与日志的可访问部门不同源（`/dept/GetDepts` vs `/Worklog/GetAccessibleDepartments`），列表里没有的部门不能硬塞。查看未确认报表要 `work:status` 权限：无权限且未确认时是 `blocked` 锁定态，权限校验失败重试一次后进 30s 冷却（`PERM_COOLDOWN_MS`），别改成每次进页都压两次 6s 超时。
+- 报表灯箱是 `src/components/ReportLightbox.vue`：服务端 base64 PNG，双指缩放/拖动/双击/滚轮/方向键，返回键与 ✕ 行为一致——打开时 `history.pushState`，关闭走 `history.back()`，`popstate` 里才真正收起。保存按 data URL 的 MIME 解码成 Blob，别直接 `<a download>` 指 data URL（微信不认）。
+- 工作统计在 `src/views/WorkStatView.vue`（`#/work/stat`）。三种查询方式最后都归一成 `startDate`/`endDate`（`wsRange`）：按月=当月 1 日到月末、按季度=季首到季末、按日期段=手填；`deptIds` 只在选了部门时传。排序是前端排（`sortWsRows`，姓名走 `localeCompare('zh-Hans-CN')`），再点同一项反向。**筛选控件变更不要再调 `wsState()`**——那会把刚选的值覆盖回默认（旧版是直接读控件值），只在进入页面派生默认值时调用一次。
+- 日志页、月度报表、工作统计共用 `lw_h5_view_v1` 一只抽屉：读写一律走 `src/lib/viewState.ts` 的 `readViewState` / `patchViewState`（合并写）。谁都不许整体覆盖，否则会把别的页面的 `date` / `monthView` / `ws` 抹掉。
+- 部门日志截图在 `src/features/logShot.ts`（纯绘制）+ `src/components/LogShotDialog.vue`（弹窗、灯箱、转发/复制/下载）。画布规格是 PC 端真机实测值（1130 宽、1000 表宽居中、列宽 60/100/80/630/130、表头 `#f5f5f5`/17px、正文 16px、行高 26/29、`\t` 按 8 字符制表位展开），**改动前先对照旧文件 `SHOT_*` 常量，别按眼睛调**。门槛是 `GET /Worklog/ConfirmDeptWorklogSubmit`（`deptId` 传字符串），返回真才允许预览；提交部门日志成功后自动开一次预览。
+- 截图弹窗关闭即把画布置 0×0 并清掉 PNG/objectURL 缓存（常态 5–7MB，截断到 8000px 时可达 36MB）；同一份 Blob 在转发、复制、下载、灯箱之间复用。左钮按环境三态：支持文件分享→「转发」、桌面安全上下文→「复制截图」、否则隐藏；**移动端不给复制**（微信聊天框不收粘贴图片）。`Quark/UC/QQ` 浏览器的 `navigator.share` 是空壳，直接按不支持处理，另有 2.5 秒无响应兜底提示。
 
 ## 发布与部署（GitHub Pages）
 
 - 部署方式：**GitHub Actions**（`.github/workflows/pages.yml`），只在 `push main` 或手动触发时运行；
-- 产物：workflow 把 `zl-cms-h5.html` 复制成 `_site/index.html` 上传，并把 head 里的 `<meta name="build" content="local">` 换成本次提交短 SHA；`reference/`、`scripts/`、文档都不会被发布；
+- 产物：workflow 先 `npm ci` + `npm run build`（含 `vue-tsc` 类型检查），再把 `dist/` 整个装进 `_site/` 上传；head 里的 `<meta name="build" content="local">` 换成本次提交短 SHA。图标断言按带子路径的绝对地址（`href="/zl-cms-h5/favicon.svg"`），因为它由 `%BASE_URL%` 展开；`reference/`、`scripts/`、文档、`_backup/` 都不会被发布（`_backup/` 已在 gitignore，CI 里也拿不到）；
 - 流水线自检：所有 action 钉到 commit SHA（防上游改行为）、`actionlint` 检查 workflow 本身、部署后用冒烟校验拉线上页面比对 `build` 标记（防止「部署显示成功、站点仍是旧包」的假绿）；
 - 部署红了用 `scripts/deploy-retry.ps1` 重跑（`-List 5` 看最近几次、`-Latest` 重跑最新一次，需要 `GITHUB_TOKEN`），不要往 `main` 推空提交；
 - 访问地址：`https://fyw2421.github.io/zl-cms-h5/`（根路径即页面，无需带文件名）；
@@ -87,7 +115,7 @@ http://192.168.0.62:8000/zl-cms-h5.html
 - `reference/bundle.js`：搜 `"/Worklog/` 可一次列出全部日志接口（`reference/worklog_component.js` 里没有任何接口路径，不要在那里找）；搜 `"/ProjectRequirement/`、`"/ProjectTask/`、`"/ProjectBug/`、`"/DeptTask/`、`"/Feedback/`、`"/Focus/` 可列出列表页接口；搜 `baseURL` 取基址与 axios 配置；**不要**用 `sft(` / `lft(` 这类压缩后的函数名当锚点，它们每次构建都会变。
 - `reference/worklog_component.js`：未压缩、可读，用来核对字段名与表单规则（工时、状态、时间段、部门提交标记），不含路径。
 
-判断本页实际在调哪些接口，直接看 `zl-cms-h5.html` 里的 `api('get' | 'post', …)` 调用点，这是唯一权威来源。
+判断本页实际在调哪些接口，直接看页面组件与 `src/api/` 里的调用点，字段名再到 `reference/` 的 PC 参考源交叉核对。
 
 ## 业务规则（日志）
 
@@ -210,27 +238,31 @@ Bug 是手机端唯一可写的研发对象，能力面按 PC `BugManagement` �
 
 ```
 zl-cms-h5/
-├─ zl-cms-h5.html            # 交付物：单文件页面
+├─ index.html                # Vue 工程入口（Vite 构建成 dist/）
+├─ src/                      # 视图、组件、api、features、styles
 ├─ README.md                 # 给使用者看的说明
 ├─ AGENTS.md                 # 给 AI 代理的约定（分支与发布）
 ├─ docs/
-│  ├─ h5-development.md      # 本文件：工程口径
-│  └─ h5-monthly-report-plan.md  # 月度报表实施方案（历史记录）
+│  └─ h5-development.md      # 本文件：工程口径（迁移期那两份实施方案已删，结论都并进来了）
 ├─ .github/workflows/
 │  └─ pages.yml              # 发布到 GitHub Pages 的工作流
 ├─ scripts/
+│  ├─ parity-visual.mjs      # 新旧逐像素对照（旧侧基线取 reference/legacy/ 冻结留档）
 │  ├─ ensure-proxy.ps1       # 联网操作（push/pull）前的代理检查
 │  └─ deploy-retry.ps1       # 重跑 Pages 部署（替代推空提交的重试方式）
-├─ reference/                # PC 端只读参考源，勿改；仅在本地，不入库
-│  ├─ bundle.js              # 生产包：接口路径、axios 配置
-│  └─ worklog_component.js   # 组件源码：字段与表单规则
-└─ _backup/                  # 修订前快照，非交付产物（按需新建，不入库）
+├─ reference/                # 只读参考源，勿改；仅在本地，不入库
+│  ├─ bundle.js              # PC 生产包：接口路径、axios 配置（契约依据）
+│  ├─ worklog_component.js   # PC 组件源码：字段与表单规则
+│  └─ legacy/                # 迁移前单文件的冻结留档：行为参考 + 对照脚本的旧侧基线，勿改勿删
 ```
+
+图标只有 `public/favicon.svg`、`public/favicon.png`（外加登录页用的 `public/logo.png`）一份，仓库根不再放同名副本——那是单文件时代给 Pages 直接取的，迁到 Vite 后只会成为两份需要同步的重复文件。
 
 ## 已知限制
 
 - **未实现**：撤销部门日志、日志页按姓名筛选（列表页已能按人筛：研发三页与「我的关注」的负责人都是全量人员抽屉 + 姓名搜索）；
-- 部门日志截图预览/转发/下载已实现：提交成功自动预览，已提交状态可随时打开；点图片或左上「预览」进入全屏灯箱放大（手机双指捏合/拖拽，桌面滚轮），点遮罩或 ✕ 退出；左钮按环境两档——**移动端（安卓 / iOS / 鸿蒙）只给「转发」（浏览器真支持文件分享时）或直接隐藏、只留「下载截图」**，复制到剪贴板在微信移动端贴不出来，不给假入口；**桌面端才显示「复制截图」**；夸克/UC/QQ 浏览器这类把 `navigator.share` 做成空壳（`canShare` 报 true 但点了不弹面板）的，一律降级为下载，其他浏览器另有 2.5 秒无响应兜底提示；移动端截图弹窗底部常驻一行提示「预览时，长按图片可尝试分享，不成功请用「下载截图」」——长按菜单是浏览器原生 UI，网页探测不到，所以只写「可尝试」并给下载兜底；
+- 部门日志截图预览/转发/下载已实现（Vue 版在 `LogShotDialog.vue`，不再依赖旧页面）：提交成功自动预览，已提交状态可随时打开；点图片或左上「预览」进入全屏灯箱放大（手机双指捏合/拖拽，桌面滚轮），点遮罩或 ✕ 退出；左钮按环境两档——**移动端（安卓 / iOS / 鸿蒙）只给「转发」（浏览器真支持文件分享时）或直接隐藏、只留「下载截图」**，复制到剪贴板在微信移动端贴不出来，不给假入口；**桌面端才显示「复制截图」**；夸克/UC/QQ 浏览器这类把 `navigator.share` 做成空壳（`canShare` 报 true 但点了不弹面板）的，一律降级为下载，其他浏览器另有 2.5 秒无响应兜底提示；移动端截图弹窗底部常驻一行提示「预览时，长按图片可尝试分享，不成功请用「下载截图」」——长按菜单是浏览器原生 UI，网页探测不到，所以只写「可尝试」并给下载兜底；
+- **发布口径已切到 `dist/`**：`pages.yml` 先 `npm ci && npm run build`，再把 `dist/` 装进 `_site/`；旧单文件已移出仓库，不再发布也不参与构建。CI 里没有 `vite preview`，所以本地要模拟发布就 `npm run build` 后用 `npx vite preview --outDir _site` 起在 4180 看 `http://127.0.0.1:4180/zl-cms-h5/`；
 - 登录接口的 4 位图形验证码字段在 PC 端也只做前端展示、不随请求发送，本页同样未做；
 - 新增时间段与现有时间段冲突时只提示、不阻塞（与 PC 端行为保持一致）；
 - 页面不发起任何后台轮询，数据仅在进入页面、切换日期/部门/视图、点查询后刷新;
@@ -239,10 +271,18 @@ zl-cms-h5/
 
 ## 维护提示
 
-- 单文件自包含：CSS 在 `<style>`、JS 在 `<script>`，不拆 js/css 文件；改动后直接覆盖原文件即可；
+- **旧单文件冻结在 `reference/legacy/`**（gitignore，不入库不发布，勿改勿删）：新改动一律落在 `src/`；需要对照旧行为时读它，不要把它搬回仓库根；
 - **卡片间距统一 4px**：首页 `#homeAll`、`#paneLog`、`#subPage`、`#wsPage`、`#minePage` 五个页面容器，以及日志页内部的 `.log-sheet`、`#paneWrite`、`#paneRead`，都用 `flex + gap:4px` 排卡，卡片自身的 `margin-bottom` 必须清零（`.card` 自带 14px，不清零就变成 18px；`.more-group` 原先是 12/9/14px 三套外边距，也已清零）。新增页面照此接入；**不要写 `#xxx:not([hidden]){display:block}` 这类规则**——它的特异性高于 `#xxx{display:flex}`，会让 `gap` 静默失效（统计页曾因此长期是 0px）；
 - 改接口前先回到 `reference/bundle.js` 核对（搜 `"/Worklog/` 与 `baseURL`），字段名再到 `reference/worklog_component.js` 交叉印证，不要照本文档硬拼；
 - 回归验证方式：先 `node --check` 校验脚本语法，再用无头浏览器渲染关键状态（登录校验提示、已加载可提交、未加载禁用、状态胶囊三态、零工时确认、部门日志三态）比对截图；草稿相关改动另需覆盖四个场景：清空内容后刷新不复活、只改状态（请假且内容为空）不丢、换账号不串、切日期/部门前落盘；
+- **视觉/交互对不对，用新旧同屏对照验，不靠肉眼**：`npm run build` 起好 `npm run preview -- --port 4173 --strictPort`，另开终端跑 `npm run parity:visual`（`scripts/parity-visual.mjs`）。它把旧单文件（基线取 `reference/legacy/` 的冻结留档，没有才回落 `_backup/`；两处都缺就报错退出，不会静默跳过）和 `dist` 放在同一视口（390×844@2x，另有两张 320 窄屏）、同一登录态、同一套假接口下各截一张，逐像素算差异，覆盖 21 个画面（首页、登录、9 个列表面、3 种详情含关注页的 `pb2012` 形态、Bug 新增/编辑、日志两标签、统计、报表、320 窄屏两张）和 13 段交互（报表切明细、首页进日志、日志切部门、切换视图抽屉、指派人抽屉、关注页进详情并核对 hash、统计排序、部门日志截图弹窗、到期提醒含提示文案断言，以及 `err-list / err-log / err-stat / err-month` 四个 500 错误态），图落 `.parity-out/`。当前基线是**全部 0.000%**；改动后只要冒红，先看 `.parity-out/<page>-old.png` 与 `-new.png` 差在哪，不要用「差不多」放过。全量一轮约 110 秒（3 个 context 并行），改一处不必等全量：`npm run parity:visual -- --only=err-log,home` 只跑指定条目（几秒出结果，条目名见脚本里 `pages` / `states`）；`$env:PARITY_CONC=5` 可再压到约 75 秒。等待策略是「等信号」而不是死等毫秒（load → DOM 有高度 → `document.fonts.ready` → `networkidle` → 300ms 收尾），两侧同一套判据；**别为了快把它改回固定 `waitForTimeout`**——快照一旦早于渲染完成，0.000% 就成了运气。`err-stat` 那个错误态把 `/Worklog/GetAccessibleDepartments` 也一并打 500，是因为旧版启动时的后台预热会用这条接口给自己填上部门：通与不通会让截图变成「部门 88」或「全部部门」两种，不打掉这条，这个画面在旧版侧本身就是不确定的；
+- **顶部通知条是全局的，别再往页内塞**：旧版 `#noticeArea` 在 `#mainView` 首子节点，Vue 版落在 `App.vue` 的 `<main>` 里、`RouterView` 之前（`src/components/NoticeArea.vue` + `src/lib/notices.ts`），槽位沿用旧名 `my/dept/depts/month/monthDepts/ws/storage/net`；网络类统一走 `setNetNotice()`（按 `http5xx > timeout > offline > unreachable` 取最严重一条），业务错误才落各自槽位；
+- **但统计/报表/列表页的网络错误不挂统一离线条**：旧版这三个页面在任意路由启动时都会跑后台 `bootstrap()`（拉部门 + 日志），日志一读成功就 `clearNetNotice()`，刚挂上的离线条瞬即被撤，用户实际看到的是「页内错误卡、顶部干净」。Vue 没有后台预热，所以这几页只在业务错误时挂槽位，代码里都写了注释——这是复刻观感，不是漏实现。只有日志页（自身读失败）才保留离线条。对照脚本的 `err-list / err-stat / err-month / err-log` 四个错误态就是在守这条；
+- **日志页底部红字提示要带 `class="hint"`**：旧版是 `<p class="hint" id="submitHint">`，`#submitHint` 给 12px 红色居中、`.hint` 给 `margin-top:6px`，两个一起才是旧观感；只留 id 会整体上移 6px（对照脚本 1.843% 就是它）；
+- **统计页的默认部门必须能在已加载的部门列表里找到**：旧版 `renderDeptSelect` 是「列表里没有就落回全部部门」，部门接口挂掉时列表为空，下拉就停在「全部部门」。跟着登录绑定部门硬拼会显示成「部门 88」，`WorkStatView` 的 `defaultDeptId` 已按这条收口；
+- 拼页面时注意旧样式的 id 作用域：报表与统计必须挂在 `#mainView` 下（否则 `.filters .field` 的 16px 下边距不被清零，筛选卡高 32px）；Bug 表单的卡片必须包一层 `#bfBody`（`#mineForm` 是 flex + `gap:4px`，少了这层每张卡之间多 4px）；「我的关注」筛选那四行必须留在 `#mfFocusGroup` 里（它的 `gap:14px` 只认这个层，摊平进 `#mineFilter` 会挤成 0，筛选卡矮 42px）；日志页要自带 `#mainView` 与 `#paneLog`。这几处都是对照脚本抓出来的，不是猜的；
+- **「我的地盘」六页的 kind 是 `mine-*`，路由 domain 却是 `me`**：换算只走 `features/lists.ts` 的 `kindOf()`，别在页面里 `${domain}-${key}` 硬拼——早期就是这么拼的，六个页面查不到配置、静默回首页，而当时对照只测了 `rd/bug`，一直没暴露；
+- **关注页详情的地址是 `#/me/focus/pb2012`**（源表前缀 `pt/pr/pb/dt` 拼在 id 前面，旧版 `parseDetail` 的口径），`?src=pb` 只作为兼容写法保留。新增跳转时按 path 形态生成，别再造第二种地址；
 - 列表页改动另需覆盖：三页的 `queryType` 切换、条件与重置后的请求参数、窄屏 320 无横向溢出、空态文案是否跟着当前视图走；
 - 修订前把当前版本复制进 `_backup/`（不存在就先建目录），保留可回退的上一版。
 

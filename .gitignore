@@ -8,6 +8,13 @@ reference/
 # 代码审查产物（brief / evidence / report / 临时脚本），不入库
 review-out/
 
+# 前端构建产物：dist 由 CI 现建，node_modules 不提交（锁定版本的是 package-lock.json）
+node_modules/
+dist/
+_site/
+.parity-out/
+*.local
+
 # 系统与编辑器杂项
 Thumbs.db
 desktop.ini
@@ -16,3 +23,6 @@ desktop.ini
 
 # 语法检查临时文件（check.mjs 已改用 os.tmpdir()，此处兜底）
 ._syntax_check_*.mjs
+
+# 本地预览服日志（Start-Process 重定向产物）
+.preview*.log

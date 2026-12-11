@@ -72,8 +72,9 @@ pwsh -File scripts/deploy-retry.ps1 -Latest     # 重跑最新一次
 
 ## 发布物范围
 
-- 提交里只放交付物 `zl-cms-h5.html`、站点图标 `favicon.svg` / `favicon.png` 与仓库文档/脚本。
-- `reference/`（PC 端参考源）与 `_backup/`（修订前快照）**一律不入库**，已在 `.gitignore`；不要 `git add -f` 强加。
-- 推送 `main` 会触发 `.github/workflows/pages.yml` 发布到 GitHub Pages（前提：仓库 Settings → Pages 的 Source 已设为 `GitHub Actions`）。该 workflow 把 `zl-cms-h5.html` 复制成 `index.html`、把 `favicon.svg` 与 `favicon.png` 一并拷进 `_site`，并把 head 里的 `<meta name="build" content="local">` 换成本次提交短 SHA（部署后冒烟校验按它判线上版本）；除此之外不要把其他文件或目录加进 `_site`。
+- **发布物是 `dist/`**：`index.html`、`src/`、`public/`、`vite.config.ts`、`tsconfig.json`、`package.json`、`package-lock.json` 与站点图标入库；`node_modules/`、`dist/`、`_site/` 不入库（CI 现建，`npm ci` 靠 lockfile）。旧单文件（`zl-cms-h5.html`）**已移出仓库**，冻结留档在本地 `reference/legacy/`（gitignore，不入库不发布，`parity:visual` 的旧侧基线优先取它，`_backup/` 兜底）；所有改动只落在 Vue 侧。
+- 推送 `main` 会触发 `.github/workflows/pages.yml` 发布到 GitHub Pages（前提：仓库 Settings → Pages 的 Source 已设为 `GitHub Actions`）。该 workflow 先 `npm ci && npm run build`（含 `vue-tsc` 类型检查），再把 `dist/` 整个装进 `_site/`，把 head 里的 `<meta name="build" content="local">` 换成本次提交短 SHA（部署后冒烟校验按它判线上版本）。`_site` 里只放构建产物，不要再往里塞别的文件。
+- 改 `pages.yml` 的装配步骤时同步三处断言：build 标记替换、`href="/zl-cms-h5/favicon.svg"`（`%BASE_URL%` 展开后的绝对地址，不是 `href="favicon.svg"`）、`_site/assets/*.js` 存在。漏改等于把部署打红，或者更糟——发出去一个白屏。
+- **视觉/交互回归别靠肉眼**：`npm run build` + `npm run preview -- --port 4173 --strictPort` 起好后跑 `npm run parity:visual`，旧单文件与 `dist` 同视口逐像素对比（21 个画面 + 13 段交互，基线 0.000%，全量约 110 秒）；只改一处时用 `npm run parity:visual -- --only=<条目名>`，几秒出结果。冒红就按 `.parity-out/` 的成对截图定位。新加页面/交互时把对应条目补进 `scripts/parity-visual.mjs` 的 `pages` / `states`。
 
-**图标为什么必须是文件而不是 data URI**：`data:` 形式的 icon 只在标签页临时渲染，不会写进浏览器的 favicon 库，收藏栏和历史记录于是退回字母占位块；iOS Safari 还完全不支持 SVG 图标。所以 `favicon.svg` / `favicon.png` 必须是能用 URL 下载到的真实文件，head 里用相对路径引用（站点在 `/zl-cms-h5/` 子路径下，写 `/favicon.svg` 会 404）。两个文件的几何坐标必须保持一致，改一个就同步改另一个。
+**图标为什么必须是文件而不是 data URI**：`data:` 形式的 icon 只在标签页临时渲染，不会写进浏览器的 favicon 库，收藏栏和历史记录于是退回字母占位块；iOS Safari 还完全不支持 SVG 图标。所以 `favicon.svg` / `favicon.png` 必须是能用 URL 下载到的真实文件，`index.html` 里用 `%BASE_URL%favicon.svg` 引用——Vite 展开成 `/zl-cms-h5/favicon.svg`；直接写 `/favicon.svg` 会 404。两个文件的几何坐标必须保持一致，改一个就同步改另一个。
