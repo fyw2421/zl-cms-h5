@@ -243,8 +243,7 @@ zl-cms-h5/
 ├─ README.md                 # 给使用者看的说明
 ├─ AGENTS.md                 # 给 AI 代理的约定（分支与发布）
 ├─ docs/
-│  ├─ h5-development.md      # 本文件：工程口径
-│  └─ h5-monthly-report-plan.md  # 月度报表实施方案（历史记录）
+│  └─ h5-development.md      # 本文件：工程口径（迁移期那两份实施方案已删，结论都并进来了）
 ├─ .github/workflows/
 │  └─ pages.yml              # 发布到 GitHub Pages 的工作流
 ├─ scripts/
@@ -255,8 +254,9 @@ zl-cms-h5/
 │  ├─ bundle.js              # PC 生产包：接口路径、axios 配置（契约依据）
 │  ├─ worklog_component.js   # PC 组件源码：字段与表单规则
 │  └─ legacy/                # 迁移前单文件的冻结留档：行为参考 + 对照脚本的旧侧基线，勿改勿删
-└─ _backup/                  # 修订前快照（回滚用），非交付产物，不入库
 ```
+
+图标只有 `public/favicon.svg`、`public/favicon.png`（外加登录页用的 `public/logo.png`）一份，仓库根不再放同名副本——那是单文件时代给 Pages 直接取的，迁到 Vite 后只会成为两份需要同步的重复文件。
 
 ## 已知限制
 
