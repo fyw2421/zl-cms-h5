@@ -23,3 +23,6 @@ desktop.ini
 
 # 语法检查临时文件（check.mjs 已改用 os.tmpdir()，此处兜底）
 ._syntax_check_*.mjs
+
+# 本地预览服日志（Start-Process 重定向产物）
+.preview*.log
