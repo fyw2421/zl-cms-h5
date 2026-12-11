@@ -25,11 +25,11 @@ function to(domain: string, key: string): { name: string; params: { domain: stri
 }
 
 /* 工作管理与列表不同源：日志两标签共用一张纸（#/work/mine、#/work/dept），
+   首页只出一格「日志」，与旧版信息架构一致；#/work/dept 深链照旧可用，
    统计与报表各自一页；hash 与旧版一致，#/work/msum 与 #/work/mdetail 都落到报表页 */
 type WorkItem = { title: string; to: { name: string; params?: Record<string, string> } }
 const workItems: WorkItem[] = [
-  { title: '我的日志', to: { name: 'log', params: { tab: 'mine' } } },
-  { title: '部门日志', to: { name: 'log', params: { tab: 'dept' } } },
+  { title: '日志', to: { name: 'log', params: { tab: 'mine' } } },
   { title: '工作统计', to: { name: 'stat' } },
   { title: '月度报表', to: { name: 'month', params: { kind: 'msum' } } }
 ]
