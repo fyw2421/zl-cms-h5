@@ -34,7 +34,7 @@ const workItems: WorkItem[] = [
   { title: '月度报表', to: { name: 'month', params: { kind: 'msum' } } }
 ]
 
-/* 页面已全部迁完；剩下的只有发布口径（pages.yml 仍指旧单文件） */
+/* 页面与发布口径都已迁完；这里只留一个「没有待迁移项」的空数组 */
 const pending: string[] = []
 </script>
 
@@ -81,7 +81,7 @@ const pending: string[] = []
         已迁移：登录、列表壳（研发 3 页 + 我的地盘 6 页）、六类详情页、Bug 表单（含附件/草稿/备注）、日志（我的日志 + 部门日志）、月度报表（汇总/明细）、工作统计（按月/季度/日期段）、部门日志截图预览
       </p>
       <p v-if="pending.length" style="font-size:13px;color:var(--ink-3);margin-top:6px">待迁移：{{ pending.join('、') }}</p>
-      <p v-else style="font-size:13px;color:var(--ink-3);margin-top:6px">页面已全部迁完；发布口径待切换（pages.yml 仍指旧单文件）</p>
+      <p v-else style="font-size:13px;color:var(--ink-3);margin-top:6px">页面已全部迁完，发布也走 Vue 构建产物（dist → GitHub Pages）</p>
     </div>
   </div>
 </template>

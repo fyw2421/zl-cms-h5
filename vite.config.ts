@@ -13,7 +13,19 @@ export default defineConfig({
     target: 'es2015',
     outDir: 'dist',
     assetsDir: 'assets',
-    sourcemap: false
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        /* 产物文件名不带内容哈希，固定成 app.js / app.css。
+           Pages 给 HTML 的缓存是 max-age=600：部署后 10 分钟内，老访客手里仍是旧 HTML，
+           而旧 HTML 引的是上一版的哈希文件名——那些文件已经被本次部署删掉，等于白屏。
+           固定名之后旧 HTML 也能取到新产物（同一套 API，壳子不变），最坏只是多用一会儿旧包。 */
+        entryFileNames: 'assets/app.js',
+        chunkFileNames: 'assets/[name].js',
+        assetFileNames: (info) =>
+          info.names?.some((n) => n.endsWith('.css')) ? 'assets/app.css' : 'assets/[name][extname]'
+      }
+    }
   },
   server: {
     host: true,

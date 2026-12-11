@@ -11,6 +11,7 @@ review-out/
 # 前端构建产物：dist 由 CI 现建，node_modules 不提交（锁定版本的是 package-lock.json）
 node_modules/
 dist/
+_site/
 *.local
 
 # 系统与编辑器杂项

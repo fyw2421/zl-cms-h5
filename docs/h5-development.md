@@ -84,8 +84,9 @@ npm run preview      # 预览 dist（地址带 base 前缀）
 - **base 必须是 `/zl-cms-h5/`**（`vite.config.ts`），站点在仓库子路径下，漏了就是全站 404 白屏；
 - 路由用 **hash 模式**：Pages 没有 SPA fallback，history 模式刷新子路径直接 404；hash 也保住了旧版 `#/rd/bug/12/edit` 这类深链写法；
 - `%BASE_URL%` 引用 `public/` 下的图标，构建后地址固定为 `/zl-cms-h5/favicon.svg`，不带哈希——收藏栏记的就是这个 URL，换名等于让老用户重记一次；
+- 打包产物的文件名也**固定**成 `assets/app.js`、`assets/app.css`（`vite.config.ts` 的 `rollupOptions.output`），不用 Vite 默认的内容哈希：Pages 给 HTML 的缓存是 `max-age=600`，部署后 10 分钟内老访客手里还是旧 HTML，而它引的哈希文件已被本次部署删掉，就是白屏。固定名让旧 HTML 也能取到新产物，最坏只是多用一会儿旧包；
 - 样式暂用 `src/styles/legacy.css`（从旧文件原样抽出），保证迁移期视觉零漂移；迁完再按组件拆分，不要边迁边改样式；
-- 迁移进度：登录、路由、请求封装、登录态、**列表壳（研发 3 页 + 我的地盘 6 页的列表/筛选/分页）**、**六类详情页**、**Bug 新增/编辑（表单结构、校验、保存、删除、富文本工具栏与全屏、附件、本地草稿、添加备注）**、**日志（我的日志 + 部门日志：草稿、时段校验、工时确认、部门提交与锁定）**、**月度报表（汇总/明细、确认、导出、灯箱）**、**工作统计（按月/季度/日期段、排序、导出）**、**部门日志截图预览（canvas 绘制、灯箱、转发/复制/下载）**已全部迁完；**发布口径还没切**——线上仍是旧单文件。每迁完一个在 `src/router/index.ts` 补一条路由，未迁移的旧路由暂时重定向到首页。
+- 迁移进度：登录、路由、请求封装、登录态、**列表壳（研发 3 页 + 我的地盘 6 页的列表/筛选/分页）**、**六类详情页**、**Bug 新增/编辑（表单结构、校验、保存、删除、富文本工具栏与全屏、附件、本地草稿、添加备注）**、**日志（我的日志 + 部门日志：草稿、时段校验、工时确认、部门提交与锁定）**、**月度报表（汇总/明细、确认、导出、灯箱）**、**工作统计（按月/季度/日期段、排序、导出）**、**部门日志截图预览（canvas 绘制、灯箱、转发/复制/下载）**已全部迁完，**发布口径也已切到 `dist/`**；旧 `zl-cms-h5.html` 只留档，不再参与构建与部署。每迁完一个在 `src/router/index.ts` 补一条路由，未迁移的旧路由暂时重定向到首页。
 - 列表壳的三块配置全在 `src/features/lists.ts`：`LIST_FEATURES`（接口/hash/tab）、`MF_SCOPE`（每页有哪些筛选字段）、`MF_STATUS` 等词表。**加一个列表页只改配置**，不要复制组件；状态词表与红框规则（只给「紧急且未收尾」）也在同一个文件里，避免两处各写一套。
 - 详情页字段清单在 `src/features/detail.ts` 的 `MINE_DETAIL_CFG`（六个入口共用，研发三页按 alias 复用「我的」那套）；富文本与 URL 白名单在 `src/lib/html.ts`（`sanitizeRich` / `safeUrl`），**任何要渲染服务端 HTML 的地方都必须过它**，不要再写一份正则。
 - Bug 表单的模型与提交口径在 `src/features/bug.ts`：`bugPayload` 是**整条记录克隆再改可编辑字段**（`UpdateBug` 是整体覆盖，少传 `createTime` 之类只读字段会把原值冲空），并删掉四个预计/本质工时与所有空值。表单里 ID 类字段一律走 `FormSelect` 的 `picked` 事件把名称同步回 `projectName` / `resolverName` 这类冗余字段，否则会提交「新 ID + 旧姓名」。描述编辑区是 `RichEditor`，写回前必过 `sanitizeRich`。
@@ -105,7 +106,7 @@ npm run preview      # 预览 dist（地址带 base 前缀）
 ## 发布与部署（GitHub Pages）
 
 - 部署方式：**GitHub Actions**（`.github/workflows/pages.yml`），只在 `push main` 或手动触发时运行；
-- 产物：workflow 把 `zl-cms-h5.html` 复制成 `_site/index.html` 上传，并把 head 里的 `<meta name="build" content="local">` 换成本次提交短 SHA；`reference/`、`scripts/`、文档都不会被发布；
+- 产物：workflow 先 `npm ci` + `npm run build`（含 `vue-tsc` 类型检查），再把 `dist/` 整个装进 `_site/` 上传；head 里的 `<meta name="build" content="local">` 换成本次提交短 SHA。图标断言按带子路径的绝对地址（`href="/zl-cms-h5/favicon.svg"`），因为它由 `%BASE_URL%` 展开；`reference/`、`scripts/`、文档、`zl-cms-h5.html` 都不会被发布；
 - 流水线自检：所有 action 钉到 commit SHA（防上游改行为）、`actionlint` 检查 workflow 本身、部署后用冒烟校验拉线上页面比对 `build` 标记（防止「部署显示成功、站点仍是旧包」的假绿）；
 - 部署红了用 `scripts/deploy-retry.ps1` 重跑（`-List 5` 看最近几次、`-Latest` 重跑最新一次，需要 `GITHUB_TOKEN`），不要往 `main` 推空提交；
 - 访问地址：`https://fyw2421.github.io/zl-cms-h5/`（根路径即页面，无需带文件名）；
@@ -243,7 +244,7 @@ Bug 是手机端唯一可写的研发对象，能力面按 PC `BugManagement` �
 
 ```
 zl-cms-h5/
-├─ zl-cms-h5.html            # 交付物：单文件页面
+├─ zl-cms-h5.html            # 迁移前的单文件版本，只留档（不再发布）
 ├─ README.md                 # 给使用者看的说明
 ├─ AGENTS.md                 # 给 AI 代理的约定（分支与发布）
 ├─ docs/
@@ -264,7 +265,7 @@ zl-cms-h5/
 
 - **未实现**：撤销部门日志、日志页按姓名筛选（列表页已能按人筛：研发三页与「我的关注」的负责人都是全量人员抽屉 + 姓名搜索）；
 - 部门日志截图预览/转发/下载已实现（Vue 版在 `LogShotDialog.vue`，不再依赖旧页面）：提交成功自动预览，已提交状态可随时打开；点图片或左上「预览」进入全屏灯箱放大（手机双指捏合/拖拽，桌面滚轮），点遮罩或 ✕ 退出；左钮按环境两档——**移动端（安卓 / iOS / 鸿蒙）只给「转发」（浏览器真支持文件分享时）或直接隐藏、只留「下载截图」**，复制到剪贴板在微信移动端贴不出来，不给假入口；**桌面端才显示「复制截图」**；夸克/UC/QQ 浏览器这类把 `navigator.share` 做成空壳（`canShare` 报 true 但点了不弹面板）的，一律降级为下载，其他浏览器另有 2.5 秒无响应兜底提示；移动端截图弹窗底部常驻一行提示「预览时，长按图片可尝试分享，不成功请用「下载截图」」——长按菜单是浏览器原生 UI，网页探测不到，所以只写「可尝试」并给下载兜底；
-- **发布口径仍是旧单文件**：`pages.yml` 把 `zl-cms-h5.html` 拷成 `_site/index.html`，Vue 的 `dist/` 还没接进流水线（切的时候要同步改 sed 目标、两条 favicon grep 与 artifact 目录，见 `AGENTS.md` 的「Vue 迁移期」）；
+- **发布口径已切到 `dist/`**：`pages.yml` 先 `npm ci && npm run build`，再把 `dist/` 装进 `_site/`；`zl-cms-h5.html` 只留档，不再发布也不参与构建。CI 里没有 `vite preview`，所以本地要模拟发布就 `npm run build` 后用 `npx vite preview --outDir _site` 起在 4180 看 `http://127.0.0.1:4180/zl-cms-h5/`；
 - 登录接口的 4 位图形验证码字段在 PC 端也只做前端展示、不随请求发送，本页同样未做；
 - 新增时间段与现有时间段冲突时只提示、不阻塞（与 PC 端行为保持一致）；
 - 页面不发起任何后台轮询，数据仅在进入页面、切换日期/部门/视图、点查询后刷新;
