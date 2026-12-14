@@ -10,7 +10,8 @@ import {
   fetchPerms,
   fetchReportDepts,
   fetchReportImage,
-  monthParams
+  monthParams,
+  revokeReportImage
 } from '../api/workreport'
 import type { ReportDept } from '../api/workreport'
 import { authState } from '../lib/auth'
@@ -72,6 +73,15 @@ let permGen = 0
 let permInflight: Promise<Perm> | null = null
 
 let alive = true
+
+/* 报表图是整张 PNG，两段（汇总/明细）各缓一张。释放时机只有三个：
+   重新查询前、权限判定要丢弃暂存图时、离开页面时——别的地方一 revoke 图就白了 */
+function releaseCache(k: MonthKind): void {
+  const c = caches[k]
+  if (!c) return
+  revokeReportImage(c.img)
+  caches[k] = null
+}
 
 /* ---------- 条件派生与文案 ---------- */
 
@@ -280,6 +290,8 @@ async function query(): Promise<void> {  const k = kind.value
   const key = monthKey()
   phase[k] = 'loading'
   err[k] = ''
+  /* 旧图先放掉：等新图回来时两张大图并存，低端机的内存峰值就出在这一刻 */
+  releaseCache(k)
 
   let perm: Perm
   try {
@@ -357,6 +369,7 @@ async function retry(): Promise<void> {
   if (perm === 'no') {
     // 丢弃暂存的图，转 blocked（避免留一张永不渲染的大图）
     if (c && c.key === key) {
+      revokeReportImage(c.img)
       c.img = ''
       c.meta = null
       c.pending = false
@@ -522,6 +535,9 @@ onBeforeUnmount(() => {
   alive = false
   seq.summary++
   seq.detail++
+  /* 离开页面把两张报表图都 revoke：留着只会在下一次进来前白占内存 */
+  releaseCache('summary')
+  releaseCache('detail')
 })
 
 /* 年份候选以当前基准年为中心 ±2（与旧版同口径） */
