@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import FilterBar from '../components/FilterBar.vue'
 import ListItemCard from '../components/ListItemCard.vue'
 import BottomSheet from '../components/BottomSheet.vue'
 import { fetchFocusTree, fetchListPage, fetchModules, fetchPeople } from '../api/lists'
 import { clearNetNotice } from '../lib/notices'
 import type { Option } from '../api/lists'
-import { MF_SCOPE, featureOf, kindOf, mfEmpty, mfParams } from '../features/lists'
+import { listDict, markReturn, readSnapshot, takeReturn, writeSnapshot } from '../features/listCache'
+import { MF_SCOPE, featureOf, kindOf, mfEmpty, mfKey, mfParams } from '../features/lists'
 import type { ListFeature, ListFilter, ListItem } from '../features/lists'
 import { authState } from '../lib/auth'
 
@@ -53,11 +54,19 @@ const psOptions = computed(() => {
 })
 const psTitle = computed(() => (scope.value.group ? '选择负责人' : '选择指派人'))
 
-/* 模块/人员/焦点都是懒加载：只在这一页真有对应控件时才去取，取不到也不拦列表 */
+/* 模块/人员/焦点都是懒加载：只在这一页真有对应控件时才去取，取不到也不拦列表。
+   取到一次就进 listDict，跟着登录会话复用——旧版 modulesLoaded/peopleLoaded/focusLoaded 就是这个意思，
+   每次进页重拉（尤其模块树 1+N 串行、人员 1000 条）是「列表页慢」的主因 */
 async function ensureModules(): Promise<void> {
-  if (modulesLoaded.value || !scope.value.module) return
+  if (!scope.value.module) return
+  if (listDict.modules) {
+    modules.value = listDict.modules
+    modulesLoaded.value = listDict.modules.length > 0
+    return
+  }
   try {
     const list = await fetchModules()
+    listDict.modules = list
     modules.value = list
     modulesLoaded.value = list.length > 0
   } catch {
@@ -65,9 +74,14 @@ async function ensureModules(): Promise<void> {
   }
 }
 async function ensurePeople(): Promise<void> {
-  if (peopleLoaded.value) return
+  if (listDict.people) {
+    people.value = listDict.people
+    peopleLoaded.value = listDict.people.length > 0
+    return
+  }
   try {
     const list = await fetchPeople()
+    listDict.people = list
     people.value = list
     peopleLoaded.value = list.length > 0
   } catch {
@@ -75,9 +89,15 @@ async function ensurePeople(): Promise<void> {
   }
 }
 async function ensureFocus(): Promise<void> {
-  if (focusLoaded.value || !scope.value.group) return
+  if (!scope.value.group) return
+  if (listDict.focuses) {
+    focuses.value = listDict.focuses
+    focusLoaded.value = listDict.focuses.length > 0
+    return
+  }
   try {
     const list = await fetchFocusTree()
+    listDict.focuses = list
     focuses.value = list
     focusLoaded.value = list.length > 0
   } catch {
@@ -100,6 +120,30 @@ function resetState(): void {
   focuses.value = []
   focusLoaded.value = false
 }
+
+/* 离开（进详情、回首页）时把这份列表记下来：
+   同类列表从详情返回就不再查，直接按内存重绘——旧版 enterMine 的短路。
+   滚动位置不跟着复原：旧版返回也是回到顶部（实测两侧同为 0），这里保持同一口径 */
+function saveSnapshot(): void {
+  const k = kind.value
+  if (!k || !featureOf(k)) return
+  const p = phase.value
+  if (p !== 'ok' && p !== 'empty' && p !== 'error') return
+  writeSnapshot(k, {
+    key: mfKey(k, tab.value, filter),
+    tab: tab.value,
+    filter: { ...filter },
+    rows: rows.value,
+    total: total.value,
+    page: page.value,
+    phase: p,
+    err: err.value
+  })
+}
+
+onBeforeRouteLeave(() => {
+  saveSnapshot()
+})
 
 async function load(reset: boolean): Promise<void> {
   const f = feature.value
@@ -126,12 +170,14 @@ async function load(reset: boolean): Promise<void> {
     total.value = r.total || rows.value.length
     phase.value = rows.value.length ? 'ok' : 'empty'
     clearNetNotice() // 列表读成功即恢复在线（旧版只在网络类失败时挂统一提示）
+    saveSnapshot()
   } catch (e) {
     if (my !== seq) return
     const msg = (e as Error).message
     if (msg === 'AUTH_EXPIRED') return
     phase.value = 'error'
     err.value = msg
+    saveSnapshot()
     /* 网络类不挂统一离线条：旧版那条会被后台日志预热瞬即撤掉，页内错误卡已是完整信息 */
   }
 }
@@ -175,6 +221,8 @@ function openAssignee(): void {
 function openItem(payload: { id: string; src: string }): void {
   const f = feature.value
   if (!f) return
+  /* 回来这一趟复用列表快照（不发请求、连滚动位置一起复原） */
+  markReturn(kind.value)
   /* 「我的关注」是跨表聚合，详情要带源表：旧版把前缀拼在 id 前面（#/me/focus/pb2012），
      这里照样拼，别再退回 ?src=，否则同一页会存在两种地址 */
   router.push({
@@ -197,6 +245,7 @@ function goBack(): void {
 
 /* 换页（kind 变了）就整套重来：换列表要清掉上一页的条件，
    否则「在需求里筛了 high，切到任务还带着」。
+   同 kind 再进来（详情返回、首页折回）走内存快照：不发请求，连滚动位置一起复原。
    tab 的变更由 pickTab 自己发起重查，这里不再挂 tab 的 watch，避免一次切换查两次 */
 watch(
   kind,
@@ -205,8 +254,23 @@ watch(
       router.replace({ name: 'home' })
       return
     }
-    resetState()
-    await Promise.all([ensureModules(), scope.value.group || scope.value.assignee ? ensurePeople() : Promise.resolve(), ensureFocus()])
+    const snap = takeReturn(k) ? readSnapshot(k) : null
+    if (snap) {
+      tab.value = snap.tab
+      Object.assign(filter, snap.filter)
+      rows.value = snap.rows
+      total.value = snap.total
+      page.value = snap.page
+      phase.value = snap.phase
+      err.value = snap.err
+    } else {
+      resetState()
+    }
+    /* 字典后台补：命中 listDict 直接返回，不拦列表（旧版也是后台跑） */
+    void Promise.all([ensureModules(), scope.value.group || scope.value.assignee ? ensurePeople() : Promise.resolve(), ensureFocus()])
+
+    const reusable = !!snap && (snap.phase === 'ok' || snap.phase === 'empty') && snap.key === mfKey(k, tab.value, filter)
+    if (reusable) return
     if (k === kind.value) load(true)
   },
   { immediate: true }

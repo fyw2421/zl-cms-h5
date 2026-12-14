@@ -22,6 +22,7 @@ import type { OptPair } from '../api/bug'
 import { BUG_PRIO_ITEMS, BUG_RES_ITEMS, BUG_SEV_ITEMS, BUG_STATUS_ITEMS, bugBlankModel, bugPayload, bugValidate } from '../features/bug'
 import type { BugModel } from '../features/bug'
 import { draftClear, draftFieldsOf, draftFind, draftPut, draftTime } from '../features/bugDraft'
+import { dropSnapshot } from '../features/listCache'
 import type { DraftFields, DraftRecord } from '../features/bugDraft'
 import { sanitizeRich, stripTags } from '../lib/html'
 import { MINE_STATUS } from '../features/lists'
@@ -404,6 +405,7 @@ async function save(): Promise<void> {
     dirty.value = false
     attDirty.value = false
     clearDraft() // 已进服务端，本地草稿作废
+    dropSnapshot() // 新旧 Bug 都进了库：列表那份内存快照作废，回去重查（旧版清 lastKey）
     toast('已保存')
     if (newId) {
       router.replace({ name: 'detail', params: { domain: route.params.domain, key: 'bug', id: String(newId) } })
