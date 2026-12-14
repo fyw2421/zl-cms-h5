@@ -246,7 +246,9 @@ async function saveImage(): Promise<void> {
       const resp = await fetch(src)
       saveBlob(await resp.blob(), props.filename)
     } catch {
-      toast('图片保存失败')
+      /* 父组件换月份时会把旧 blob revoke 掉，这时 fetch 必失败：
+         别只说「保存失败」，否则用户以为是浏览器问题 */
+      toast('图片已更新，请关闭预览、重新查询后再保存')
     }
     return
   }

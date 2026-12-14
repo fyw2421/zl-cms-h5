@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../lib/http'
-import { authState, jwtExpMs, saveAuth } from '../lib/auth'
+import { authState, jwtExpMs, lastUser, saveAuth, saveLastUser } from '../lib/auth'
 import { toast } from '../lib/toast'
 
 /* 登录视图：行为与旧实现逐条对齐（校验文案、按钮态、错误槽、成功后跳首页）。
@@ -19,7 +19,10 @@ interface LoginData {
 const router = useRouter()
 const base = import.meta.env.BASE_URL
 
-const username = ref('')
+/* 只记账号、不记密码：进来先把上次的账号填好，密码框留空（浏览器/钥匙串能接管的就让它接管）。
+   这个值在登出后也保留，见 lib/auth.ts 的 STORE_LAST_USER。 */
+const remembered = lastUser()
+const username = ref(remembered)
 const password = ref('')
 const busy = ref(false)
 const notice = ref<{ type: 'error' | 'info' | 'warn'; msg: string } | null>(null)
@@ -58,6 +61,7 @@ async function doLogin(): Promise<void> {
     }
     authState.auth = auth
     saveAuth(auth)
+    saveLastUser(u)
     await router.replace({ name: 'home' })
     toast('登录成功')
   } catch (e) {
@@ -96,7 +100,7 @@ async function doLogin(): Promise<void> {
             v-model="username"
             class="input"
             type="text"
-            inputmode="numeric"
+            inputmode="text"
             autocomplete="username"
             placeholder="请输入手机号"
             aria-label="手机号"

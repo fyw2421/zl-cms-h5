@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import { safeDel, safeGet, safeSet } from './storage'
 import { toast } from './toast'
 import { resetListCaches } from '../features/listCache'
+import { BUG_DRAFT_KEY } from '../features/bugDraft'
 
 /* 登录态：有效期以服务端 JWT 的 exp 为准（实测 12 小时），
    本地「闲置 4 天」只是理论上限，先到的是服务端。 */
@@ -9,7 +10,10 @@ import { resetListCaches } from '../features/listCache'
 export const STORE_AUTH = 'lw_h5_auth_v1'
 export const STORE_LAST_SEEN = 'lw_h5_last_seen_v1'
 export const STORE_VIEW = 'lw_h5_view_v1'
-export const BUG_DRAFT_KEY = 'lw_h5_bug_draft_v1'
+/* 上次登录用的账号（不是密码）：只为了下次少打一遍账号，登出也保留 */
+export const STORE_LAST_USER = 'lw_h5_last_user_v1'
+/* Bug 草稿键只在 features/bugDraft.ts 定义一处：登出要按同一个键整份清掉，两处各写一份字符串迟早对不上 */
+export { BUG_DRAFT_KEY }
 
 /** 闲置兜底（仅理论上限）：服务端 JWT 实测 12 小时即过期，先于此处生效 */
 const IDLE_LIMIT_MS = 4 * 24 * 60 * 60 * 1000
@@ -84,6 +88,21 @@ export function purgeAuth(): void {
   safeDel(STORE_VIEW) // 视图状态跟着登录态作废，避免过期后重新登录停在旧日期/旧部门
   safeDel(BUG_DRAFT_KEY) // Bug 草稿含未保存正文，登出即清，别留给下一个账号
   resetListCaches() // 列表快照与字典（模块树/人员/焦点）跟着登录态清，免得换账号看到上一个账号的数据
+  // STORE_LAST_USER 故意不清：它的用途就是「下次少打一遍账号」，清掉等于这次功能白做
+}
+
+/* 记住的最后一次账号：只存账号本身，绝不存密码。
+   存成明文是可以的——账号在登录表单里本来就是明文，且同一台机器上一个能打开登录页的人
+   本来就能看到上一个账号（旧版也是这样）；但密码不在此列，任何情况下都不落盘。 */
+export function lastUser(): string {
+  const v = safeGet(STORE_LAST_USER) || ''
+  return v.length > 64 ? '' : v.trim()
+}
+
+export function saveLastUser(u: string): void {
+  const t = String(u || '').trim()
+  if (!t) return
+  safeSet(STORE_LAST_USER, t.slice(0, 64))
 }
 
 export function loadAuth(): Auth | null {

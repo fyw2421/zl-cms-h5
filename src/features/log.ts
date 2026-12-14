@@ -1,4 +1,4 @@
-import { safeDel, safeGet, safeSet } from '../lib/storage'
+import { CACHE_BUDGET_CHARS, pruneCacheStorage, safeDel, safeGet, safeSet } from '../lib/storage'
 import { calcHours, hasOverlap, isFiveStep, nowHHmm, timeOnly, toMinutes, todayStr } from '../lib/time'
 import type { TimeSlot } from '../lib/time'
 
@@ -247,67 +247,18 @@ export function pruneLegacyDrafts(): void {
 /* ---------- 本机缓存（断网回退） ---------- */
 
 export const CACHE_PREFIX = 'lw_h5_cache_'
-/* 缓存与草稿的键里都带日期，只保留最近 7 天 + 当前维度 */
-const STORE_KEEP_DAYS = 7
-/* 体积预算（UTF-16 码元近似）：1000 行 × 两键 ≈ 711K 码元/天，7 天正好贴到 5MB 上限 */
-const STORE_BUDGET_CHARS = 2 * 1024 * 1024
+
+/* 淘汰策略已经统一到 lib/storage.ts（与配额写入共用同一份实现，别再各写一套：
+   两套策略并存时，配额压力下会互相删掉对方刚精挑细选留下的近期缓存）。
+   这里只做转发，保持调用方不变。 */
+export function pruneLogStorage(keepKey: string, aggressive: boolean): number {
+  return pruneCacheStorage(keepKey, aggressive)
+}
 
 function cacheKeyFor(date: string, deptId: string): string {
   return CACHE_PREFIX + date + '_' + (deptId || 'all')
 }
 
-function storageCutoff(): string {
-  const d = new Date(Date.now() - STORE_KEEP_DAYS * 86400000)
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-}
-
-function storageDateOf(k: string): string {
-  // 缓存键 lw_h5_cache_<date>_<dept|all|mine_x>；草稿键 lw_h5_draft_<uid>|<date>|<dept>
-  let d = ''
-  if (k.indexOf(CACHE_PREFIX) === 0) d = k.slice(CACHE_PREFIX.length).split('_')[0] || ''
-  else if (k.indexOf(DRAFT_PREFIX) === 0) d = k.slice(DRAFT_PREFIX.length).split('|')[1] || ''
-  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '' // 认不出日期的一律不动，避免误删
-}
-
-/* 默认档：只删超保留期的键，再按体积预算从最旧日期淘汰超额缓存；
-   aggressive 档：近期缓存全部让位（草稿始终保留），仅在配额写不进去时使用。 */
-export function pruneLogStorage(keepKey: string, aggressive: boolean): number {
-  try {
-    const cutoff = storageCutoff()
-    const stale: string[] = []
-    const recent: Array<{ k: string; d: string }> = []
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i)
-      if (!k || k === keepKey) continue
-      const d = storageDateOf(k)
-      if (!d) continue
-      if (d < cutoff) stale.push(k)
-      else if (k.indexOf(CACHE_PREFIX) === 0) recent.push({ k, d })
-    }
-    const drop = stale.slice()
-    if (aggressive) {
-      recent.forEach((e) => drop.push(e.k))
-    } else {
-      const items = recent.map((e) => ({ k: e.k, d: e.d, size: e.k.length + (safeGet(e.k) || '').length }))
-      items.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0))
-      let used = items.reduce((n, e) => n + e.size, 0)
-      for (let j = 0; j < items.length && used > STORE_BUDGET_CHARS; j++) {
-        drop.push(items[j].k)
-        used -= items[j].size
-      }
-    }
-    drop.forEach((k) => {
-      try {
-        localStorage.removeItem(k)
-      } catch {
-        /* 忽略 */
-      }
-    })
-    return drop.length
-  } catch {
-    return 0
-  }
-}
 
 export function readCache(date: string, deptId: string): LogRow[] | null {
   const raw = safeGet(cacheKeyFor(date, deptId))
@@ -336,7 +287,7 @@ export function writeLogCache(args: {
   userId: string
 }): void {
   const s = args.json || JSON.stringify(args.rows)
-  if (s.length <= STORE_BUDGET_CHARS) {
+  if (s.length <= CACHE_BUDGET_CHARS) {
     writeCacheJson(args.date, args.deptId, s)
     return
   }

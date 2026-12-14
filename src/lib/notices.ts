@@ -20,7 +20,10 @@ export const notices = reactive<Record<string, NoticeEntry>>({})
 /* 网络类故障合并成一个槽：离线时部门列表/我的日志/部门日志会同时失败，
    三个槽各弹一条「连不上后端」太吵。业务错误仍走各自的分槽。 */
 const NET_PRIORITY: Record<NetKind, number> = { http5xx: 4, timeout: 3, offline: 2, unreachable: 1 }
-const NET_FALLBACK: Record<NetKind, string> = {
+
+/* 读请求失败的统一文案：float 提示用、ApiError.message 也用，所以只有这一份。
+   反向依赖是安全的——本文件对 http 只有 type import（编译后消失），不会成环。 */
+export const NET_MSGS: Record<NetKind, string> = {
   timeout: '服务器响应超时，可能正在维护或网络很慢；仅显示本机缓存，仅供查看，内容可能不是最新，请稍后重试。',
   http5xx: '服务器暂时故障，仅显示本机缓存，仅供查看，内容可能不是最新，请稍后重试。',
   offline: '手机当前未联网，仅显示本机缓存，仅供查看，内容可能不是最新，请检查网络后刷新。',
@@ -57,7 +60,7 @@ export function setNetNotice(e: unknown): void {
   const msg =
     e && typeof e === 'object' && (e as { kind?: NetKind }).kind && (e as Error).message
       ? (e as Error).message
-      : NET_FALLBACK[kind]
+      : NET_MSGS[kind]
   ;['depts', 'my', 'dept', 'offline'].forEach((k) => delete notices[k])
   notices.net = { type: 'warn', msg, kind }
 }

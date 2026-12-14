@@ -676,6 +676,10 @@ body.login-mode main{
 .md-tl-im{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;
   background:var(--fill);color:var(--brand);font-size:11.5px;line-height:1.6}
 .md-tl-by{flex:none;color:var(--ink-4)}
+/* 超长正文才有「展开/收起」，短正文不渲染按钮，版面与旧版一致 */
+.md-tl-more{flex:none;margin-left:6px;padding:0;border:0;background:none;
+  color:var(--brand);font:inherit;font-size:12.5px;line-height:inherit;cursor:pointer}
+.md-tl-more:active{opacity:.6}
 /* 纯只读：详情页不放任何操作按钮，只用一行灰字指路 */
 .md-tip{padding:2px 6px 8px;font-size:12px;line-height:1.55;color:var(--ink-4);text-align:center}
 .md-tip[hidden]{display:none}

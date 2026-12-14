@@ -1,4 +1,5 @@
 import { authState, isIdleExpired, purgeAuth, tokenExpired, touchSeen } from './auth'
+import { NET_MSGS } from './notices'
 import { toast } from './toast'
 
 /* 请求口径与 PC 端一致：https://cms.zhongliukongjian.com:9032/api
@@ -22,11 +23,14 @@ export class ApiError extends Error {
   }
 }
 
-const NET_MSGS: Record<NetKind, string> = {
-  timeout: '服务器响应超时，可能正在维护或网络很慢；仅显示本机缓存，仅供查看，内容可能不是最新，请稍后重试。',
-  http5xx: '服务器暂时故障，仅显示本机缓存，仅供查看，内容可能不是最新，请稍后重试。',
-  offline: '手机当前未联网，仅显示本机缓存，仅供查看，内容可能不是最新，请检查网络后刷新。',
-  unreachable: '无法连接到服务器（服务未启动或网络异常），仅显示本机缓存，仅供查看，内容可能不是最新。'
+/* 读侧文案（NET_MSGS）统一放在 notices.ts：提示条与 ApiError 共用一份，避免两处漂移。
+   写请求不带「仅显示本机缓存」：保存/删除没有缓存可看，
+   而且这句话会让人以为改动已经落库，与「没保存成功」正好相反。 */
+const NET_MSGS_WRITE: Record<NetKind, string> = {
+  timeout: '服务器响应超时，可能正在维护或网络很慢；这次操作没有完成，请确认网络后重试。',
+  http5xx: '服务器暂时故障；这次操作没有完成，请稍后重试。',
+  offline: '手机当前未联网；这次操作没有完成，请联网后重试。',
+  unreachable: '无法连接到服务器（服务未启动或网络异常）；这次操作没有完成，请稍后重试。'
 }
 
 export function netError(kind: NetKind, msg?: string): ApiError {
@@ -69,6 +73,8 @@ export async function api<T = unknown>(
   path: string,
   opts: ApiOptions = {}
 ): Promise<ApiResult<T>> {
+  /* 读请求失败可以「回退到本机缓存」，写请求不能——文案要分开，见 NET_MSGS_WRITE */
+  const write = method !== 'get'
   let url = API_BASE + path
   const pairs: string[] = []
   if (opts.params) {
@@ -125,19 +131,22 @@ export async function api<T = unknown>(
     ])
   } catch {
     window.clearTimeout(timer)
-    if (timedOut) throw netError('timeout')
+    if (timedOut) throw netError('timeout', write ? NET_MSGS_WRITE.timeout : undefined)
     // fetch 抛错时底层原因浏览器不暴露：设备明确离线判 offline，其余（服务没开/DNS/CORS）归 unreachable
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false
-    throw netError(offline ? 'offline' : 'unreachable')
+    const kind: NetKind = offline ? 'offline' : 'unreachable'
+    throw write ? netError(kind, NET_MSGS_WRITE[kind]) : netError(kind)
   }
 
   // 5xx 在解析 body 之前拦下：502 时网关多半返回 HTML，等 json() 失败再判会误报成「无法解析」
   if (resp.status >= 500) {
     window.clearTimeout(timer)
-    throw netError(
-      'http5xx',
-      '服务器暂时故障（HTTP ' + resp.status + '），仅显示本机缓存，仅供查看，内容可能不是最新，请稍后重试。'
-    )
+    throw write
+      ? netError('http5xx', '服务器暂时故障（HTTP ' + resp.status + '）；这次操作没有完成，请稍后重试。')
+      : netError(
+          'http5xx',
+          '服务器暂时故障（HTTP ' + resp.status + '），仅显示本机缓存，仅供查看，内容可能不是最新，请稍后重试。'
+        )
   }
 
   let data: ApiResult<T> | null = null

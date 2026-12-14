@@ -324,7 +324,12 @@ async function query(): Promise<void> {  const k = kind.value
 
   try {
     const r = await fetchReportImage(k, monthParams(cond))
-    if (!alive || my !== seq[k] || kind.value !== k) return
+    if (!alive || my !== seq[k] || kind.value !== k) {
+      /* 被新查询挤掉的响应：图已经解成 blob 了，而它既不入缓存也没人渲染，
+         这里不 revoke 就再也没人管——连切月份等于一张张攒在内存里。 */
+      revokeReportImage(r.src)
+      return
+    }
     // 仅「未确认 + 权限未定」才暂存不渲染；已确认的报表人人可看，不该进 pending
     const pending = r.src ? st === 0 && perm === 'unknown' : false
     caches[k] = { key, img: r.src, status: st, pending, meta: r.src ? r.meta : null }

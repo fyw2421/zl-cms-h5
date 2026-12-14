@@ -230,6 +230,13 @@ export function mfKey(kind: string, tab: string, f: ListFilter): string {
 /* 条件 → 接口参数：空值不传，后端按「未筛选」处理。
    状态/优先级是每页都有的两个基础条件（关注页是跨表四档），一律带上；
    其余字段只传这一页真有控件的那几个，避免给后端塞无关参数 */
+/* 选择器的 id 一律当数字传给后端（PC 端同口径），但只有「纯数字」才转：
+   后端哪天换成 GUID/字符串 id，直接 Number() 会变成 NaN 发过去，
+   表现为「筛了没反应」且没有任何报错，最难查。 */
+function idParam(v: string): string | number {
+  return /^\d+$/.test(v) ? Number(v) : v
+}
+
 export function mfParams(kind: string, f: ListFilter): Record<string, string | number> {
   const sc = MF_SCOPE[kind] || {}
   const out: Record<string, string | number> = {}
@@ -237,15 +244,15 @@ export function mfParams(kind: string, f: ListFilter): Record<string, string | n
   if (sc.kw && kw) out.keyword = kw
   if (f.status) out.status = f.status
   if (f.priority) out.priority = f.priority
-  if (sc.module && f.moduleId) out.moduleId = Number(f.moduleId)
+  if (sc.module && f.moduleId) out.moduleId = idParam(f.moduleId)
   if (sc.approval && f.approvalStatus) out.approvalStatus = f.approvalStatus
   if (sc.severity && f.severity) out.severity = f.severity
-  if (sc.assignee && f.assigneeId) out.assigneeId = Number(f.assigneeId)
+  if (sc.assignee && f.assigneeId) out.assigneeId = idParam(f.assigneeId)
   // 关注页的「负责人」同走 assigneeId（PC 实测），只是控件长在另一行
-  if (sc.group && f.assigneeId) out.assigneeId = Number(f.assigneeId)
+  if (sc.group && f.assigneeId) out.assigneeId = idParam(f.assigneeId)
   if (sc.source && f.sourceType) out.sourceType = f.sourceType
   if (sc.relation && f.relationType) out.relationType = f.relationType
-  if (sc.focus && f.focusId) out.focusId = Number(f.focusId)
+  if (sc.focus && f.focusId) out.focusId = idParam(f.focusId)
   if (sc.date) {
     if (f.startDate) out.startDate = f.startDate
     if (f.endDate) out.endDate = f.endDate

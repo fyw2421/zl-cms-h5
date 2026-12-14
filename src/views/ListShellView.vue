@@ -175,6 +175,10 @@ async function load(reset: boolean): Promise<void> {
     if (my !== seq) return
     const msg = (e as Error).message
     if (msg === 'AUTH_EXPIRED') return
+    /* 「加载更多」是先把 page+1 再发请求的，失败必须把页码退回去：
+       否则下次重试会直接请求 page+2，中间那一页十几条永远看不到，
+       而总数还是真实值，用户只会以为「就这些」。 */
+    if (!reset) page.value = Math.max(1, page.value - 1)
     phase.value = 'error'
     err.value = msg
     saveSnapshot()
@@ -200,7 +204,6 @@ function loadMore(): void {
   page.value += 1
   load(false)
 }
-
 function pickTab(code: string): void {
   tab.value = code
   tabOpen.value = false
@@ -271,7 +274,7 @@ watch(
 
     const reusable = !!snap && (snap.phase === 'ok' || snap.phase === 'empty') && snap.key === mfKey(k, tab.value, filter)
     if (reusable) return
-    if (k === kind.value) load(true)
+    load(true)
   },
   { immediate: true }
 )

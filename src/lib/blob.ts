@@ -1,5 +1,5 @@
 import { API_BASE, ApiError, handleExpired, netError } from './http'
-import { authState } from './auth'
+import { authState, isIdleExpired, tokenExpired } from './auth'
 import { toast } from './toast'
 
 /* 二进制下载：月度报表 / 工作统计的导出都是 GET 直接回 xlsx。
@@ -20,7 +20,18 @@ export async function apiBlob(path: string, params: Record<string, string | numb
 
   const headers: Record<string, string> = {}
   const auth = authState.auth
-  if (auth && auth.token) headers['Authorization'] = 'Bearer ' + auth.token
+  if (auth && auth.token) {
+    // 与 api()/uploadForm() 同口径：过期就别发这次导出，省得等服务端 401
+    if (tokenExpired(auth)) {
+      handleExpired('登录有效期已过（12 小时），请重新登录')
+      throw new ApiError('AUTH_EXPIRED')
+    }
+    if (isIdleExpired()) {
+      handleExpired('登录状态已超过 4 天未使用，请重新登录')
+      throw new ApiError('AUTH_EXPIRED')
+    }
+    headers['Authorization'] = 'Bearer ' + auth.token
+  }
 
   let timedOut = false
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null
