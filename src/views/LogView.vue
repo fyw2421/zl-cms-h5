@@ -411,7 +411,15 @@ async function loadMyLog(): Promise<{ date: string; deptId: string; rows: LogRow
   }
   // 快照本次请求维度：等待期间用户切了日期/部门，结果只能落到快照对应的键上
   const reqDate = date.value
-  const rows = await fetchLogs(reqDate, myDeptId)
+  const uid = auth.value ? String(auth.value.userId || '') : ''
+  const rows = await fetchLogs(reqDate, myDeptId, (first) => {
+    /* 首屏一页先顶上：与最终结果同一套取值，只是数据可能还没到齐 */
+    if (date.value !== reqDate || submitDept.value !== myDeptId) return
+    myLog.value = first.filter((r) => String(r.userId) === uid)[0] || null
+    myDeptSubmitted.value = first.some((r) => isSubmittedFlag(r.isDeptSubmit))
+    myLogLoadedKey.value = reqDate + '|' + myDeptId
+    applyMyLogToForm()
+  })
   const json = JSON.stringify(rows) // 部门视图同参数时直接复用，省一次序列化
   writeLogCache({
     date: reqDate,
@@ -422,7 +430,6 @@ async function loadMyLog(): Promise<{ date: string; deptId: string; rows: LogRow
     userId: auth.value ? String(auth.value.userId || '') : ''
   })
   if (date.value !== reqDate || submitDept.value !== myDeptId) return null // 已切换，丢弃迟到结果
-  const uid = auth.value ? String(auth.value.userId || '') : ''
   myLog.value = rows.filter((r) => String(r.userId) === uid)[0] || null
   // 同一次响应就带着「该部门当日是否已提交部门日志」（任一行 isDeptSubmit=1）
   myDeptSubmitted.value = rows.some((r) => isSubmittedFlag(r.isDeptSubmit))
@@ -444,7 +451,11 @@ async function loadDeptLogs(): Promise<void> {
   const reqDate = date.value
   let rows: LogRow[]
   try {
-    rows = await fetchLogs(reqDate, deptId)
+    rows = await fetchLogs(reqDate, deptId, (first) => {
+      /* 首屏一页先出：统计数字随后台补页涨到整表口径 */
+      if (date.value !== reqDate || viewDeptId.value !== deptId) return
+      applyDeptRows(first, reqDate, deptId)
+    })
     writeLogCache({
       date: reqDate,
       deptId,

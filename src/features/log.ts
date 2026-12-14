@@ -22,8 +22,10 @@ export const STATUS_ORDER: Array<[WorkStatus, string]> = [
   ['afternoon_leave', STATUS_LABEL.afternoon_leave]
 ]
 
-/** 一次拉整表：服务端默认分页会把部门日志截断，统计就会算少人 */
-export const LOG_PAGE_SIZE = 10000
+/** 日志一页的条数：首屏先拿这一页，其余页在后台补齐，最终仍是整表口径——
+    统计（总人数/未填写）按整表算，不能拿首屏页冒充。
+    注意分页是按「页码 × 页大小」算偏移的，翻页必须沿用同一个页大小，不能首屏 200、后面 1000 */
+export const LOG_PAGE_SIZE = 200
 
 /** 部门日志一旦提交，当天这条日志就定了：状态/内容/时间段全部只读 */
 export const LOCK_MSG = '部门日志已提交，本日日志已锁定，不能再修改'
