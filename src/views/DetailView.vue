@@ -8,6 +8,7 @@ import type { ListItem } from '../features/lists'
 import { bodySections, detailCfg, kvRows, mineDay, needPcTip } from '../features/detail'
 import { deleteBug, addRemark } from '../api/bug'
 import { draftDrop } from '../features/bugDraft'
+import { dropSnapshot } from '../features/listCache'
 import { authState } from '../lib/auth'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import { toast } from '../lib/toast'
@@ -116,6 +117,7 @@ async function doDelete(): Promise<void> {
     await deleteBug(id.value)
     // 记录没了，它那份本地草稿也不该留着
     draftDrop(id.value, authState.auth?.userId)
+    dropSnapshot() // 列表里那一行也得消失：回去必须重查
     confirmOpen.value = false
     toast('已删除')
     goBack()
@@ -193,6 +195,8 @@ async function load(keep = false): Promise<void> {
     if (!r || r.code !== 0) throw new Error((r && r.msg) || '详情读取失败')
     data.value = (r.data as ListItem) || null
     phase.value = data.value ? 'ok' : 'empty'
+    /* 详情刷新过：列表那份内存快照可能已经旧了，回去重查（旧版在这些地方清 lastKey） */
+    if (kept) dropSnapshot()
     if (data.value && data.value.objectId) loadExtra(data.value.objectId)
   } catch (e) {
     if (my !== seq) return
@@ -209,8 +213,15 @@ async function load(keep = false): Promise<void> {
   }
 }
 
+/* 返回列表：有历史就退一层（旧版 detail → list 是 replace，不留详情这条），
+   深链直接打开详情时才补一条 replace，避免退回站外 */
 function goBack(): void {
-  router.push({ name: 'list', params: { domain: route.params.domain, key: route.params.key } })
+  const state = window.history.state as { back?: string | null } | null
+  if (state && state.back) {
+    router.back()
+    return
+  }
+  router.replace({ name: 'list', params: { domain: route.params.domain, key: route.params.key } })
 }
 
 watch([kind, id, src], () => load(false), { immediate: true })

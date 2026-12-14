@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { safeDel, safeGet, safeSet } from './storage'
 import { toast } from './toast'
+import { resetListCaches } from '../features/listCache'
 
 /* 登录态：有效期以服务端 JWT 的 exp 为准（实测 12 小时），
    本地「闲置 4 天」只是理论上限，先到的是服务端。 */
@@ -82,6 +83,7 @@ export function purgeAuth(): void {
   safeDel(STORE_LAST_SEEN)
   safeDel(STORE_VIEW) // 视图状态跟着登录态作废，避免过期后重新登录停在旧日期/旧部门
   safeDel(BUG_DRAFT_KEY) // Bug 草稿含未保存正文，登出即清，别留给下一个账号
+  resetListCaches() // 列表快照与字典（模块树/人员/焦点）跟着登录态清，免得换账号看到上一个账号的数据
 }
 
 export function loadAuth(): Auth | null {
