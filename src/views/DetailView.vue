@@ -137,15 +137,36 @@ const attachments = computed(() =>
   })
 )
 
+/* 流转记录的正文可能是几千字的富文本，全铺开会把时间线拉成一屏一条，
+   所以默认仍折叠到 120 字；但旧版只截断不给出口（120 字后就是省略号，
+   再往下滚也看不到），这里补一个「展开/收起」。
+   展开状态按条目 index 记，重拉列表（加备注后）就回到折叠，不记忆。 */
+const REM_PREVIEW = 120
+const openRemarkIdx = ref<Set<number>>(new Set())
+
+function isOpen(i: number): boolean {
+  return openRemarkIdx.value.has(i)
+}
+
+function toggleOpen(i: number): void {
+  const next = new Set(openRemarkIdx.value)
+  if (next.has(i)) next.delete(i)
+  else next.add(i)
+  openRemarkIdx.value = next
+}
+
 const remarks = computed(() =>
-  rem.value.map((x) => {
+  rem.value.map((x, i) => {
     const content = String(x.content || '')
-    let txt = stripTags(content)
-    if (txt.length > 120) txt = txt.slice(0, 120) + '…'
+    const full = stripTags(content)
+    const more = full.length > REM_PREVIEW
+    const open = more && isOpen(i)
     const imgs = (content.match(/<img\b/gi) || []).length
     return {
       act: stripTags(x.contentType || '') || '更新',
-      txt,
+      txt: more && !open ? full.slice(0, REM_PREVIEW) + '…' : full,
+      more,
+      open,
       imgs,
       day: mineDay(x.createTime),
       by: String(x.createBy || '')
@@ -332,6 +353,13 @@ watch(
                 <b class="md-tl-act">{{ x.act }}</b>
                 <template v-if="x.txt">{{ x.txt }}</template>
                 <span v-if="x.imgs" class="md-tl-im">图 {{ x.imgs }}</span>
+                <button
+                  v-if="x.more"
+                  type="button"
+                  class="md-tl-more"
+                  :aria-expanded="x.open"
+                  @click="toggleOpen(i)"
+                >{{ x.open ? '收起' : '展开' }}</button>
               </span>
               <span v-if="x.by" class="md-tl-by">{{ x.by }}</span>
             </div>

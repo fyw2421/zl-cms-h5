@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { MINE_PRIO, MINE_PRIO_CLASS, MINE_STATUS, MINE_TONE, FOCUS_SRC_PREFIX } from '../features/lists'
 import type { ListFeature, ListItem } from '../features/lists'
+import { stripTags } from '../lib/html'
 
 /* 结果卡：一张卡只说一件事——「这是什么、现在什么状态、谁在推进」。
    优先级只留标签（严重程度不占列表版面，进详情看）；
@@ -12,13 +13,6 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ (e: 'open', payload: { id: string; src: string }): void }>()
-
-function stripTags(s: unknown): string {
-  return String(s || '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
 
 const code = computed(() => String(props.item.code || props.item.taskCode || ''))
 const title = computed(() => stripTags(props.item.title || props.item.taskTitle || props.item.description) || '（无标题）')
