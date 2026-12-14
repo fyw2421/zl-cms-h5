@@ -13,6 +13,7 @@
 
 - **只在 `develop` 上提交，永不直接改 `main`。** 紧急修复也一样：在 `develop` 上改，或从 `main` 开 hotfix 分支、修完合回 `develop`。原因：squash 后 `main` 与 `develop` 的提交**内容相同但 SHA 不同**，git 认为它们无关；在 `main` 上直接提交会让下次 squash 冲突。
 - **把 `main` 同步回 `develop` 这一步不能省。** `merge --squash` 不会在 `develop` 留下「已合并」记录，不回灌的话下次 squash 会把旧改动重新当成新改动而冲突。
+- **改 `src/lib/html.ts` 的白名单/正则/剥标签顺序，必须先 `npm run check:sanitize` 绿。** 这套不变量破了就是存储型 XSS，画面上看不出来、类型检查和逐像素对比都抓不到；CI 在 `npm run build` 之前跑同一道闸门，红了不发布。断言失败时先判断是不是真漏洞——不要为了让断言通过去放宽断言。
 
 ## 发布流程
 

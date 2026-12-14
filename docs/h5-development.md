@@ -194,6 +194,16 @@ Bug 是手机端唯一可写的研发对象，能力面按 PC `BugManagement` �
 - **详情刷新**：详情页头部右侧 `#mdRefresh`（旋转箭头图标，与返回按钮同列宽保证标题居中），点击以 `keep` 模式重读当前 `GetBugById`——旧内容保留、只禁用按钮（`phase='refreshing'`），新数据回来才替换，失败保留旧内容并 toast「刷新失败，仍显示上次内容」，不会把眼前详情清成「正在读取…」；成功后清 `state.mine.lastKey`，退回列表会重查而不是继续显示旧标题/状态。不重置列表筛选与分页缓存。编辑页**不放刷新**——跟未保存改动/草稿冲突，读取失败已有 `#bfRetry` 兜底。
 - **未做（PC 有）**：评分（`ScoreBug`/`ScoreTestBug`，需 `project:bug:score` 权限）、批量删除、`remark` 字段入口（PC 表单同样隐藏，实测 20 条全空）。
 
+### 白名单的安全不变量有自动闸门
+
+`scripts/check-sanitize.mjs`（`npm run check:sanitize`）守 `src/lib/html.ts` 的四条不变量：危险标签消失、事件属性消失、危险 scheme（`javascript:` / `vbscript:` / `data:text/html` / `data:image/svg+xml`）不能落进 `href`/`src`、正常富文本必须原样放行。当前 53 项，覆盖 F1 那批畸形写法（`<a/href=…>`、`<img/src=x onerror=…>`、标签名后换行）、实体编码 scheme、`safeUrl` 单测、以及「先剥标签后解实体」的顺序。CI 在 `npm run build` 之前跑它，红了不发布。
+
+它存在的理由：这个文件 4 天里改过 5 次，而破了它的表现是存储型 XSS——画面上完全正常，`vue-tsc` 与 `parity:visual` 都抓不到。以前只有「人工手写样例跑一遍再删掉」。
+
+反向验证过它确实会红：把标签正则的 `[\s/]` 改回 `\s`（即 F1 修复前的写法），4 项失败，`<a/href="javascript:alert(1)">` 原样吐出。改白名单/正则时先让它绿，再更新期望值；**不要为了让断言通过而放宽断言**。
+
+已知不构成漏洞、但断言里锁住的形态：`href` 值里带 `>`（如 `data:text/html,<b>`）会提前截断标签正则（`[^>]*` 不认引号），结果是属性值被 `escapeHtml` 转成 `&quot;data:text/html,&lt;b`，当成相对路径、点下去不执行，只留一段畸形文本。要根治得让属性抽取尊重引号，属可选清理，不影响安全。
+
 ### 纯文本渲染：先剥标签，再解实体
 
 `src/lib/html.ts` 的 `stripTags()` 现在做两件事，顺序不能反：**先剥标签、再解 HTML 实体**。富文本存的是 HTML，剥完标签还剩 `&nbsp;` / `&amp;` / `&#39;`，不还原就会把「&nbsp;」原样显示给用户——PC 端存进来的空格几乎全是它，所以标题、列表卡、流转记录、备注都会中招，属于通用问题，别在组件里各写一份（`ListItemCard.vue` 原来那份本地 `stripTags` 已删，统一走 `lib/html`）。
