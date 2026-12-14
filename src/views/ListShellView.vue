@@ -274,7 +274,7 @@ watch(
 
     const reusable = !!snap && (snap.phase === 'ok' || snap.phase === 'empty') && snap.key === mfKey(k, tab.value, filter)
     if (reusable) return
-    if (k === kind.value) load(true)
+    load(true)
   },
   { immediate: true }
 )

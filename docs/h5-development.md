@@ -87,7 +87,7 @@ npm run preview      # 预览 dist（地址带 base 前缀）
   **标签正则里标签名后必须允许 `/`**：HTML 解析器把 `<a/href=…>`、`<img/src=x onerror=…>` 当普通标签（`/` 只是被忽略的分隔符），而正则若只认空白，这类写法会整个匹配不上、原串直出 —— 等于白洗一遍，`v-html` 拿到就能执行。属性提取同理，要用 `[\s/]href`。改这条必须跑一遍畸形样例（`<a/href=javascript:…>`、`<IMG/SRC=x ONERROR=…>`），断言输出里没有任何 `on*=` 与 `javascript:`。另注：实体编码方案（`href="jav&#x61;script:…"`）**打不穿**，因为出口统一过 `escapeHtml` 把 `&` 再转义一层，浏览器只解一层。
 - Bug 表单的模型与提交口径在 `src/features/bug.ts`：`bugPayload` 是**整条记录克隆再改可编辑字段**（`UpdateBug` 是整体覆盖，少传 `createTime` 之类只读字段会把原值冲空），并删掉四个预计/本质工时与所有空值。表单里 ID 类字段一律走 `FormSelect` 的 `picked` 事件把名称同步回 `projectName` / `resolverName` 这类冗余字段，否则会提交「新 ID + 旧姓名」。描述编辑区是 `RichEditor`，写回前必过 `sanitizeRich`。
 - 上传不能走 `api()`（那条通道固定发 JSON 且手写 Content-Type），统一用 `src/lib/upload.ts`：multipart、60 秒上限、401 与 `code:-2` 认过期、413/415 单独给话术；附件 ≤50MB、最多 10 个、29 项可执行/脚本 MIME 一律拒收，**别为了「方便」加白名单**。
-- 本地草稿在 `src/features/bugDraft.ts`（键 `lw_h5_bug_draft_v1`，按「用户 + 记录」隔离、7 天过期）：编辑态只比服务端 `modifyTime` 是否变了，不拿本机时钟跟服务端字符串比；已有草稿还没恢复/丢弃又编辑时按「这一项这次动没动」合并，否则空标题会把旧描述冲掉。
+- 本地草稿在 `src/features/bugDraft.ts`（键 `lw_h5_bug_draft_v1`，**常量只在这里定义**，`lib/auth.ts` 从这儿导入、登出按同一个键整份清理，别在两处各写一份字符串；按「用户 + 记录」隔离、7 天过期）：编辑态只比服务端 `modifyTime` 是否变了，不拿本机时钟跟服务端字符串比；已有草稿还没恢复/丢弃又编辑时按「这一项这次动没动」合并，否则空标题会把旧描述冲掉。
 - 日志页在 `src/views/LogView.vue`（`#/work/mine`、`#/work/dept` 同一组件两个标签）。纯逻辑在 `src/features/log.ts`：状态词表、`baseFormFor`/`draftDirty`（草稿脏不脏的唯一判据）、`validateForm`（正文、5 分钟倍数、先后、交叉、当天结束不晚于现在）、`buildSubmitPayload`（`workTimeSlots` 拼成 `日期 HH:mm`，`userId`/`deptId` 必须是数字）。时间口径在 `src/lib/time.ts`，与旧单文件逐行一致，**不要在组件里另写一套取整/换算**。
 - 日志草稿键是 `lw_h5_draft_<userId>|<date>|<提交部门|查看部门>`，400ms 防抖 + 离开页面同步落盘；切日期/提交部门前必须先 `flushDraft()`，`dimensionLoading` 期间只允许落「相对初始态为脏」的表单，否则会把旧内容写成新维度的草稿。业务缓存（`lw_h5_cache_<date>_<dept|all|mine_x>`）超 2MB 时按用途降级：`mine_` 只留自己那行并折叠 `isDeptSubmit`，部门视图不缓存。
 - 部门日志提交后 `isDeptSubmit=1` 即全表只读：正文 `readonly`、时段换成 `.slot-ro` 文本块（点击给 toast）、按钮改陈述句「日志已锁定」；`editorOverlay` 的「完成」也必须按锁定态回滚，否则会绕过只读并落草稿。
@@ -185,7 +185,7 @@ Bug 是手机端唯一可写的研发对象，能力面按 PC `BugManagement` �
 - **富文本**：`contenteditable` + 6 个动作（加粗 / 标题 / 行内代码 / 列表 / 链接 / 图片）。「标题」按钮对齐 PC 的 `正文/H1–H5` 下拉：点开是底部抽屉（`#headMask`），选完把当前块级别回显在按钮上（正文时显示「标题」），靠 `selectionchange` 里读 `queryCommandValue('formatBlock')` 维持；工具栏 `mousedown` 要 `preventDefault()`，否则一点就把编辑区焦点抢走；插入前用 `selectionchange` 记住的 Range 复位，没落过光标则追加到末尾。图片走 `/Attachments/image`（`fieldName=file`、≤10MB、`image/*`），插入的是 `https` 绝对地址。
 - **详情渲染同步放开白名单**：`richText()` 不再拍平，改为 `sanitizeRich()` 白名单（`p/br/b/strong/i/em/u/s/h2/h3/h4/ul/ol/li/blockquote/code/pre/a/img/span/div`，属性只留 `href`/`src` 且过 `safeUrl`）。否则手机上加粗、加标题、插的截图在详情里全部消失——这是编辑功能上线的前置条件。
 - **本地草稿**：`lw_h5_bug_draft_v1` 按「用户 + 记录」隔离，key 为 `u<userId>:id:<bugId>`，新建共用 `u<userId>:new` 一槽（新建表单天然只有一个，不生成随机 ID）；登出 `purgeAuth()` 直接删整份草稿，避免换账号看到上一个人的未保存正文。只存 `title/desc/descDirty/fields/baseModifyTime/updatedAt`（`fields` 含产品/模块/焦点/任务/严重程度/优先级/提出人/指派人/测试人/日期/流转测试标量**及对应展示名**），附件不入草稿；输入/工具栏改格式后 600ms 防抖写入，7 天过期。进页时 `bugDraftFind()` 只比较「`baseModifyTime` 是否等于当前服务端 `modifyTime`」——服务端真被改过才静默清掉，**不拿客户端时钟去比服务端字符串**（手机时钟慢或跨时区会误删有效草稿）；内容与当前一致也清掉。判定有效则在表单顶部出提示条 `#bfDraft`「检测到 MM-DD HH:mm 的未保存草稿 · 恢复/丢弃」。恢复要把 `descDirty/dirty` 置 true（否则保存时被服务端值覆盖），并按 `fields` 回填全部可编辑项与名称；丢弃用站内 `showConfirm` 弹层，超过 60 字二次确认。保存成功 `bugDraftClear()`、删 Bug 时 `bugDraftDrop(id)`；提示条没处理前继续输入不覆盖旧草稿，但 `bugDraftPut()` 会以 `baseFields` 为基线合并：本次没动过的字段保留旧草稿值，动过的才用当前值，避免「改个标题就把旧草稿的严重程度冲掉」。
-- **返回与草稿的分工**：点「返回 / 取消」先同步 flush 一次草稿（`bugDraftPut()`，会合并尚未处理的旧草稿），写成功且 `attDirty` 为 false 时不再弹「返回后将丢失」，只 toast「已存本地草稿，返回后可恢复」；只有 localStorage 写失败（配额满）或本次动过附件（附件不入草稿）才弹确认，文案分别说清是「存储写入失败」和「附件未随 Bug 保存」。系统返回 / 滑动手势这类不经过按钮的离开，在 `route()` 切走表单前也补落一次草稿；`leaveFlushed` 标记保证按钮路径不会重复写第二遍。
+- **返回与草稿的分工**：点「返回 / 取消」先同步 flush 一次草稿（`bugDraftPut()`，会合并尚未处理的旧草稿），写成功且 `attDirty` 为 false 时不再弹「返回后将丢失」，只 toast「已存本地草稿，返回后可恢复」；只有 localStorage 写失败（配额满）或本次动过附件（附件不入草稿）才弹确认，文案分别说清是「存储写入失败」和「附件未随 Bug 保存」。系统返回 / 滑动手势这类不经过按钮的离开，在组件卸载前也补落一次草稿（键用进页时钉下的 `draftKeySnap`，此时路由参数已经换成新页面了）；`leaveFlushed` 标记保证按钮路径不会重复写第二遍。
 - **描述全屏编辑**：对齐「我的日志」的编辑体验，工具栏右端一个展开按钮（`#bfFsOpen`，`margin-left:auto` 顶到最右，不压在正文上，编辑区底部 padding 因此从 40px 收回 10px，多出约一行半的可视文字），点开给 `.mrt` 加 `is-fs` 把**同一个** DOM 拉满整屏（不复制节点，选中态和内容都还在）：顶部 `#bfFsCancel 取消 / #bfFsDone 完成`、底部「描述随表单保存」+ `#bfFsCount` 字数。打开时快照 `html/descDirty/dirty/descLive/scroll` 并锁 `body.overflow`，取消按快照回滚（半成品不写回表单），完成才写 `f.descLive`；ESC、路由切换（`closeAllOverlays`）都按「完成」收口。全屏层 z-index 55，低于底部抽屉（60），保证「标题」抽屉还能盖在上面；`loadMinePeople()` 的补绘加了全屏守卫，避免人员到齐时把正在编辑的 DOM 重画掉。
 - **ID 与展示名同步**：`bugSyncField()` 在选产品/模块/焦点/任务/人员时，把 option 文本一并回填到 `projectName/moduleName/focusName/taskTitle/*Name`；切产品会清空模块/任务名称。原因是 `bugPayload()` 整条克隆，只改 ID 会提交「新 ID + 旧名称」。
 - **附件**：`/Attachments/file?entityType=Bug[&objectId=]`，`fieldName=file`，单个 ≤50MB、最多 10 个，危险 MIME（可执行 / 脚本 / 压缩包里的 `x-msdownload` 等 29 项）前端先拦；`uploadForm()` 单独用 `FormData`，**不要手写 `Content-Type`**，超时 60 秒（移动网络上传比读接口慢）。
@@ -206,12 +206,20 @@ Bug 是手机端唯一可写的研发对象，能力面按 PC `BugManagement` �
 
 展开状态按条目下标记在 `openRemarkIdx`，重拉列表（加备注后）即回到折叠，不跨会话记忆。展开内容仍是纯文本（段落换行保留），流记里的图片只显示「图 N」角标、不内嵌。
 
+### 离开时落草稿：别用切走后的路由算键
+
+`BugFormView.vue` 的草稿键**在 `load()` 时钉成 `draftKeySnap`**，`putDraft()` / `clearDraft()` 只用这份快照。原因：卸载兜底落盘发生在路由已经切走之后，此时 `mode` / `id` 是**新路由**的值——编辑 `#/rd/bug/123/edit` 时按系统返回，会算出 `mode='new'`，把内容写进「新建」槽，下次点新增 Bug 就弹出一份别人记录的草稿。旧版用 `state.mine.form` 自带 `kind/formId`，不存在这个坑，属于迁移时才会遇到的形态差异。
+
+配套两条：`onBeforeUnmount` 里 `dirty && !leaveFlushed` 才补写一次（按钮路径 `leave()` 已同步写过，置 `leaveFlushed` 防重复）；富文本全屏点「取消」要连 `dirty` 一起回滚快照（编辑器取消时会先 emit 一次 `update:html`，页面已被标脏），回滚后若「什么都没改」则把防抖已写进去的半成品草稿删掉，否则用户取消的内容下次会以「未保存草稿」复活。
+
+实测（Playwright + 假接口，390×844）：改动后 80ms 内后退 → 草稿落在 `u1:id:123`、写入 1 次；按钮返回 → 写入 1 次（无第二遍）；全屏输入 800ms（防抖已落盘）→ 取消 → 存储清空、标题与描述还原 → 返回阶段写入 0 次。
+
 
 ## 登录态与有效期
 
 - 本地存储键：`lw_h5_auth_v1`（凭证）、`lw_h5_last_seen_v1`（最后使用时间）、`lw_h5_view_v1`（视图状态：日期 / 标签页 / 查看部门，刷新后恢复）、`lw_h5_draft_<userId>|<日期>|<提交部门>`（未提交草稿，见下节）；
 - token 是 JWT（HS256），payload **只带 `exp`，没有 `iat`**。实测有效期 **12 小时整，以登录时刻为起点**（两次登录分别剩 43 195 / 43 204 秒，差值即请求往返）。登录响应 `data` 只有 `token / loginLogId / userId / deptId / role / realName / permissions / menus / roles`，**没有任何时效字段**——所以页面自己解 `exp`（`jwtExpMs()`），登录成功时把毫秒时间戳作为 `expiresAt` 一并存进凭证；
-- **过期是主动判定的**：`loadAuth()` 启动时、`api()` 每次请求前都先比 `expiresAt`，到点直接清凭证回登录页并提示「登录有效期已过（12 小时）」，不等某个请求吃 401。解不出来时（非 JWT、`TextDecoder` 不可用）`expiresAt` 为 0，退化为原来的 401 被动发现，不影响可用凭证；
+- **过期是主动判定的**：`loadAuth()` 启动时、`api()` / `uploadForm()` / `apiBlob()` 每次请求前都先比 `expiresAt`，到点直接清凭证回登录页并提示「登录有效期已过（12 小时）」，不等某个请求吃 401。解不出来时（非 JWT、`TextDecoder` 不可用）`expiresAt` 为 0，退化为原来的 401 被动发现，不影响可用凭证；
 - **快到期提醒**：进页面时剩余 ≤5 分钟，toast「登录将在 N 分钟后到期，请及时保存」；按本次 `exp` 在 sessionStorage 去重，同一张票据只弹一次；
 - 后果：12 小时跨不过一夜，**每日至少重登一次，与使用频率无关**。这不是本地逻辑造成的，PC 端同一个登录接口同样如此。后端没有 refresh 接口（`reference/bundle.js` 里搜不到 RefreshToken / Renew），前端无法静默续期；
 - 失效与无权限分开处理：身份失效（HTTP 401 → `AUTH_EXPIRED`）→ 清除凭证、回登录页，提示「登录已过期，请重新登录」；无权限 → 只提示，不动登录态；
@@ -232,7 +240,7 @@ Bug 是手机端唯一可写的研发对象，能力面按 PC `BugManagement` �
   | `offline` | fetch 抛错且 `navigator.onLine === false` | 手机当前未联网，请检查网络后刷新 |
   | `unreachable` | fetch 抛错但设备显示在线 | 无法连接到服务器（服务未启动或网络异常） |
 
-  四条文案都带「仅显示本机缓存，仅供查看」。浏览器只抛 `Failed to fetch`，分不清服务未启动 / DNS 失败 / CORS 被拒，所以这一类只能笼统提示；`navigator.onLine` 在「连着 WiFi 但没外网」时仍为 true，也不百分百准。并发请求按 `http5xx > timeout > offline > unreachable` 合并，更具体的原因不会被后到的笼统提示覆盖。业务错误、权限错误仍按来源分别提示。任一读请求成功即自动撤销统一提示；
+  四条文案都带「仅显示本机缓存，仅供查看」。**这四句只在 `src/lib/notices.ts` 的 `NET_MSGS` 里写一份**：提示条与 `ApiError.message` 共用，`http.ts` 直接引用（`notices` 对 `http` 只有 type import，编译后消失，不构成环）。写请求另有一套 `NET_MSGS_WRITE`（`http.ts`），不带「仅显示本机缓存」——保存/删除没有缓存可看，而且这句话会让人以为改动已落库。浏览器只抛 `Failed to fetch`，分不清服务未启动 / DNS 失败 / CORS 被拒，所以这一类只能笼统提示；`navigator.onLine` 在「连着 WiFi 但没外网」时仍为 true，也不百分百准。并发请求按 `http5xx > timeout > offline > unreachable` 合并，更具体的原因不会被后到的笼统提示覆盖。业务错误、权限错误仍按来源分别提示。任一读请求成功即自动撤销统一提示；
 - 请求超时上限 15 秒（原 60 秒偏长）；超时文案里的秒数由 `API_TIMEOUT_MS` 自动带出，改常量即可；
 - **日期即时可见**：筛选器日期与表单卡顶部「正在编辑 YYYY-MM-DD 的工作日志」在 `init()` 阶段就填充（`syncDateDisplay()`），不等 `bootstrap()` 的读请求。原来日期要等读请求回来才显示，离线时会空着十几秒，容易被误认为「没选定日期就写了内容」；现在离线也立刻看得到归属日期。日期仍然默认今天（或恢复上次选的日期），不要求手动确认；
 - 请求失败时回落到缓存并显著提示「可能不是最新」；「我的日志」未成功读取时**禁用提交按钮**，避免把已存在的当天日志覆盖成空表单。缓存回落属于「未成功读取」：页面只回填表单供查看，提交按钮保持置灰、状态胶囊与草稿提示条都隐藏（本地草稿不删，联网刷新后仍会按正常规则恢复），提示语改为「仅供查看；请联网刷新后再提交」；

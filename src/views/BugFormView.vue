@@ -60,6 +60,8 @@ const baseFields = ref<DraftFields | null>(null)
 const draft = ref<DraftRecord | null>(null)
 const draftFailed = ref(false)
 let draftTimer: number | null = null
+/* 按钮路径已经同步落过草稿：卸载时别再写第二遍（旧版 leaveFlushed 同义） */
+let leaveFlushed = false
 
 const confirm = reactive<{ open: boolean; title: string; text: string; ok: string; action: (() => void) | null }>({
   open: false,
@@ -200,17 +202,27 @@ function onEditorInput(html: string): void {
   queueDraft()
 }
 
-/* 全屏取消要把内容与脏标记一起还原，所以开的时候先存一份 */
-let fsSnap: { descLive: string; descDirty: boolean } | null = null
+/* 全屏取消要把内容与脏标记一起还原，所以开的时候先存一份。
+   dirty 也要存：取消时编辑器会先 emit 一次 update:html 把页面标脏，
+   不还原就等于「什么都没改」却要弹一次「返回后将丢失」。 */
+let fsSnap: { descLive: string; descDirty: boolean; dirty: boolean } | null = null
 
 function onFsOpen(): void {
-  fsSnap = { descLive: descLive.value, descDirty: descDirty.value }
+  fsSnap = { descLive: descLive.value, descDirty: descDirty.value, dirty: dirty.value }
 }
 
 function onFsClose(kept: boolean): void {
   if (!kept && fsSnap) {
     descLive.value = fsSnap.descLive
     descDirty.value = fsSnap.descDirty
+    dirty.value = fsSnap.dirty
+    // 取消 = 全屏里写的半成品不要了：防抖可能已把它落进草稿，按还原后的状态收尾
+    if (dirty.value) {
+      queueDraft()
+    } else if (!draft.value) {
+      // 没有待处理的旧草稿时才删；有提示条时草稿本来就没被覆盖过
+      clearDraft()
+    }
   }
   fsSnap = null
 }
@@ -218,6 +230,10 @@ function onFsClose(kept: boolean): void {
 function currentDraftKey(): { mode: 'new' | 'edit'; id: string | number; userId: string | undefined } {
   return { mode: mode.value, id: id.value, userId: authState.auth?.userId }
 }
+
+/* 卸载兜底落盘时路由已经切走了：`mode`/`id` 会算到新路由上（编辑态会落进「新建」槽）。
+   所以进页时把键钉下来，落盘一律用它。 */
+let draftKeySnap = currentDraftKey()
 
 /** 600ms 防抖：每敲一个字都写 localStorage 会卡，太晚又容易在返回时丢 */
 function queueDraft(): void {
@@ -234,7 +250,7 @@ function putDraft(): boolean {
   const m = model.value
   if (!m || phase.value !== 'ok') return false
   const ok = draftPut({
-    ...currentDraftKey(),
+    ...draftKeySnap,
     model: m,
     baseFields: baseFields.value,
     descLive: descLive.value,
@@ -251,7 +267,7 @@ function clearDraft(): void {
     window.clearTimeout(draftTimer)
     draftTimer = null
   }
-  draftClear(mode.value, id.value, authState.auth?.userId)
+  draftClear(draftKeySnap.mode, draftKeySnap.id, draftKeySnap.userId)
   draft.value = null
   draftFailed.value = false
 }
@@ -346,10 +362,12 @@ async function removeFile(i: number): Promise<void> {
 async function load(): Promise<void> {
   phase.value = 'loading'
   ready = false
+  draftKeySnap = currentDraftKey()
   err.value = ''
   descDirty.value = false
   descLive.value = ''
   dirty.value = false
+  leaveFlushed = false
   files.value = []
   attDirty.value = false
   draft.value = null
@@ -454,6 +472,7 @@ function leave(): void {
     draftTimer = null
   }
   const drafted = putDraft()
+  if (drafted) leaveFlushed = true
   if (!drafted) {
     // 写不进去就别偷偷吞掉：回去就等于这次改动丢了
     askConfirm('草稿没能保存', '本机存储写入失败，返回后这次改动将丢失。', '仍然返回', go)
@@ -487,8 +506,16 @@ watch(
   { deep: true }
 )
 
+/* 系统返回 / 侧滑这类不经过「返回」按钮的离开：卸载前补落一次草稿，
+   否则改动后 600ms 内离开，这段内容就随组件一起没了。
+   按钮路径 leave() 已经同步写过（leaveFlushed），这里只兜没人管的那些。 */
 onBeforeUnmount(() => {
-  if (draftTimer) window.clearTimeout(draftTimer)
+  if (draftTimer) {
+    window.clearTimeout(draftTimer)
+    draftTimer = null
+  }
+  if (phase.value !== 'ok' || !model.value || !dirty.value || leaveFlushed) return
+  leaveFlushed = !!putDraft()
 })
 </script>
 

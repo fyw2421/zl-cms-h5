@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import { safeDel, safeGet, safeSet } from './storage'
 import { toast } from './toast'
 import { resetListCaches } from '../features/listCache'
+import { BUG_DRAFT_KEY } from '../features/bugDraft'
 
 /* 登录态：有效期以服务端 JWT 的 exp 为准（实测 12 小时），
    本地「闲置 4 天」只是理论上限，先到的是服务端。 */
@@ -9,7 +10,8 @@ import { resetListCaches } from '../features/listCache'
 export const STORE_AUTH = 'lw_h5_auth_v1'
 export const STORE_LAST_SEEN = 'lw_h5_last_seen_v1'
 export const STORE_VIEW = 'lw_h5_view_v1'
-export const BUG_DRAFT_KEY = 'lw_h5_bug_draft_v1'
+/* Bug 草稿键只在 features/bugDraft.ts 定义一处：登出要按同一个键整份清掉，两处各写一份字符串迟早对不上 */
+export { BUG_DRAFT_KEY }
 
 /** 闲置兜底（仅理论上限）：服务端 JWT 实测 12 小时即过期，先于此处生效 */
 const IDLE_LIMIT_MS = 4 * 24 * 60 * 60 * 1000

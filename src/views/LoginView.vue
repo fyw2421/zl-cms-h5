@@ -96,7 +96,7 @@ async function doLogin(): Promise<void> {
             v-model="username"
             class="input"
             type="text"
-            inputmode="numeric"
+            inputmode="text"
             autocomplete="username"
             placeholder="请输入手机号"
             aria-label="手机号"
