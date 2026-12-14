@@ -51,6 +51,9 @@ jobs:
         run: |
           set -euo pipefail
           npm ci
+          # 富文本白名单的安全不变量（危险标签/事件属性/危险 scheme 必须被中和）。
+          # 这类回归在类型检查与逐像素对比里都看不出来，单独一道闸门；红了就别发布
+          npm run check:sanitize
           npm run build   # = vue-tsc --noEmit && vite build，类型错在这里就红
 
       - name: Stage site
