@@ -83,6 +83,8 @@ npm run preview      # 预览 dist（地址带 base 前缀）
 - 迁移已完成：登录、路由、请求封装、登录态、**列表壳（研发 3 页 + 我的地盘 6 页的列表/筛选/分页）**、**六类详情页**、**Bug 新增/编辑（表单结构、校验、保存、删除、富文本工具栏与全屏、附件、本地草稿、添加备注）**、**日志（我的日志 + 部门日志：草稿、时段校验、工时确认、部门提交与锁定）**、**月度报表（汇总/明细、确认、导出、灯箱）**、**工作统计（按月/季度/日期段、排序、导出）**、**部门日志截图预览（canvas 绘制、灯箱、转发/复制/下载）**全部迁完，发布口径是 `dist/`。旧单文件已移出仓库（冻结留档在 `reference/legacy/`，也是对照脚本的旧侧基线），新增页面在 `src/router/index.ts` 补路由即可。
 - 列表壳的三块配置全在 `src/features/lists.ts`：`LIST_FEATURES`（接口/hash/tab）、`MF_SCOPE`（每页有哪些筛选字段）、`MF_STATUS` 等词表。**加一个列表页只改配置**，不要复制组件；状态词表与红框规则（只给「紧急且未收尾」）也在同一个文件里，避免两处各写一套。
 - 详情页字段清单在 `src/features/detail.ts` 的 `MINE_DETAIL_CFG`（六个入口共用，研发三页按 alias 复用「我的」那套）；富文本与 URL 白名单在 `src/lib/html.ts`（`sanitizeRich` / `safeUrl`），**任何要渲染服务端 HTML 的地方都必须过它**，不要再写一份正则。
+
+  **标签正则里标签名后必须允许 `/`**：HTML 解析器把 `<a/href=…>`、`<img/src=x onerror=…>` 当普通标签（`/` 只是被忽略的分隔符），而正则若只认空白，这类写法会整个匹配不上、原串直出 —— 等于白洗一遍，`v-html` 拿到就能执行。属性提取同理，要用 `[\s/]href`。改这条必须跑一遍畸形样例（`<a/href=javascript:…>`、`<IMG/SRC=x ONERROR=…>`），断言输出里没有任何 `on*=` 与 `javascript:`。另注：实体编码方案（`href="jav&#x61;script:…"`）**打不穿**，因为出口统一过 `escapeHtml` 把 `&` 再转义一层，浏览器只解一层。
 - Bug 表单的模型与提交口径在 `src/features/bug.ts`：`bugPayload` 是**整条记录克隆再改可编辑字段**（`UpdateBug` 是整体覆盖，少传 `createTime` 之类只读字段会把原值冲空），并删掉四个预计/本质工时与所有空值。表单里 ID 类字段一律走 `FormSelect` 的 `picked` 事件把名称同步回 `projectName` / `resolverName` 这类冗余字段，否则会提交「新 ID + 旧姓名」。描述编辑区是 `RichEditor`，写回前必过 `sanitizeRich`。
 - 上传不能走 `api()`（那条通道固定发 JSON 且手写 Content-Type），统一用 `src/lib/upload.ts`：multipart、60 秒上限、401 与 `code:-2` 认过期、413/415 单独给话术；附件 ≤50MB、最多 10 个、29 项可执行/脚本 MIME 一律拒收，**别为了「方便」加白名单**。
 - 本地草稿在 `src/features/bugDraft.ts`（键 `lw_h5_bug_draft_v1`，按「用户 + 记录」隔离、7 天过期）：编辑态只比服务端 `modifyTime` 是否变了，不拿本机时钟跟服务端字符串比；已有草稿还没恢复/丢弃又编辑时按「这一项这次动没动」合并，否则空标题会把旧描述冲掉。
