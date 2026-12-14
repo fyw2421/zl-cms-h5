@@ -9,6 +9,27 @@
 <meta name="build" content="local">
 <title>中流OA</title>
 <meta name="apple-mobile-web-app-title" content="中流OA">
+<!-- 后端 API 域提前建连：首页本身不发请求，但进任意列表/日志页的首个请求都要走这条域；
+     crossorigin 不能少——请求带 authorization/content-type 属 CORS，缺它预连的是另一条无凭证连接，进页仍要重连 -->
+<link rel="preconnect" href="https://cms.zhongliukongjian.com:9032" crossorigin>
+<link rel="dns-prefetch" href="//cms.zhongliukongjian.com:9032">
+<!-- 首屏骨架：JS 下载并执行到 Vue mount 之间有一段空白（慢网/低端机可达数百 ms）。
+     骨架放在 #app 内，Vue mount() 会清空该容器再挂真实首页，所以它只在首屏出现一次、不参与像素回归。
+     样式全部内联且硬编码色值：此刻 app.css 还在下载，不能引用 legacy.css 的 CSS 变量；
+     类名统一 sk- 前缀，避开真实 DOM 的 id/类，杜绝两者共存时的样式串味。 -->
+<style>
+.sk{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.sk-bar{height:48px;background:#0e7490;padding:calc(6px + env(safe-area-inset-top)) 14px 6px}
+.sk-brand{display:inline-block;width:76px;height:17px;border-radius:4px;background:rgba(255,255,255,.45)}
+.sk-main{padding:6px 14px calc(20px + env(safe-area-inset-bottom));background:#f1f3f4;min-height:calc(100vh - 48px)}
+.sk-card{background:#fff;border:1px solid #e8edf0;border-radius:12px;margin-bottom:4px;overflow:hidden}
+.sk-head{padding:14px 16px 4px}
+.sk-head i{display:block;width:66px;height:13px;border-radius:4px;background:#e8edf0}
+.sk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px 10px 12px}
+.sk-cell{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 2px 10px}
+.sk-ico{width:44px;height:44px;border-radius:12px;background:#eaf5f7}
+.sk-txt{width:48px;height:10px;border-radius:5px;background:#eef1f3}
+</style>
 <!-- 图标必须是真实 URL：data: 形式的 icon 只在标签页临时渲染，不入浏览器 favicon 库；
      %BASE_URL% 由 Vite 换成本次 base（/zl-cms-h5/），图标从 public/ 原样拷出、地址带哈希之外不加缓存参数、
      每次构建 URL 不变——收藏栏和历史记录记的是这个地址，换名等于重记一次；
@@ -18,7 +39,33 @@
 <link rel="apple-touch-icon" href="%BASE_URL%favicon.png">
 </head>
 <body>
-<div id="app"></div>
+<!-- 骨架逐格复刻真实首页（工作管理 3 格 / 研发管理 3 格 / 我的地盘 6 格），
+     观感与三张白卡 + 12 格一致，mount 后整块被替换，不会残留或闪烁二次跳版。 -->
+<div id="app">
+<div class="sk" aria-hidden="true">
+<div class="sk-bar"><span class="sk-brand"></span></div>
+<div class="sk-main">
+<div class="sk-card"><div class="sk-head"><i></i></div><div class="sk-grid">
+<div class="sk-cell"><i class="sk-ico"></i><i class="sk-txt"></i></div>
+<div class="sk-cell"><i class="sk-ico"></i><i class="sk-txt"></i></div>
+<div class="sk-cell"><i class="sk-ico"></i><i class="sk-txt"></i></div>
+</div></div>
+<div class="sk-card"><div class="sk-head"><i></i></div><div class="sk-grid">
+<div class="sk-cell"><i class="sk-ico"></i><i class="sk-txt"></i></div>
+<div class="sk-cell"><i class="sk-ico"></i><i class="sk-txt"></i></div>
+<div class="sk-cell"><i class="sk-ico"></i><i class="sk-txt"></i></div>
+</div></div>
+<div class="sk-card"><div class="sk-head"><i></i></div><div class="sk-grid">
+<div class="sk-cell"><i class="sk-ico"></i><i class="sk-txt"></i></div>
+<div class="sk-cell"><i class="sk-ico"></i><i class="sk-txt"></i></div>
+<div class="sk-cell"><i class="sk-ico"></i><i class="sk-txt"></i></div>
+<div class="sk-cell"><i class="sk-ico"></i><i class="sk-txt"></i></div>
+<div class="sk-cell"><i class="sk-ico"></i><i class="sk-txt"></i></div>
+<div class="sk-cell"><i class="sk-ico"></i><i class="sk-txt"></i></div>
+</div></div>
+</div>
+</div>
+</div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
