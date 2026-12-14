@@ -33,6 +33,13 @@ export async function fetchLogs(date: string, deptId: string, onFirst?: (rows: L
     if (!b.rows.length) break
     all.push(...b.rows)
   }
+  /* 读少了必须报错，不能拿残缺的整表冒充全量：
+     偏移是「页码 × 页大小」，服务端若把 pageSize 钳小又按自己的大小算偏移，
+     中间会整段跳过；人数统计会跟着算少，比报错更难发现。
+     （每页都返回满 LOG_PAGE_SIZE 且总量对得上时不会走到这里） */
+  if (all.length < first.total) {
+    throw new Error('日志分页异常：只读到 ' + all.length + '/' + first.total + ' 条，请稍后重试')
+  }
   return all
 }
 

@@ -73,25 +73,31 @@ export function sanitizeRich(html: unknown): string {
   t = t
     .replace(/<(script|style|iframe|object|embed|form|input|textarea|select)[\s\S]*?<\/\1>/gi, '')
     .replace(/<(script|style|iframe|object|embed|form|input|textarea|select)[^>]*>/gi, '')
-  t = t.replace(/<\/?([a-zA-Z0-9]+)((?:\s+[^>]*)?)>/g, (m, rawTag: string, attrs: string) => {
+  /* 标签名之后允许空白**或** `/`：HTML 解析器把 `<a/href=…>` 当普通标签处理（`/` 只是被忽略的分隔符），
+     而只认空白会让这类畸形写法整个正则匹配不上、原串直出 —— 等于白洗一遍。
+     isClosing 用 m.charAt(1) 判，`</a>` 的第二个字符是 `/`，`<a/…>` 不是，两者不会混。 */
+  t = t.replace(/<\/?([a-zA-Z0-9]+)((?:[\s/][^>]*)?)>/g, (m, rawTag: string, attrs: string) => {
     const tag = rawTag.toLowerCase()
     if (RICH_TAGS.indexOf(tag) < 0) return ''
     if (m.charAt(1) === '/') return '</' + tag + '>'
     let keep = ''
     if (tag === 'a') {
-      const h = /\shref\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs || '')
+      const h = /[\s/]href\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs || '')
       const u = safeUrl(h ? h[2] || h[3] || h[4] || '' : '')
       if (!u) return ''
       keep = ' href="' + escapeHtml(u) + '" target="_blank" rel="noopener"'
     }
     if (tag === 'img') {
-      const s = /\ssrc\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs || '')
+      const s = /[\s/]src\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs || '')
       const src = safeUrl(s ? s[2] || s[3] || s[4] || '' : '')
       if (!src) return ''
       keep = ' src="' + escapeHtml(src) + '" alt="描述图片"'
     }
     return '<' + tag + keep + '>'
   })
+  /* 不做「残角尖括号统一转义」那种兜底：出口里本来就有本函数自己写的合法标签，
+     分不出来。真正需要挡的是「能被浏览器解析成标签」的串，而解析需要完整的 `>`，
+     上面这轮已按 `[\s/]` 覆盖了全部能闭合的写法；剩下 `<scr` 这类型残缺片段是纯文本，不执行。 */
   return t
 }
 

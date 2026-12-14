@@ -70,32 +70,45 @@ export async function uploadForm<T = unknown>(path: string, file: File, timeoutM
 
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null
   let timedOut = false
+  let timeoutReject: ((e: unknown) => void) | null = null
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timeoutReject = reject
+  })
+  const timeoutErr = (): ApiError => new ApiError('上传超时，请检查网络后重试', 'timeout')
+  /* 定时器要撑到 body 解析完：头回来就撤的话，响应体卡住会让 json() 永远不 settle，
+     BugFormView 的 uploading 锁就再也放不开，加附件按钮从此点不动。 */
   const timer = window.setTimeout(() => {
     timedOut = true
     if (ctrl) ctrl.abort()
+    if (timeoutReject) timeoutReject(timeoutErr())
   }, timeoutMs)
 
   let resp: Response
   try {
-    resp = await fetch(API_BASE + path, {
-      method: 'POST',
-      headers,
-      body: fd,
-      cache: 'no-store',
-      signal: ctrl ? ctrl.signal : undefined
-    })
+    resp = await Promise.race([
+      fetch(API_BASE + path, {
+        method: 'POST',
+        headers,
+        body: fd,
+        cache: 'no-store',
+        signal: ctrl ? ctrl.signal : undefined
+      }),
+      timeoutPromise
+    ])
   } catch {
     window.clearTimeout(timer)
-    if (timedOut) throw new ApiError('上传超时，请检查网络后重试', 'timeout')
+    if (timedOut) throw timeoutErr()
     throw new ApiError(navigator.onLine === false ? '手机当前未联网，请联网后重试' : '无法连接服务器，请稍后重试', navigator.onLine === false ? 'offline' : 'unreachable')
   }
-  window.clearTimeout(timer)
 
   let data: ApiResult<T> | null = null
   try {
-    data = (await resp.json()) as ApiResult<T>
+    data = (await Promise.race([resp.json(), timeoutPromise])) as ApiResult<T>
   } catch {
+    if (timedOut) throw timeoutErr()
     throw new Error('上传返回无法解析（HTTP ' + resp.status + '）')
+  } finally {
+    window.clearTimeout(timer)
   }
   if (resp.status === 401 || (data && data.code === -2)) {
     handleExpired((data && data.msg) || '登录已过期，请重新登录')
