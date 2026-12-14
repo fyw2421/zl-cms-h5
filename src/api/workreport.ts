@@ -40,9 +40,29 @@ export async function fetchConfirmStatus(params: { deptId: number; year: number;
 }
 
 export interface ReportImage {
-  /** data:image/png;base64,… 直接给 <img src> 用 */
+  /** 图片地址：blob: 形式，交给 <img src> 直接渲染；用完必须 revokeReportImage */
   src: string
   meta: { width?: number; height?: number; fileSize?: number; generatedAt?: string } | null
+}
+
+/* 报表图是整张 PNG 的 base64，1200×440 一张就有几百 KB 字符串，而且会一直驻留 JS 堆。
+   转成 Blob URL：base64 那份字符串当场就能被回收，图片改由浏览器按二进制管，
+   切换部门/月份时 revoke 一下就把整张图放掉。atob 失败（不是纯 base64）退回 data:，
+   宁可多占内存也别显示不出来。 */
+function imageBlobUrl(base64: string, fmt: string): string {
+  try {
+    const bin = window.atob(base64)
+    const bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    return URL.createObjectURL(new Blob([bytes], { type: 'image/' + fmt }))
+  } catch {
+    return 'data:image/' + fmt + ';base64,' + base64
+  }
+}
+
+/** 释放报表图。blob: 必须 revoke，否则整张图会留在内存里直到页面关闭 */
+export function revokeReportImage(src: string): void {
+  if (src && src.indexOf('blob:') === 0) URL.revokeObjectURL(src)
 }
 
 export async function fetchReportImage(
@@ -57,7 +77,7 @@ export async function fetchReportImage(
   if (!r || r.code !== 0) throw new Error((r && r.msg) || '报表读取失败')
   const d = r.data || {}
   const fmt = (d.imageFormat || 'png').replace(/^image\//, '')
-  const src = d.imageData ? 'data:image/' + fmt + ';base64,' + d.imageData : ''
+  const src = d.imageData ? imageBlobUrl(d.imageData, fmt) : ''
   return {
     src,
     meta: src

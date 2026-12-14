@@ -233,9 +233,24 @@ function onImgLoad(): void {
   layout()
 }
 
-function saveImage(): void {
+async function saveImage(): Promise<void> {
   const src = props.src
-  const m = src && src.match(/^data:image\/([a-z0-9+.-]+);base64,(.+)$/i)
+  if (!src) {
+    toast('图片数据异常，无法保存')
+    return
+  }
+  /* 报表图已从 data: 改成 blob:（省内存），保存要跟着换一条路：
+     blob 直接读回来存，别再按 base64 正则解析 */
+  if (src.indexOf('blob:') === 0) {
+    try {
+      const resp = await fetch(src)
+      saveBlob(await resp.blob(), props.filename)
+    } catch {
+      toast('图片保存失败')
+    }
+    return
+  }
+  const m = src.match(/^data:image\/([a-z0-9+.-]+);base64,(.+)$/i)
   if (!m) {
     toast('图片数据异常，无法保存')
     return

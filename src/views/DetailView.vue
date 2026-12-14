@@ -8,7 +8,7 @@ import type { ListItem } from '../features/lists'
 import { bodySections, detailCfg, kvRows, mineDay, needPcTip } from '../features/detail'
 import { deleteBug, addRemark } from '../api/bug'
 import { draftDrop } from '../features/bugDraft'
-import { dropSnapshot } from '../features/listCache'
+import { dropSnapshot, readSnapshot } from '../features/listCache'
 import { authState } from '../lib/auth'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import { toast } from '../lib/toast'
@@ -172,7 +172,22 @@ async function loadExtra(objectId: unknown): Promise<void> {
   }
 }
 
-async function load(keep = false): Promise<void> {
+/* 详情首屏先用列表里那行数据顶上：列表刚加载过同一条，编号/标题/状态/优先级/
+   时间/提名人都在内存快照里，不必等一次往返才见字。主记录请求照发，回来覆盖（正文、
+   附件、流转记录仍以详情接口为准）。只有快照里真找到这一行才顶，否则还是老样子先转圈。 */
+function prefillFromList(): boolean {
+  const c = cfg.value
+  if (!c || !id.value) return false
+  const snap = readSnapshot(kind.value)
+  if (!snap) return false
+  const row = snap.rows.filter((r) => String(r.id) === id.value)[0]
+  if (!row) return false
+  data.value = row
+  phase.value = 'ok'
+  return true
+}
+
+async function load(opts: { keep?: boolean; invalidate?: boolean } = {}): Promise<void> {
   const c = cfg.value
   const my = ++seq
   if (!c || !id.value) {
@@ -180,7 +195,7 @@ async function load(keep = false): Promise<void> {
     err.value = '这条记录分不出类型'
     return
   }
-  const kept = keep && phase.value === 'ok' && !!data.value
+  const kept = !!opts.keep && phase.value === 'ok' && !!data.value
   phase.value = kept ? 'refreshing' : 'loading'
   err.value = ''
   if (!kept) {
@@ -195,8 +210,8 @@ async function load(keep = false): Promise<void> {
     if (!r || r.code !== 0) throw new Error((r && r.msg) || '详情读取失败')
     data.value = (r.data as ListItem) || null
     phase.value = data.value ? 'ok' : 'empty'
-    /* 详情刷新过：列表那份内存快照可能已经旧了，回去重查（旧版在这些地方清 lastKey） */
-    if (kept) dropSnapshot()
+    /* 只有点「刷新」才清列表快照；从列表顶进来的首屏补拉不清，否则一进详情就把列表缓存废了 */
+    if (opts.invalidate) dropSnapshot()
     if (data.value && data.value.objectId) loadExtra(data.value.objectId)
   } catch (e) {
     if (my !== seq) return
@@ -224,7 +239,14 @@ function goBack(): void {
   router.replace({ name: 'list', params: { domain: route.params.domain, key: route.params.key } })
 }
 
-watch([kind, id, src], () => load(false), { immediate: true })
+watch(
+  [kind, id, src],
+  () => {
+    /* 快照命中就带着内容出来，主记录请求在后台补正文/附件 */
+    load({ keep: prefillFromList() })
+  },
+  { immediate: true }
+)
 </script>
 
 <template>
@@ -242,7 +264,7 @@ watch([kind, id, src], () => load(false), { immediate: true })
         type="button"
         aria-label="刷新详情"
         :disabled="phase === 'loading' || phase === 'refreshing'"
-        @click="load(true)"
+        @click="load({ keep: true, invalidate: true })"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <polyline points="21 4 21 10 15 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
