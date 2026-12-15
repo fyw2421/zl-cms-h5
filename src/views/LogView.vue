@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import LogShotDialog from '../components/LogShotDialog.vue'
 import { confirmDeptSubmit, fetchDepts, fetchLogs, saveDeptWorklog, saveWorklog } from '../api/log'
+import { resolveDayType } from '../api/dateConfig'
 import { STORE_VIEW, authState } from '../lib/auth'
 import { isNetworkError } from '../lib/http'
 import { clearNetNotice, clearNotice, setNetNotice, setNotice } from '../lib/notices'
@@ -858,15 +859,52 @@ function deptNameOf(id: string): string {
   return '部门 ' + id
 }
 
-function askSubmitDeptLog(): void {
+/** 未提交的人的展示名单：超过 3 人只列前三个，后面用「等 N 人」收口 */
+function pendingText(names: string[]): string {
+  const head = names.slice(0, 3).join('、')
+  return names.length > 3 ? head + ' 等 ' + names.length + ' 人' : head
+}
+
+function pendingNames(): string[] {
+  return readRows.value.filter((r) => r.pending).map((r) => r.name)
+}
+
+/* 点提交先在本地判「还有没有人没交」，不等后端拒绝：
+   工作日的规则是全员当天都要有日志，缺人这时就能下结论，不必发请求；
+   节假日/加班日只要求有一人提交，不按全员拦——否则周末来一两个人上班就永远提交不了。
+   日期类型读不到（没权限 / 网络）时不下结论，仍走一次确认，只把名单写进弹窗。 */
+async function askSubmitDeptLog(): Promise<void> {
   const deptId = viewDeptId.value
   if (!deptId) {
     toast('请先选择具体部门')
     return
   }
+  const pending = pendingNames()
+  if (!pending.length) {
+    openSubmitConfirm(deptId)
+    return
+  }
+  const dayType = await resolveDayType(date.value)
+  if (dayType === 'normal') {
+    toast(pending.length + ' 人还没提交日志（' + pendingText(pending) + '），工作日要全员提交后才能提交部门日志')
+    return
+  }
+  if (readRows.value.length - pending.length <= 0) {
+    toast('当天还没有人提交日志，部门日志不能提交')
+    return
+  }
+  /* 加班日与「判不出日期类型」的提醒不一样：前者本来就不要求全员，
+     写成「会被拒绝」会把人吓回去，白跑一趟部门日志就交不上了 */
+  const warn = dayType === 'holiday'
+    ? '\n\n注意：' + pending.length + ' 人还没提交日志（' + pendingText(pending) + '）。今天是节假日/加班日，部门里有一人提交即可，确认后继续。'
+    : '\n\n注意：' + pending.length + ' 人还没提交日志（' + pendingText(pending) + '）。若当天是工作日，提交会被服务端拒绝。'
+  openSubmitConfirm(deptId, warn)
+}
+
+function openSubmitConfirm(deptId: string, warn = ''): void {
   askConfirm(
     '提交部门日志',
-    '确定提交【' + deptNameOf(deptId) + '】在【' + date.value + '】的部门日志吗？\n提交后该部门当日日志会计入工作情况统计。',
+    '确定提交【' + deptNameOf(deptId) + '】在【' + date.value + '】的部门日志吗？\n提交后该部门当日日志会计入工作情况统计。' + warn,
     '确定提交',
     false,
     () => {
